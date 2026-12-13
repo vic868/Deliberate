@@ -11,12 +11,14 @@
             "id": "e7a7b303c61786dc",
             "type": "leaf",
             "state": {
-              "type": "excalidraw",
+              "type": "markdown",
               "state": {
-                "file": "19-PostgreSQL 与 pgvector/postgreSQL.excalidraw.md"
+                "file": "9-k8s/6-实战-业务上k3s与对接Docker中间件.md",
+                "mode": "preview",
+                "source": true
               },
-              "icon": "excalidraw-icon",
-              "title": "postgreSQL.excalidraw"
+              "icon": "lucide-file",
+              "title": "6-实战-业务上k3s与对接Docker中间件"
             }
           }
         ]
@@ -309,9 +311,15 @@
   },
   "active": "e7a7b303c61786dc",
   "lastOpenFiles": [
+    "9-k8s/K8s避坑指南：从入门到生产实战.md",
+    "9-k8s/4-状态型中间件上不上K8s.md",
+    "9-k8s/5-106服务梳理与K8s迁移规划.md",
+    "9-k8s/0-K8s网络请求全过程.md",
+    "9-k8s/3-入口层-Nginx-Ingress-Gateway.md",
+    "9-k8s/6-实战-业务上k3s与对接Docker中间件.md",
+    "19-PostgreSQL 与 pgvector/postgreSQL.excalidraw.md",
     "11-高并发高可用/从告警到百万QPS！Java性能调优实战，这12分钟全是干货🔥（详细整理版）.md",
     "11-高并发高可用/从告警到百万QPS！Java性能调优实战，这12分钟全是干货🔥.md",
-    "19-PostgreSQL 与 pgvector/postgreSQL.excalidraw.md",
     "19-PostgreSQL 与 pgvector/02-pgvector 向量数据库操作教程.md",
     "19-PostgreSQL 与 pgvector/01-PostgreSQL 基础教程.md",
     "11-高并发高可用/高并发系统设计.drawio",
@@ -339,13 +347,7 @@
     "6-ai/LLM大模型Agent应用开发实战课程/03-第20-28章 LangChain/StateGraph数据结构-P1构建期.drawio.svg",
     "6-ai/LLM大模型Agent应用开发实战课程/03-第20-28章 LangChain/StateGraph数据结构-P1构建期.drawio.png",
     "6-ai/LLM大模型Agent应用开发实战课程/03-第20-28章 LangChain/别再死磕原生API了！LangChain+LangGraph 核心全解析，20分钟手搓智能Agent（详细整理版）.md",
-    "6-ai/LLM大模型Agent应用开发实战课程/03-第20-28章 LangChain/别再死磕原生API了！LangChain+LangGraph 核心全解析，20分钟手搓智能Agent.md",
-    "6-ai/4-大模型相关协议/SSE 协议全景（详细整理版）.md",
-    "6-ai/LLM大模型Agent应用开发实战课程/01-第01-12章 Python与FastAPI基础/第 08 章｜FastAPI Router 与项目工程化-obisidian.md",
     "6-ai/LLM大模型Agent应用开发实战课程/01-第01-12章 Python与FastAPI基础/未命名绘图.drawio",
-    "6-ai/LLM大模型Agent应用开发实战课程/01-第01-12章 Python与FastAPI基础/第 06 章｜FastAPI 快速入门 -FastAPI 和 Express ｜ NestJS ｜Spring Boot 对比-obisidian.md",
-    "6-ai/LLM大模型Agent应用开发实战课程/01-第01-12章 Python与FastAPI基础/第 02 章｜Python AI 开发环境搭建-obisidian.md",
-    "17-FastAPI/00-FastApiAdmin-项目总览.md",
     "6-ai/4-大模型相关协议",
     "6-ai/LLM大模型Agent应用开发实战课程/05-第39章起 RAG企业知识库/RAG.drawio",
     "6-ai/LLM大模型Agent应用开发实战课程/电商服务-V2-LangChain聊天入口.drawio.png",
