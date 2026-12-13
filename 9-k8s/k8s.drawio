@@ -18,8 +18,11 @@
         <mxCell id="kPdpKVg4H_s5j-9SuJd6-1" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;" value="K8S 网络模型 ·&amp;nbsp; 三层架构" vertex="1">
           <mxGeometry height="30" width="363" x="18" y="-206" as="geometry" />
         </mxCell>
-        <mxCell id="kPdpKVg4H_s5j-9SuJd6-2" parent="1" style="rounded=0;whiteSpace=wrap;html=1;" value="" vertex="1">
-          <mxGeometry height="61" width="716" x="-146" y="-83" as="geometry" />
+        <mxCell id="kPdpKVg4H_s5j-9SuJd6-2" parent="1" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;" value="Ingress Layer 七层 HTTP 入口" vertex="1">
+          <mxGeometry height="136" width="716" x="-146" y="-83" as="geometry" />
+        </mxCell>
+        <mxCell id="kPdpKVg4H_s5j-9SuJd6-3" parent="1" style="rounded=0;whiteSpace=wrap;html=1;" value="Ingress Controller" vertex="1">
+          <mxGeometry height="60" width="120" x="145" y="-51" as="geometry" />
         </mxCell>
       </root>
     </mxGraphModel>
