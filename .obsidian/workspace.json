@@ -13,10 +13,10 @@
             "state": {
               "type": "drawio-file-view",
               "state": {
-                "file": "9-k8s/k8s-port-metaphor.drawio"
+                "file": "9-k8s/k8s-by-topic.drawio"
               },
               "icon": "pencil-ruler",
-              "title": "k8s-port-metaphor"
+              "title": "k8s-by-topic"
             }
           }
         ]
@@ -81,8 +81,7 @@
       }
     ],
     "direction": "horizontal",
-    "width": 498.734375,
-    "collapsed": true
+    "width": 498.734375
   },
   "right": {
     "id": "a9504c882bd2a911",
@@ -160,7 +159,7 @@
             "state": {
               "type": "outline",
               "state": {
-                "file": "9-k8s/k8s-port-metaphor.drawio",
+                "file": "9-k8s/k8s-by-topic.drawio",
                 "followCursor": false,
                 "showSearch": false,
                 "searchQuery": ""
@@ -309,11 +308,12 @@
       }
     ]
   },
-  "active": "e7a7b303c61786dc",
+  "active": "69b72e3490e469f5",
   "lastOpenFiles": [
+    "9-k8s/k8s-port-metaphor.drawio",
+    "9-k8s/k8s-by-topic.drawio",
     "9-k8s/K8s避坑指南：从入门到生产实战.md",
     "9-k8s/K8s从入门到精通：港口隐喻全解（详细整理版）.md",
-    "9-k8s/k8s-port-metaphor.drawio",
     "9-k8s/K8s从入门到精通：港口隐喻全解.md",
     "11-高并发高可用/从告警到百万QPS！Java性能调优实战，这12分钟全是干货🔥（详细整理版）.md",
     "6-ai/01-python/12-基础课08-10-函数与函数式.smm.md",
