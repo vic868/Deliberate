@@ -309,8 +309,10 @@
       }
     ]
   },
-  "active": "e7a7b303c61786dc",
+  "active": "69b72e3490e469f5",
   "lastOpenFiles": [
+    "9-k8s/Docker编排到底难在哪？ (1).md",
+    "9-k8s/Docker编排到底难在哪？ (1).md.crdownload",
     "9-k8s/K8s避坑指南：从入门到生产实战（详细整理版）.md",
     "9-k8s/K8s从入门到精通：港口隐喻全解（详细整理版）.md",
     "4-db/Docker编排到底难在哪？.md",
@@ -338,7 +340,6 @@
     "19-PostgreSQL 与 pgvector/Markdown 图像.md",
     "18-LangChain/03.4-RunnableWithMessageHistory.md",
     "11-高并发高可用/高并发系统设计（详细整理版）.smm.md",
-    "4-db/2-索引与B+树.md",
     "2-redis/Redis-架构与面试.drawio",
     "2-redis/Redis-架构与面试-总览.png",
     "18-LangChain/code/langsmith_demo.py",
@@ -349,7 +350,6 @@
     "6-ai/LLM大模型Agent应用开发实战课程/03-第20-28章 LangChain/StateGraph数据结构-P1构建期.drawio.png",
     "6-ai/LLM大模型Agent应用开发实战课程/01-第01-12章 Python与FastAPI基础/未命名绘图.drawio",
     "6-ai/4-大模型相关协议",
-    "6-ai/LLM大模型Agent应用开发实战课程/05-第39章起 RAG企业知识库/RAG.drawio",
     "6-ai/LLM大模型Agent应用开发实战课程/电商服务-V2-LangChain聊天入口.drawio.png",
     "Pasted image 20261209132943.png",
     "Pasted image 20261209132631.png",
