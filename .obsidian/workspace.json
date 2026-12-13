@@ -311,6 +311,7 @@
   },
   "active": "e7a7b303c61786dc",
   "lastOpenFiles": [
+    "9-k8s/K8s从入门到精通：港口隐喻全解（详细整理版）.md",
     "4-db/Mysql 事务.md",
     "9-k8s/K8s避坑指南：从入门到生产实战（详细整理版）.md",
     "9-k8s/K8s从入门到实战：22个核心概念一次讲透（详细整理版）.md",
@@ -338,7 +339,6 @@
     "11-高并发高可用/高并发系统设计（详细整理版）.smm.md",
     "4-db/2-索引与B+树.md",
     "4-db/1-架构与执行流程.md",
-    "4-db/MYSQL.excalidraw.md",
     "2-redis/Redis-架构与面试.drawio",
     "2-redis/Redis-架构与面试-总览.png",
     "18-LangChain/code/langsmith_demo.py",
