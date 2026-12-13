@@ -1,0 +1,13 @@
+# PostgreSQL + pgvector 最小依赖集
+# Python 3.10+
+psycopg[binary,pool]>=3.2.0
+pgvector>=0.3.0
+
+# REST 服务
+fastapi>=0.115.0
+uvicorn[standard]>=0.30.0
+pydantic>=2.8.0
+
+# 配置与 Embedding（DashScope OpenAI 兼容端点）
+python-dotenv>=1.0.0
+openai>=1.40.0

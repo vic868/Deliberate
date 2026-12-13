@@ -1,0 +1,153 @@
+<mxfile host="embed.diagrams.net" agent="codebuddy" pages="2">
+  <diagram id="ecom-v1" name="① V1 基础电商服务流程">
+    <mxGraphModel dx="1822" dy="1085" grid="0" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="0" pageScale="1" pageWidth="1400" pageHeight="500" background="light-dark(#000000,#121212)" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="s1_t1" parent="1" style="text;html=1;align=left;verticalAlign=middle;fontSize=21;fontStyle=1;fontColor=#1F3864;" value="① 基础电商服务流程 · V1" vertex="1">
+          <mxGeometry height="38" width="1000" x="40" y="18" as="geometry" />
+        </mxCell>
+        <mxCell id="s1_t2" parent="1" style="text;html=1;align=left;verticalAlign=middle;fontSize=12;fontColor=#666666;" value="一条确定性主链：用户自己点页面，系统按固定流程执行；没有自然语言入口" vertex="1">
+          <mxGeometry height="26" width="1320" x="40" y="58" as="geometry" />
+        </mxCell>
+        <mxCell id="s1_a1" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#4A90D9;fontSize=12;align=center;verticalAlign=middle;" value="用户&#xa;Web / App" vertex="1">
+          <mxGeometry height="90" width="190" x="50" y="160" as="geometry" />
+        </mxCell>
+        <mxCell id="s1_a2" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#4A90D9;fontSize=12;align=center;verticalAlign=middle;" value="浏览 / 搜索商品&#xa;商品服务" vertex="1">
+          <mxGeometry height="90" width="190" x="275" y="160" as="geometry" />
+        </mxCell>
+        <mxCell id="s1_a3" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#4A90D9;fontSize=12;align=center;verticalAlign=middle;" value="加购 → 提交订单&#xa;订单服务 + 库存服务" vertex="1">
+          <mxGeometry height="90" width="190" x="500" y="160" as="geometry" />
+        </mxCell>
+        <mxCell id="s1_a4" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#4A90D9;fontSize=12;align=center;verticalAlign=middle;" value="支付&#xa;支付服务" vertex="1">
+          <mxGeometry height="90" width="190" x="725" y="160" as="geometry" />
+        </mxCell>
+        <mxCell id="s1_a5" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#EAF7EA;strokeColor=#5AA469;fontSize=12;align=center;verticalAlign=middle;" value="发货&#xa;物流服务 / MQ" vertex="1">
+          <mxGeometry height="90" width="190" x="950" y="160" as="geometry" />
+        </mxCell>
+        <mxCell id="s1_a6" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#EAF7EA;strokeColor=#5AA469;fontSize=12;align=center;verticalAlign=middle;" value="订单完成&#xa;状态更新" vertex="1">
+          <mxGeometry height="90" width="190" x="1175" y="160" as="geometry" />
+        </mxCell>
+        <mxCell id="s1_err" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FDECEC;strokeColor=#D06060;fontSize=11;align=center;verticalAlign=middle;" value="支付失败 → 取消订单&#xa;释放预占库存" vertex="1">
+          <mxGeometry height="56" width="190" x="725" y="290" as="geometry" />
+        </mxCell>
+        <mxCell id="s1_note" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F2F3F5;strokeColor=#7F8C8D;fontSize=12;fontColor=#333333;align=left;verticalAlign=middle;spacingLeft=14;" value="数据存储：MySQL（订单 / 商品 / 库存）· Redis（购物车 / 缓存）· MQ（异步发货）&#xa;V1 特征：入口只有商城页面；系统不理解自然语言，所有能力都是确定性 REST 接口。" vertex="1">
+          <mxGeometry height="76" width="1315" x="50" y="378" as="geometry" />
+        </mxCell>
+        <mxCell id="s1_e1" edge="1" parent="1" source="s1_a1" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeColor=#5A6B7B;strokeWidth=2;exitX=1;exitY=0.5;entryX=0;entryY=0.5;jettySize=auto;" target="s1_a2" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="s1_e2" edge="1" parent="1" source="s1_a2" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeColor=#5A6B7B;strokeWidth=2;exitX=1;exitY=0.5;entryX=0;entryY=0.5;jettySize=auto;" target="s1_a3" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="s1_e3" edge="1" parent="1" source="s1_a3" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeColor=#5A6B7B;strokeWidth=2;exitX=1;exitY=0.5;entryX=0;entryY=0.5;jettySize=auto;" target="s1_a4" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="s1_e4" edge="1" parent="1" source="s1_a4" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeColor=#5A6B7B;strokeWidth=2;exitX=1;exitY=0.5;entryX=0;entryY=0.5;jettySize=auto;" target="s1_a5" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="s1_e5" edge="1" parent="1" source="s1_a5" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeColor=#5A6B7B;strokeWidth=2;exitX=1;exitY=0.5;entryX=0;entryY=0.5;jettySize=auto;" target="s1_a6" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="s1_e6" edge="1" parent="1" source="s1_a4" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeColor=#D06060;strokeWidth=1.2;dashed=1;exitX=0.5;exitY=1;entryX=0.5;entryY=0;jettySize=auto;" target="s1_err" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="ecom-v2" name="② V2 增加 LangChain 聊天入口">
+    <mxGraphModel dx="1360" dy="810" grid="0" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="0" pageScale="1" pageWidth="1400" pageHeight="630" background="light-dark(#1A1A1A,#121212)" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="s2_t1" parent="1" style="text;html=1;align=left;verticalAlign=middle;fontSize=21;fontStyle=1;fontColor=#1F3864;" value="② 增加 LangChain 聊天入口 · V2" vertex="1">
+          <mxGeometry height="38" width="1100" x="40" y="16" as="geometry" />
+        </mxCell>
+        <mxCell id="s2_t2" parent="1" style="text;html=1;align=left;verticalAlign=middle;fontSize=12;fontColor=#666666;" value="只新增一条聊天链路，复用 V1 现成接口；原有下单 / 支付 / 发货逻辑一行不改" vertex="1">
+          <mxGeometry height="26" width="1320" x="40" y="56" as="geometry" />
+        </mxCell>
+        <mxCell id="s2_cnew" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F4FBF4;strokeColor=#5AA469;verticalAlign=top;align=left;spacingLeft=14;spacingTop=6;fontStyle=1;fontSize=14;fontColor=#2E6B40;pointerEvents=0;" value="新增 · 一条聊天链路（LangChain）" vertex="1">
+          <mxGeometry height="190" width="1315" x="50" y="100" as="geometry" />
+        </mxCell>
+        <mxCell id="s2_n1" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#EAF7EA;strokeColor=#5AA469;fontSize=12;align=center;verticalAlign=middle;" value="① 用户提问&#xa;「我的订单到哪了？」" vertex="1">
+          <mxGeometry height="88" width="205" x="85" y="150" as="geometry" />
+        </mxCell>
+        <mxCell id="s2_n2" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#EAF7EA;strokeColor=#5AA469;fontSize=12;align=center;verticalAlign=middle;" value="② 聊天入口&#xa;Chat API · SSE 流式" vertex="1">
+          <mxGeometry height="88" width="205" x="340" y="150" as="geometry" />
+        </mxCell>
+        <mxCell id="s2_n3" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F0E9FA;strokeColor=#9B6BC7;fontSize=13;fontStyle=1;align=center;verticalAlign=middle;" value="③ LangChain&#xa;Prompt + Agent + @tool" vertex="1">
+          <mxGeometry height="88" width="205" x="595" y="150" as="geometry" />
+        </mxCell>
+        <mxCell id="s2_n4" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#E8F4FF;strokeColor=#4A90D9;fontSize=12;align=center;verticalAlign=middle;" value="④ 大模型 DeepSeek&#xa;生成自然语言回答" vertex="1">
+          <mxGeometry height="88" width="205" x="850" y="150" as="geometry" />
+        </mxCell>
+        <mxCell id="s2_n5" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#EAF7EA;strokeColor=#5AA469;fontSize=12;align=center;verticalAlign=middle;" value="⑤ 流式回答&#xa;回到聊天窗" vertex="1">
+          <mxGeometry height="88" width="205" x="1105" y="150" as="geometry" />
+        </mxCell>
+        <mxCell id="s2_tool" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#5AA469;fontSize=11;align=center;verticalAlign=middle;dashed=1;" value="@tool 查订单 / 查商品&#xa;（只读，复用现成接口）" vertex="1">
+          <mxGeometry height="52" width="205" x="595" y="305" as="geometry" />
+        </mxCell>
+        <mxCell id="s2_cold" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F7F8F9;strokeColor=#7F8C8D;verticalAlign=top;align=left;spacingLeft=14;spacingTop=6;fontStyle=1;fontSize=14;fontColor=#333333;pointerEvents=0;" value="V1 原有电商服务（不变）" vertex="1">
+          <mxGeometry height="190" width="1315" x="50" y="385" as="geometry" />
+        </mxCell>
+        <mxCell id="s2_b1" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#B4BCC4;fontSize=11;fontColor=#555555;align=center;verticalAlign=middle;" value="用户 / 商城" vertex="1">
+          <mxGeometry height="70" width="180" x="75" y="425" as="geometry" />
+        </mxCell>
+        <mxCell id="s2_b2" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#B4BCC4;fontSize=11;fontColor=#555555;align=center;verticalAlign=middle;" value="浏览商品" vertex="1">
+          <mxGeometry height="70" width="180" x="287" y="425" as="geometry" />
+        </mxCell>
+        <mxCell id="s2_b3" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#B4BCC4;fontSize=11;fontColor=#555555;align=center;verticalAlign=middle;" value="下单 / 加购" vertex="1">
+          <mxGeometry height="70" width="180" x="499" y="425" as="geometry" />
+        </mxCell>
+        <mxCell id="s2_b4" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#B4BCC4;fontSize=11;fontColor=#555555;align=center;verticalAlign=middle;" value="支付" vertex="1">
+          <mxGeometry height="70" width="180" x="711" y="425" as="geometry" />
+        </mxCell>
+        <mxCell id="s2_b5" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#B4BCC4;fontSize=11;fontColor=#555555;align=center;verticalAlign=middle;" value="发货" vertex="1">
+          <mxGeometry height="70" width="180" x="923" y="425" as="geometry" />
+        </mxCell>
+        <mxCell id="s2_b6" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#B4BCC4;fontSize=11;fontColor=#555555;align=center;verticalAlign=middle;" value="完成" vertex="1">
+          <mxGeometry height="70" width="180" x="1135" y="425" as="geometry" />
+        </mxCell>
+        <mxCell id="s2_api" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F0E9FA;strokeColor=#9B6BC7;fontSize=11;fontColor=#333333;align=center;verticalAlign=middle;dashed=1;" value="现成 REST 接口：GET /orders/{id}（订单状态 / 物流）· GET /products（商品 / 课程）→ Tool 直接复用，不改业务逻辑" vertex="1">
+          <mxGeometry height="44" width="1240" x="75" y="512" as="geometry" />
+        </mxCell>
+        <mxCell id="s2_foot" parent="1" style="text;html=1;align=left;verticalAlign=middle;fontSize=12;fontColor=#666666;" value="后续可再扩展：多轮会话记忆 / RAG 知识库 / 更多 Tool / 人工兜底 / 写操作二次确认" vertex="1">
+          <mxGeometry height="26" width="1315" x="50" y="588" as="geometry" />
+        </mxCell>
+        <mxCell id="s2_e1" edge="1" parent="1" source="s2_n1" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeColor=#5A6B7B;strokeWidth=2;exitX=1;exitY=0.5;entryX=0;entryY=0.5;jettySize=auto;" target="s2_n2" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="s2_e2" edge="1" parent="1" source="s2_n2" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeColor=#5A6B7B;strokeWidth=2;exitX=1;exitY=0.5;entryX=0;entryY=0.5;jettySize=auto;" target="s2_n3" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="s2_e3" edge="1" parent="1" source="s2_n3" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeColor=#5A6B7B;strokeWidth=2;exitX=1;exitY=0.5;entryX=0;entryY=0.5;jettySize=auto;" target="s2_n4" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="s2_e4" edge="1" parent="1" source="s2_n4" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeColor=#5A6B7B;strokeWidth=2;exitX=1;exitY=0.5;entryX=0;entryY=0.5;jettySize=auto;" target="s2_n5" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="s2_e5" edge="1" parent="1" source="s2_n3" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeColor=#5AA469;strokeWidth=1.5;dashed=1;exitX=0.5;exitY=1;entryX=0.5;entryY=0;jettySize=auto;" target="s2_tool" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="s2_e6" edge="1" parent="1" source="s2_tool" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeColor=#5AA469;strokeWidth=1.5;dashed=1;exitX=0.5;exitY=1;entryX=0.5;entryY=0;jettySize=auto;" target="s2_api" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="s2_f1" edge="1" parent="1" source="s2_b1" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeColor=#B4BCC4;strokeWidth=1.2;exitX=1;exitY=0.5;entryX=0;entryY=0.5;jettySize=auto;" target="s2_b2" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="s2_f2" edge="1" parent="1" source="s2_b2" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeColor=#B4BCC4;strokeWidth=1.2;exitX=1;exitY=0.5;entryX=0;entryY=0.5;jettySize=auto;" target="s2_b3" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="s2_f3" edge="1" parent="1" source="s2_b3" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeColor=#B4BCC4;strokeWidth=1.2;exitX=1;exitY=0.5;entryX=0;entryY=0.5;jettySize=auto;" target="s2_b4" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="s2_f4" edge="1" parent="1" source="s2_b4" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeColor=#B4BCC4;strokeWidth=1.2;exitX=1;exitY=0.5;entryX=0;entryY=0.5;jettySize=auto;" target="s2_b5" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="s2_f5" edge="1" parent="1" source="s2_b5" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeColor=#B4BCC4;strokeWidth=1.2;exitX=1;exitY=0.5;entryX=0;entryY=0.5;jettySize=auto;" target="s2_b6" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

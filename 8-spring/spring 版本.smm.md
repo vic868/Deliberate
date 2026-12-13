@@ -1,0 +1,365 @@
+---
+path: 8-spring/spring 版本.smm.md
+tags:
+  - simplemindmap
+---
+> 请勿修改除YAML外的任何信息
+# metadata
+```metadata
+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
+```
+# svgdata
+![[.smm-embed-image-files/8-spring_spring 版本.svg]]
+> updateAt: 2026-10-06 17:31:10
+# linkdata
+# textdata
+Spring Framework 核心大版本新特性 ^63a20048-4f23-4a92-b25b-cb590dff2cd0
+
+Spring Framework 4.x（Java 8 全面拥抱） ^cd42418c-8d17-4cf9-b4ce-44d54150dcd2
+
+全面支持 Java 8： ^d20dec16-4c29-44bc-9bad-5a30460f648d
+
+支持 Lambda 表达式、java.time（JSR-310 日期时间 API）、可重复注解（Repeatable Annotations）等。 ^37293096-f2ab-4874-a82b-a41aa1750981
+
+条件注解机制（@Conditional）： ^ae6505de-48cc-4dff-83a0-c1b1a8548a10
+
+引入了基于条件的 Bean 注入机制，这是后来 Spring Boot 能够实现“自动装配（Auto-Configuration）”的最关键基石。 ^ac8daa10-be82-430c-85da-5c747b78a766
+
+泛型限定依赖注入： ^a0b7a6d4-ea90-4d69-b0ab-24d046610e0e
+
+支持通过泛型类型区分并精确注入 Bean
+（例如支持直接 @Autowired private List<MyService<Order>> orderServices）。 ^4b27d230-efbf-42d7-b9aa-d2e2c38de079
+
+WebSocket 与消息支持： ^ec57fddf-3670-48b0-b347-a2678f2e0a7f
+
+新增 spring-websocket 与 spring-messaging 模块，提供完整的 WebSocket、STOMP 协议及 SockJS 支持。 ^d011de3c-5ad0-4876-8b0e-f0dc325c22e8
+
+REST 异步调用增强： ^c29f1956-b8f0-4114-9caf-c6673cc37847
+
+引入 AsyncRestTemplate，支持异步非阻塞的 HTTP 客户端请求。
+ ^c5a543b4-ac23-420f-837f-bdbb0c2c76d8
+
+2. Spring Framework 5.x（响应式编程革命） ^f05edf1f-192b-46b2-a66f-a84818e52565
+
+响应式体系（Reactive WebFlux）： ^8f081a2a-7d9c-41e7-89c4-39f74cef00f0
+
+引入全新的非阻塞响应式框架 Spring WebFlux（基于 Project Reactor 与 Reactive Streams 规范）。 ^72764973-f1e7-4179-a31d-bd4591cc0b83
+
+摆脱了传统 Servlet 单请求阻塞线程的局限，原生支持 Netty、Undertow 及 Servlet 3.1+ 异步容器，大幅提升高并发 I/O 密集型场景下的吞吐量。 ^1f6fac40-6c41-4b65-96e0-e64ea4db09a6
+
+全新的非阻塞客户端 WebClient： ^aeb5d972-68fa-4e8c-949a-6704d364778f
+
+引入流式 Fluent API 风格的 WebClient，作为 RestTemplate 的现代替代方案。 ^8250002f-1c72-4db5-825b-26a39e0f3ee5
+
+基线要求升级： ^60da27a0-1a4b-4ef1-bd50-b8d16c14846e
+
+最低要求升级为 Java 8+，全面支持 Java 9 模块化（JPMS）。 ^6490258c-ff57-41ca-9eff-f19ca45466f0
+
+函数式编程与路由： ^0783c958-5497-4f8b-b118-8baa87dc7a46
+
+引入基于函数的 Web 编程模型（RouterFunction & HandlerFunction）。 ^9aade026-38b6-4df8-8cc3-c815527e74af
+
+支持通过 Lambda 函数直接向 Spring 容器注册 Bean（Functional Bean Registration）。 ^db35d11b-1292-4207-bd34-b0312beba63d
+
+Kotlin 深度支持： ^1de89d13-3290-433b-82fa-bdc4256daef6
+
+提供对 Kotlin 的一等公民支持，包含 Kotlin 扩展函数、协程（Coroutines）原生适配和构建 DSL。 ^5578d6bf-17f3-465a-837f-ba0760a855d1
+
+测试框架升级： ^dde041ab-9b03-4bf6-a54d-7a383b491034
+
+深度集成 JUnit 5（Jupiter），提供更灵活的测试扩展模型。 ^d48f76ef-8556-49f4-83e0-9bdfd3d7c364
+
+3. Spring Framework 6.x（云原生、AOT 与虚拟线程） ^6be5d070-2b7a-4e54-a650-733e4783a945
+
+运行基线跨越式提升： ^065fcdf4-adc3-49f6-b0f7-b4ed4dd3ac34
+
+Java 17+：最低运行环境强制提升至 Java 17，并在 6.1+ 针对 Java 21 虚拟线程提供深度优化支持。 ^5d76dacd-f005-4c4f-9088-71a32a749a60
+
+Jakarta EE 9+ / 10：包名彻底从传统的 javax.* 迁移至 jakarta.*（如 jakarta.servlet.*、jakarta.persistence.*）。 ^215f7806-3f2d-4965-b5c5-490a98fdb43e
+
+内置 AOT 引擎与 GraalVM Native Image： ^3969f7ca-e8ab-412d-ac87-25e138fe95cc
+
+框架内核原生集成 AOT（Ahead-Of-Time）预编译处理能力，支持将 Spring 应用编译为独立运行的二进制本地镜像（Native Executable）。 ^262b9c73-cb1e-4510-aa3a-81126d55031b
+
+实现毫秒级极速冷启动、更低内存占用，大幅优化 Serverless 和容器化扩缩容场景。 ^65e63a71-3010-46f2-99f5-1edee6d3a153
+
+声明式 HTTP 客户端（HTTP Interfaces）： ^88c2a572-92bb-44c4-a01d-76842cca34e2
+
+提供类似 Spring Cloud OpenFeign 的声明式调用机制。只需定义接口并添加 @HttpExchange、@GetExchange、@PostExchange 等注解，底层可绑定 RestClient 或 WebClient 自动完成调用。 ^983a9ea9-c808-4821-8bb0-3b2c8a766a69
+
+全新的同步客户端 RestClient（6.1+）： ^3042e843-2751-4e2d-9858-0785fc48733f
+
+引入同步流式客户端 RestClient，结合了 RestTemplate 的同步阻塞直观性与 WebClient 的 Fluent 链式调用体验。 ^627aee1c-2b0b-4210-9a58-031a6badb5a7
+
+统一可观测性体系（Observability）： ^f88351bd-6272-46db-af9e-65239b1bb5e1
+
+基于 Micrometer 与 Micrometer Tracing 构建统一观测层，将指标收集（Metrics）与分布式链路追踪（Distributed Tracing）深度融合于核心组件（如 MVC、WebFlux、HTTP 客户端等）。 ^c4514678-aa07-46d8-8b83-41d8d00b5fb4
+
+CRaC 快速启动支持： ^c6809b57-2c4e-459d-9251-dc56f01d92ce
+
+适配 OpenJDK 的 CRaC（Coordinated Restore at Checkpoint）技术，支持在运行时通过检查点快照实现瞬间恢复与预热启动。 ^b340713a-1e4a-4f3b-8fd1-079324483030
+
+分支主题 ^838327d0-6ad3-4c03-a998-dd8da7413094
+
+Spring Framework 7.x ^c208e5b2-5803-4260-8868-3e111bee5085
+
+围绕 Jakarta EE 11、标准空安全、原生 API 版本化治理、内核内置容错与深度 AOT 优化 构建的一套全新技术底座 ^d41fffbf-bc20-41d4-8fd2-0961192e60c0
+
+一、 运行基线与企业标准升级 ^9dc1b983-7c1c-40e1-9c8b-b8b098e11a03
+
+全面对齐 Jakarta EE 11 规范： ^75973528-fd24-49cf-8eb5-7260ae592b60
+
+Servlet 6.1：Web 容器全面以 Servlet 6.1 为基准（内嵌或独立部署需 Tomcat 11、Jetty 12 等）；移除了未适配 Servlet 6.1 的老旧容器支持（如 Undertow）。 ^8409faf7-a4ca-4372-8c23-8ca5a2baec7e
+
+持久化与校验：全面整合 JPA 3.2、Hibernate ORM 7.x 以及 Bean Validation 3.1（针对 Java Records 与 Kotlin Data Class 提供了更自然的属性校验支持）。 ^943e8aee-dcb1-44aa-a353-8991dc33f723
+
+Jackson 3.x 成为默认标准：正式拥抱现代化的 Jackson 3 序列化引擎。 ^49ddf2b9-f697-4c61-be2f-b63d3df6f0d0
+
+Java 17 起步，深度适配 Java 21 / 25（LTS）： ^065a397e-987c-4de9-8b41-6d5c31291ac2
+
+最低兼容环境保持在 Java 17，方便存量项目平滑过渡； ^30e65a40-481d-411f-bab8-f6b659e9bddc
+
+原生深度优化 Java 21 / 25 虚拟线程（Virtual Threads） 与结构化并发；在底层支持 Java 24+ 最新的 ClassFile API，替换历史遗留的底层字节码操纵逻辑。 ^e61de460-4f1e-48bf-87e8-98e8ad187868
+
+全面接入 JSpecify 标准空安全（Null-Safety）： ^0c0a7f1d-5920-4579-955f-3be7c025e175
+
+彻底摒弃框架内部碎片化的 @Nullable / @NonNull 注解，全库迁移至行业标准的 JSpecify（org.jspecify.annotations.*：包含 @Nullable、@NonNull、@NullMarked）。 ^17b4f925-8e26-475b-8b1b-7717a21d5573
+
+价值：能够与 Java 静态代码分析工具（如 NullAway、SonarQube）及 Kotlin 编译器实现精准的零开销类型契约互通，在编译期杜绝潜在空指针风险。 ^62d80ad8-2ab6-4ff3-a7e2-f33fc563752d
+
+二、 核心容器与 AOT 机制革新（Core Container） ^81b0696d-62f2-4994-95e9-af7606b88508
+
+AOT 友好的新注册体系：BeanRegistrar： ^a1a3c32b-798b-45b2-b1bc-46fcb5fbfb06
+
+针对传统 @Bean 动态反射在 GraalVM 提前编译（AOT）中不够直观的痛点，引入了面向函数的编程式注册接口 BeanRegistrar：
+@Configuration(proxyBeanMethods = false) 
+public class AppConfig implements BeanRegistrar { 
+       @Override 
+       public void registerBeans(BeanRegistrationContext context) { 
+           context.register("orderService", OrderService.class);
+       } 
+}
+
+极大地简化了类库开发者编写 AOT 代码的成本，提升了 Native Image 的分析速度。
+ ^6377a64f-1f9e-4cbe-ac5b-543d73900573
+
+内核级内置弹性与容错注解（Resilience Annotations）： ^4972ce74-2813-48d3-ae51-42620ebc6faf
+
+不再必须强制依赖第三方重型容错组件（如 Resilience4j 或 Spring Retry）： ^e85d7fcc-9398-4c24-9c9f-bdf2adb21f32
+
+框架层直接内置了方法级弹性注解： ^a388803e-1cd0-4091-b32d-27527399c2d5
+
+@Retryable：支持配置最大重试次数、退避策略（Backoff）及异常类型匹配； ^db26fc99-1239-4e4a-8c00-40c05fcb23f5
+
+@ConcurrencyLimit：方法级并发限流，限制同一方法的最大并发执行数； ^feb26d0a-0ec1-4b9b-8d76-d1be11280e7b
+
+核心模块同步提供轻量级的 RetryTemplate 供编程式调用。 ^6d8a8e86-47b7-441d-afd9-f96db369900c
+
+SpEL（Spring 表达式语言）增强： ^55fdce7d-823b-42dd-82b3-19a5a1af8f3f
+
+增加了对 Optional 类型的原生链式访问与 Elvis 操作符支持
+（如 #{userService.findUser(#id)?.orElse('Guest')}）； ^f98d9d0e-062b-448e-9942-62bc4ff556ef
+
+引入表达式运行轨迹审计（Tracing），便于安全审计与性能排查。 ^c2c6fd58-a7fd-4cd5-b92b-551719458af1
+
+三、 Web 与网络通信层重大特性（Spring MVC / WebFlux） ^fda58d3f-2463-4357-b3e1-2b85e3f45cd9
+
+开箱即用的原生 API 版本控制（API Versioning）：
+结束了长达十多年“各大公司手写拦截器或 URL 前缀实现版本化”的局面，Spring MVC 与 WebFlux 正式在框架层提供第一公民级的版本管理支持：
+Java
+
+@RestController
+@RequestMapping("/api/products")
+public class ProductController {
+
+    // v1 版本接口
+    @RequestMapping(value = "/search", version = "1")
+    public List<ProductV1> searchV1(@RequestParam String keyword) { ... }
+
+    // v2 版本接口
+    @RequestMapping(value = "/search", version = "2")
+    public ProductSearchPageV2 searchV2(@RequestParam String keyword) { ... }
+}
+支持通过全局配置灵活指定版本路由策略：Path 模式（/v1/search）、Header 模式（X-API-Version: 2）、Query 参数模式 或 Accept Header 内容协商模式。
+ ^2691b48c-5b85-4166-afb5-7ed3f67cd6fa
+
+客户端统一与现代化演进： ^4b7fab25-d3f6-40b6-9da0-1b631cbbc89e
+
+RestClient 与声明式 HTTP 接口成为绝对主力：完全替代古老的 RestTemplate，支持通过 @HttpExchange、@GetExchange 以接口形式声明客户端，底层支持大文件 InputStream / OutputStream 流式传输。 ^92f3b869-1420-458a-ba61-54b23535b1cf
+
+新增 JmsClient 与重构 JdbcClient：将 RestClient 的 Fluent 流式风格全面推广至数据访问与消息处理领域。 ^4b83be75-7985-40a1-b075-ff4f6afff2aa
+
+内置客户端 SSRF 自动防御：针对外呼请求内置服务端请求伪造（SSRF）校验机制，增强出站网络安全。 ^9e39d790-c360-4145-9e9c-49dd69a69364
+
+路径匹配完全由 PathPattern 接管： ^181ee699-8b28-4b7e-9ff2-dcd6b924591c
+
+彻底移除了性能较差、语法局限的历史遗留组件 AntPathMatcher，Web 路径解析 100% 切换为高性能、语法更严谨的 PathPattern。 ^e57545a6-e824-4803-8493-e5a97b2dce18
+
+四、 测试与可观测性升级（Testing & Observability） ^a9730b5b-2666-4b13-bd8e-7c4fa9153b11
+
+测试基线升级至 JUnit 6： ^123d81ff-6390-4c9a-bafa-3f4bff271437
+
+测试上下文（TestContext）全面适配 JUnit 6 运行模型与生命周期； ^359a9837-2d7d-4868-b824-9ec5c5b7062e
+
+支持针对 @Nested（嵌套测试类）进行 GraalVM Native Image 原生测试； ^c3aef52f-7a7e-4faa-a390-1c9ab3f0c368
+
+WebTestClient 原生无缝集成 AssertJ 断言流。 ^50e591cd-f3f0-474a-b37d-25626cc407cd
+
+异步与协程全链路上下文传播（Context Propagation）： ^ce84edfc-d058-495b-8611-e897758ee7d0
+
+在使用虚拟线程、Kotlin 协程（Coroutines）或 @Async 异步调用时，框架底层实现了跨线程上下文（TraceId、SecurityContext、TenantId 等）的自动安全传递，解决了分布式链路追踪中上下文断流的问题。 ^bb94f54c-640a-4bc3-9338-1cf1861ff85f
+
+Spring Boot 核心大版本演进 ^25e20fe9-0cb8-4811-9d1e-7d2795ca1041
+
+Spring Boot 1.x ^a3fbbbf9-d3ca-42e6-8063-348f54bb012b
+
+底层依赖
+Spring Framework 4.x ^b1e53863-cdd9-4ef5-b082-f16af843df2a
+
+最低 JDK 要求
+Java 6 / 7+ ^e0c41a3d-c7bd-4afd-8d19-57b351973375
+
+Java EE 规范
+Java EE 7 (javax.*) ^20864b2d-aaa3-4431-aa32-c9f777807677
+
+响应式支持
+仅传统阻塞式（Servlet） ^0eb82215-ef88-479e-81d2-033b34693588
+
+启动/原生镜像
+仅标准 Jar / War ^205966d4-83b3-4f1f-b1d7-58aec2990df3
+
+虚拟线程
+不支持 ^89bcc5e7-28f6-43ed-8de9-f73feb7ab95a
+
+并发/I/O 模型
+传统 Servlet 阻塞模型 ^0f411b86-b035-4e3a-b183-be4e4f1d96d8
+
+Web 客户端
+RestTemplate ^895c7e48-a6d9-4c0a-ae4b-0a2cae24c9f9
+
+可观测性
+基础 Actuator 端点 ^5764e1e4-618c-4691-9936-b05612aa6b7a
+
+Spring Boot 2.x ^f7f15f07-d6eb-4dc0-9389-551e1d72d7bc
+
+底层依赖
+Spring Framework 5.x ^f356ff38-1125-4c5b-aa79-7e4f48242b84
+
+最低 JDK 要求
+Java 8+ ^eba3cae2-7239-4ff2-96c0-ecd1c8bd9355
+
+Java EE 规范
+Java EE 8 (javax.*) ^c8f9a747-ae02-47eb-a4f1-2c69bb4173f1
+
+响应式支持
+引入 WebFlux、Reactive Data ^ce8ab382-2dfb-451b-b24d-77a5c0c994b1
+
+启动/原生镜像
+Buildpacks 容器化 (2.3+) ^ecdbad2b-6c4a-4410-9b7f-80ae5f67bdf5
+
+虚拟线程
+不支持 ^ebef9632-a23d-4fd8-8d3a-646afbe7760f
+
+并发/I/O 模型
+引入 WebFlux 响应式流 ^5e2c45e2-84c1-418c-bac3-48977452c34e
+
+Web 客户端
+引入 WebClient (响应式) ^76125a72-1e86-4b5f-851d-8cb781c6da7b
+
+可观测性
+Actuator 2.0 + Micrometer ^940b43e1-571a-4b68-82d9-3569b8fa79c8
+
+Spring Boot 3.x ^b45b4864-8c0d-4349-b2ed-1cb4f7ff2d25
+
+底层依赖
+Spring Framework 6.x ^43795dff-80d9-48be-bc05-05da461b8ee7
+
+最低 JDK 要求
+Java 17+（推荐 Java 21） ^8111fb0b-6516-4e86-865b-3fd60e7aa686
+
+Java EE 规范
+Jakarta EE 9/10 (jakarta.*) ^a4440d23-bd1f-491b-9e57-7fff2295876d
+
+响应式支持
+全面成熟的响应式生态与函数式路由 ^01de7a5e-6742-4795-b04f-eeaeb94eb38d
+
+启动/原生镜像
+官方开箱即用原生集成（GraalVM AOT） ^19ffa2a5-649f-43bc-9fe2-05027b806152
+
+虚拟线程
+一行配置一键启用（3.2+） ^d9452438-688b-44f1-a481-ad0362d6d986
+
+并发/I/O 模型
+全面支持 Java 21 虚拟线程 (3.2+) ^a1298d95-94ab-4018-adec-40f6ae16fdbb
+
+Web 客户端
+引入 RestClient + HTTP 接口 ^5c61d7a6-1062-4bbe-9f31-fa8618a23b89
+
+可观测性
+Micrometer Tracing 链路追踪 ^ff7719f4-56a2-4bdb-9753-2dce48078d06
+
+Spring Boot 4.x ^b0ad52e1-1bdc-4d0e-bdbd-caacdf4205a2
+
+底层依赖
+Spring Framework 7.x ^4aa921ab-b496-4a07-952c-7f1a1d9e3886
+
+最低 JDK 要求
+Java 17+（首推 Java 21/25） ^32d03ce1-e2b9-4dc0-8624-c52e9da35af3
+
+Java EE 规范
+Jakarta EE 11 (jakarta.*) ^e8cfefb0-4d51-4994-9ae9-824176203aa4
+
+响应式支持
+全面成熟的响应式生态与函数式路由 ^e194b1a5-40c0-427f-bed2-c16f8f33d305
+
+启动/原生镜像
+模块化拆分、Native 编译加速 ^a15c2cc5-bc63-4c02-ad0f-5a40f20aab00
+
+虚拟线程
+一行配置一键启用（3.2+） ^d0706088-6987-4578-ae64-23996df3e096
+
+并发/I/O 模型
+虚拟线程成熟落地 + 结构化并发 ^8e7e92fa-8ff1-4910-bc29-9c5bb872d3f4
+
+Web 客户端
+原生 API 版本控制 + SSRF 防御 ^9335c0e5-d1cf-434b-bbe1-e60c1f4cf849
+
+可观测性
+OpenTelemetry 深度融合 ^c46aa01b-df21-4fa6-863c-d539f3f805b1
+
+spring AI ^92913da8-19b7-4893-b77b-efdcfae53285
+
+0.8.x 早期探索版 ^c1743a04-2b9f-4a36-8a17-420b6c330fd5
+
+实验性项目起步，初步定义了 ChatClient、EmbeddingClient 基础接口与 PgVector、Redis 等初始向量存储适配。 ^7d6b64ba-22b2-4feb-a9ad-e76434befaff
+
+1.0.0 Milestone (M1 ~ M6) ^f57c9f53-65b8-4166-8fb3-3793f0e0d4b6
+
+架构彻底重构：
+将底层客户端规范化为 ChatModel，
+推出全新 Fluent 风格的 ChatClient；
+确立 Advisors（切面顾问）API；标准化 @Tool 工具调用。 ^8ce40e1f-67b9-4706-bb94-d06f0781b46f
+
+1.0.0 GA (正式里程碑版) ^85f7ca04-49c8-4c74-8e3d-81518797caac
+
+首个企业级生产可用正式版（General Availability）：
+API 全面稳定冻结；完善多模态（文本/图像/音频）标准；
+整合 Micrometer / OpenTelemetry 生产级监控；
+联合阿里推出 Spring AI Alibaba 生态。 ^ed4ef7f4-15a0-4fd7-b36b-9c1b68de3b8f
+
+1.1.x (MCP 与生态深化版) ^7fc9ebb9-ab8d-4440-b4f1-69d00adf40dc
+
+全面拥抱 MCP（Model Context Protocol）：
+官方推出 MCP Client 与 MCP Server 启动器；
+支持 Tool Calling 循环与轻量级 Agent 编排；
+强化 PII 隐私脱敏与输出自纠错。 ^9f7d2f1a-b8b9-48d7-b186-a109a58685ca
+
+1.2.x ~ 2.0 (当前最新版本) ^9cc93f27-84ff-4871-93f5-801ca828b745
+
+深度适配 Spring Boot 3.4/4.0 与 Spring Framework 7.x；
+支持 Realtime 实时双向多模态流（WebRTC/WebSocket）；
+企业级 MCP 安全鉴权与分布式 Agent 调度网关。 ^c9f935fa-913d-4aaf-87e3-e8fff491dda6
+
+二级节点 ^9afc2354-4ac2-4706-b0a8-e05adce1723d
+
+二级节点 ^9129786c-7753-46e2-9fbc-e70715788da5

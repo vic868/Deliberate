@@ -1,0 +1,662 @@
+<mxfile host="embed.diagrams.net" agent="WorkBuddy" pages="5">
+  <diagram id="p0" name="00 总览｜从入口到输出的两条主线">
+    <mxGraphModel dx="1551" dy="1356" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1654" pageHeight="1169" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="p0-h-title" parent="1" style="text;html=1;align=left;verticalAlign=middle;fontSize=25;fontStyle=1;fontColor=#1F3864;" value="ChatOpenAI 调用链路｜00 总览：从入口到输出" vertex="1">
+          <mxGeometry height="44" width="1350" x="60" y="24" as="geometry" />
+        </mxCell>
+        <mxCell id="p0-h-sub" parent="1" style="text;html=1;align=left;verticalAlign=middle;fontSize=13;fontColor=#6B7280;" value="同一套 Runnable 接口，前半段完全共用，在 BaseChatModel 之后分成「一次拿完整答案」和「逐块拿增量」两条路。" vertex="1">
+          <mxGeometry height="28" width="1320" x="62" y="74" as="geometry" />
+        </mxCell>
+        <mxCell id="p0-h-tag" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#DAE8FC;strokeColor=#6C8EBF;fontColor=#1F3864;fontSize=12;fontStyle=1;align=center;verticalAlign=middle;arcSize=40;" value="总览 / 共 5 页" vertex="1">
+          <mxGeometry height="32" width="170" x="1400" y="30" as="geometry" />
+        </mxCell>
+        <mxCell id="p0-h-rule" parent="1" style="rounded=0;html=1;fillColor=#6C8EBF;strokeColor=none;" value="" vertex="1">
+          <mxGeometry height="3" width="1510" x="60" y="112" as="geometry" />
+        </mxCell>
+        <mxCell id="p0-common" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#DAE8FC;strokeColor=#6C8EBF;fontColor=#1F3864;fontSize=13;align=left;verticalAlign=middle;spacingLeft=14;spacingRight=10;spacingTop=4;spacingBottom=4;arcSize=8;" value="&lt;b&gt;共同入口（两条主线完全共用）&lt;/b&gt;&lt;br&gt;你的代码：client = ChatOpenAI(api_key=..., base_url=..., model=...)　→　client.invoke(...) 或 client.stream(...)&lt;br&gt;若走 LCEL：chain = prompt | client | StrOutputParser()　→　RunnableSequence 按统一 Runnable 接口调度&lt;br&gt;&lt;i&gt;通俗：不管同步还是流式，都先过同一套接口和输入转换，区别只在最后调 _generate 还是 _stream&lt;/i&gt;" vertex="1">
+          <mxGeometry height="88" width="1510" x="60" y="145" as="geometry" />
+        </mxCell>
+        <mxCell id="p0-a-title" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#1F3864;strokeColor=#1F3864;fontColor=#FFFFFF;fontSize=15;fontStyle=1;align=center;verticalAlign=middle;arcSize=8;" value="A｜非流式 invoke()：等全部生成完，一次交回一个对象" vertex="1">
+          <mxGeometry height="44" width="720" x="60" y="270" as="geometry" />
+        </mxCell>
+        <mxCell id="p0-b-title" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#2D5016;strokeColor=#82B366;fontColor=#FFFFFF;fontSize=15;fontStyle=1;align=center;verticalAlign=middle;arcSize=8;" value="B｜流式 stream()：连接保持打开，生成一点就送一点" vertex="1">
+          <mxGeometry height="44" width="720" x="850" y="270" as="geometry" />
+        </mxCell>
+        <mxCell id="p0-a1" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#DAE8FC;strokeColor=#6C8EBF;fontColor=#1F3864;fontSize=12;align=left;verticalAlign=middle;spacingLeft=10;spacingRight=8;arcSize=8;" value="&lt;b&gt;1. Runnable 接口 → BaseChatModel.invoke()&lt;/b&gt;&lt;br&gt;invoke → generate_prompt → generate&lt;br&gt;&lt;i&gt;通俗：把一次提问登记成一次完整任务&lt;/i&gt;" vertex="1">
+          <mxGeometry height="76" width="680" x="80" y="350" as="geometry" />
+        </mxCell>
+        <mxCell id="p0-a2" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#DAE8FC;strokeColor=#6C8EBF;fontColor=#1F3864;fontSize=12;align=left;verticalAlign=middle;spacingLeft=10;spacingRight=8;arcSize=8;" value="&lt;b&gt;2. _convert_input()&lt;/b&gt;&lt;br&gt;str / tuple / dict / BaseMessage → PromptValue → list[BaseMessage]&lt;br&gt;&lt;i&gt;通俗：把各种写法统一成标准消息列表&lt;/i&gt;" vertex="1">
+          <mxGeometry height="76" width="680" x="80" y="450" as="geometry" />
+        </mxCell>
+        <mxCell id="p0-a3" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#E1D5E7;strokeColor=#9673A6;fontColor=#4C2A5A;fontSize=12;align=left;verticalAlign=middle;spacingLeft=10;spacingRight=8;arcSize=8;" value="&lt;b&gt;3. generate() 开局 + _generate_with_cache()&lt;/b&gt;&lt;br&gt;on_chat_model_start、查缓存、决定是否真发请求&lt;br&gt;&lt;i&gt;通俗：先记日志查缓存，再决定要不要联网&lt;/i&gt;" vertex="1">
+          <mxGeometry height="76" width="680" x="80" y="550" as="geometry" />
+        </mxCell>
+        <mxCell id="p0-a4" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#D5E8D4;strokeColor=#82B366;fontColor=#2D5016;fontSize=12;align=left;verticalAlign=middle;spacingLeft=10;spacingRight=8;arcSize=8;" value="&lt;b&gt;4. BaseChatOpenAI._generate()&lt;/b&gt;&lt;br&gt;_get_request_payload → convert_to_openai_messages → dict payload&lt;br&gt;&lt;i&gt;通俗：把标准消息翻译成 OpenAI 格式的请求体&lt;/i&gt;" vertex="1">
+          <mxGeometry height="76" width="680" x="80" y="650" as="geometry" />
+        </mxCell>
+        <mxCell id="p0-a5" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FCE4D6;strokeColor=#C65911;fontColor=#7F3D00;fontSize=12;align=left;verticalAlign=middle;spacingLeft=10;spacingRight=8;arcSize=8;" value="&lt;b&gt;5. openai SDK：client.create(**payload)&lt;/b&gt;&lt;br&gt;HTTP POST /chat/completions，stream=False，一次返回完整 JSON&lt;br&gt;&lt;i&gt;通俗：整条链上唯一真正联网的地方，等模型写完才回&lt;/i&gt;" vertex="1">
+          <mxGeometry height="76" width="680" x="80" y="750" as="geometry" />
+        </mxCell>
+        <mxCell id="p0-a6" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#D5E8D4;strokeColor=#82B366;fontColor=#2D5016;fontSize=12;align=left;verticalAlign=middle;spacingLeft=10;spacingRight=8;arcSize=8;" value="&lt;b&gt;6. _create_chat_result()&lt;/b&gt;&lt;br&gt;choices[0].message → AIMessage → ChatGeneration → ChatResult&lt;br&gt;&lt;i&gt;通俗：把 JSON 拆回 LangChain 认识的消息对象&lt;/i&gt;" vertex="1">
+          <mxGeometry height="76" width="680" x="80" y="850" as="geometry" />
+        </mxCell>
+        <mxCell id="p0-a-out" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFF2CC;strokeColor=#D6B656;fontColor=#7F6000;fontSize=13;align=left;verticalAlign=middle;spacingLeft=12;arcSize=8;" value="&lt;b&gt;输出：AIMessage&lt;/b&gt;（content / tool_calls / usage_metadata）&lt;br&gt;LCEL 下再经 StrOutputParser.invoke() → str" vertex="1">
+          <mxGeometry height="72" width="680" x="80" y="950" as="geometry" />
+        </mxCell>
+        <mxCell id="p0-b1" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#D5E8D4;strokeColor=#82B366;fontColor=#2D5016;fontSize=12;align=left;verticalAlign=middle;spacingLeft=10;spacingRight=8;arcSize=8;" value="&lt;b&gt;1. Runnable 接口 → BaseChatModel.stream()&lt;/b&gt;&lt;br&gt;_should_stream() 先判断子类是否实现原生 _stream&lt;br&gt;&lt;i&gt;通俗：先问一句，这个模型真会流式吗&lt;/i&gt;" vertex="1">
+          <mxGeometry height="76" width="680" x="870" y="350" as="geometry" />
+        </mxCell>
+        <mxCell id="p0-b2" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#E1D5E7;strokeColor=#9673A6;fontColor=#4C2A5A;fontSize=12;align=left;verticalAlign=middle;spacingLeft=10;spacingRight=8;arcSize=8;" value="&lt;b&gt;2. 输入准备（与非流式完全相同）&lt;/b&gt;&lt;br&gt;_convert_input + on_chat_model_start 回调开局&lt;br&gt;&lt;i&gt;通俗：换个出口，前面的加工一步没少&lt;/i&gt;" vertex="1">
+          <mxGeometry height="76" width="680" x="870" y="450" as="geometry" />
+        </mxCell>
+        <mxCell id="p0-b3" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#D5E8D4;strokeColor=#82B366;fontColor=#2D5016;fontSize=12;align=left;verticalAlign=middle;spacingLeft=10;spacingRight=8;arcSize=8;" value="&lt;b&gt;3. BaseChatOpenAI._stream()&lt;/b&gt;&lt;br&gt;_get_request_payload(..., stream=True)&lt;br&gt;&lt;i&gt;通俗：同一份请求体，只多带一个流式开关&lt;/i&gt;" vertex="1">
+          <mxGeometry height="76" width="680" x="870" y="550" as="geometry" />
+        </mxCell>
+        <mxCell id="p0-b4" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FCE4D6;strokeColor=#C65911;fontColor=#7F3D00;fontSize=12;align=left;verticalAlign=middle;spacingLeft=10;spacingRight=8;arcSize=8;" value="&lt;b&gt;4. openai SDK：client.create(**payload)&lt;/b&gt;&lt;br&gt;HTTP 返回 SSE：data: {...} 一行一个增量分片&lt;br&gt;&lt;i&gt;通俗：连接不关，模型吐一个字就送一个包&lt;/i&gt;" vertex="1">
+          <mxGeometry height="76" width="680" x="870" y="650" as="geometry" />
+        </mxCell>
+        <mxCell id="p0-b5" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#D5E8D4;strokeColor=#82B366;fontColor=#2D5016;fontSize=12;align=left;verticalAlign=middle;spacingLeft=10;spacingRight=8;arcSize=8;" value="&lt;b&gt;5. 分片 → ChatGenerationChunk 并向外 yield&lt;/b&gt;&lt;br&gt;AIMessageChunk(content=delta, tool_call_chunks=...)&lt;br&gt;&lt;i&gt;通俗：每个包被包成一小块消息，立刻交给 for 循环&lt;/i&gt;" vertex="1">
+          <mxGeometry height="76" width="680" x="870" y="750" as="geometry" />
+        </mxCell>
+        <mxCell id="p0-b6" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#E1D5E7;strokeColor=#9673A6;fontColor=#4C2A5A;fontSize=12;align=left;verticalAlign=middle;spacingLeft=10;spacingRight=8;arcSize=8;" value="&lt;b&gt;6. 同时向内聚合 + 触发回调&lt;/b&gt;&lt;br&gt;chunks.append → merge_chat_generation_chunks → on_llm_new_token / on_llm_end&lt;br&gt;&lt;i&gt;通俗：一边给你看增量，一边后台拼出完整结果&lt;/i&gt;" vertex="1">
+          <mxGeometry height="76" width="680" x="870" y="850" as="geometry" />
+        </mxCell>
+        <mxCell id="p0-b-out" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFF2CC;strokeColor=#D6B656;fontColor=#7F6000;fontSize=13;align=left;verticalAlign=middle;spacingLeft=12;arcSize=8;" value="&lt;b&gt;输出：Iterator[AIMessageChunk]&lt;/b&gt;（可用 + 累加成 AIMessage）&lt;br&gt;LCEL 下 parser.transform() → Iterator[str]" vertex="1">
+          <mxGeometry height="72" width="680" x="870" y="950" as="geometry" />
+        </mxCell>
+        <mxCell id="p0-e-ca" edge="1" parent="1" source="p0-common" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#6C8EBF;strokeWidth=2;endArrow=blockThin;endFill=1;jettySize=auto;exitX=0.25;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" target="p0-a-title" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="p0-e-cb" edge="1" parent="1" source="p0-common" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#82B366;strokeWidth=2;endArrow=blockThin;endFill=1;jettySize=auto;exitX=0.75;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" target="p0-b-title" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="p0-e-a0" edge="1" parent="1" source="p0-a-title" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#6C8EBF;strokeWidth=2;endArrow=blockThin;endFill=1;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" target="p0-a1" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="p0-e-a1" edge="1" parent="1" source="p0-a1" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#6C8EBF;strokeWidth=2;endArrow=blockThin;endFill=1;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" target="p0-a2" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="p0-e-a2" edge="1" parent="1" source="p0-a2" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#6C8EBF;strokeWidth=2;endArrow=blockThin;endFill=1;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" target="p0-a3" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="p0-e-a3" edge="1" parent="1" source="p0-a3" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#6C8EBF;strokeWidth=2;endArrow=blockThin;endFill=1;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" target="p0-a4" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="p0-e-a4" edge="1" parent="1" source="p0-a4" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#6C8EBF;strokeWidth=2;endArrow=blockThin;endFill=1;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" target="p0-a5" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="p0-e-a5" edge="1" parent="1" source="p0-a5" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#6C8EBF;strokeWidth=2;endArrow=blockThin;endFill=1;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" target="p0-a6" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="p0-e-a6" edge="1" parent="1" source="p0-a6" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#6C8EBF;strokeWidth=2;endArrow=blockThin;endFill=1;fontSize=11;fontColor=#1F3864;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" target="p0-a-out" value="一次返回">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="p0-e-b0" edge="1" parent="1" source="p0-b-title" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#82B366;strokeWidth=2;endArrow=blockThin;endFill=1;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" target="p0-b1" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="p0-e-b1" edge="1" parent="1" source="p0-b1" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#82B366;strokeWidth=2;endArrow=blockThin;endFill=1;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" target="p0-b2" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="p0-e-b2" edge="1" parent="1" source="p0-b2" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#82B366;strokeWidth=2;endArrow=blockThin;endFill=1;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" target="p0-b3" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="p0-e-b3" edge="1" parent="1" source="p0-b3" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#82B366;strokeWidth=2;endArrow=blockThin;endFill=1;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" target="p0-b4" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="p0-e-b4" edge="1" parent="1" source="p0-b4" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#82B366;strokeWidth=2;endArrow=blockThin;endFill=1;fontSize=11;fontColor=#2D5016;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" target="p0-b5" value="逐片 yield">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="p0-e-b5" edge="1" parent="1" source="p0-b5" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#82B366;strokeWidth=2;endArrow=blockThin;endFill=1;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" target="p0-b6" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="p0-e-b6" edge="1" parent="1" source="p0-b6" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#82B366;strokeWidth=2;endArrow=blockThin;endFill=1;fontSize=11;fontColor=#2D5016;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" target="p0-b-out" value="边生成边吐">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="p0-foot" parent="1" style="text;html=1;align=left;verticalAlign=middle;fontSize=12;fontColor=#B85450;" value="注意：_should_stream() 判断为 False 时，stream() 会退回 invoke()，只 yield 一整块 AIMessage —— 代码是流式的，体验不是。详见第 4 页。" vertex="1">
+          <mxGeometry height="30" width="1500" x="62" y="1050" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="p1" name="01 类图｜谁继承谁，数据长什么样">
+    <mxGraphModel dx="1551" dy="1356" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1654" pageHeight="1169" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="p1-h-title" parent="1" style="text;html=1;align=left;verticalAlign=middle;fontSize=25;fontStyle=1;fontColor=#1F3864;" value="ChatOpenAI 调用链路｜01 类继承与数据对象" vertex="1">
+          <mxGeometry height="44" width="1350" x="60" y="24" as="geometry" />
+        </mxCell>
+        <mxCell id="p1-h-sub" parent="1" style="text;html=1;align=left;verticalAlign=middle;fontSize=13;fontColor=#6B7280;" value="左边是从抽象到具体的继承链（谁规定了接口、谁真正发 HTTP）；右边是链路上流动的四类数据对象。" vertex="1">
+          <mxGeometry height="28" width="1320" x="62" y="74" as="geometry" />
+        </mxCell>
+        <mxCell id="p1-h-tag" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#DAE8FC;strokeColor=#6C8EBF;fontColor=#1F3864;fontSize=12;fontStyle=1;align=center;verticalAlign=middle;arcSize=40;" value="STEP 1 / 4" vertex="1">
+          <mxGeometry height="32" width="170" x="1400" y="30" as="geometry" />
+        </mxCell>
+        <mxCell id="p1-h-rule" parent="1" style="rounded=0;html=1;fillColor=#6C8EBF;strokeColor=none;" value="" vertex="1">
+          <mxGeometry height="3" width="1510" x="60" y="112" as="geometry" />
+        </mxCell>
+        <mxCell id="p1-ltitle" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#1F3864;strokeColor=#1F3864;fontColor=#FFFFFF;fontSize=14;fontStyle=1;align=center;verticalAlign=middle;" value="继承链：自上而下逐层具体化" vertex="1">
+          <mxGeometry height="36" width="560" x="90" y="140" as="geometry" />
+        </mxCell>
+        <mxCell id="p1-rtitle" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#374151;strokeColor=#374151;fontColor=#FFFFFF;fontSize=14;fontStyle=1;align=center;verticalAlign=middle;" value="链路上流动的对象：输入 → 输出 → 包装 → 联网" vertex="1">
+          <mxGeometry height="36" width="810" x="760" y="140" as="geometry" />
+        </mxCell>
+        <mxCell id="p1-c1" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F3F4F6;strokeColor=#9CA3AF;fontColor=#374151;fontSize=12;align=left;verticalAlign=middle;spacingLeft=12;spacingRight=8;arcSize=8;" value="&lt;b&gt;Runnable / RunnableSerializable&lt;/b&gt;　langchain_core.runnables&lt;br&gt;统一接口：invoke / stream / batch / ainvoke / astream / transform&lt;br&gt;&lt;i&gt;通俗：所有组件都说同一种语言，所以能用 | 拼起来&lt;/i&gt;" vertex="1">
+          <mxGeometry height="96" width="560" x="90" y="195" as="geometry" />
+        </mxCell>
+        <mxCell id="p1-c2" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F3F4F6;strokeColor=#9CA3AF;fontColor=#374151;fontSize=12;align=left;verticalAlign=middle;spacingLeft=12;spacingRight=8;arcSize=8;" value="&lt;b&gt;BaseLanguageModel&lt;/b&gt;　langchain_core.language_models.base&lt;br&gt;模型公共参数与调用约定（callback、rate limiter、identifying params）&lt;br&gt;&lt;i&gt;通俗：所有大模型共用的档案袋&lt;/i&gt;" vertex="1">
+          <mxGeometry height="96" width="560" x="90" y="325" as="geometry" />
+        </mxCell>
+        <mxCell id="p1-c3" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#E1D5E7;strokeColor=#9673A6;fontColor=#4C2A5A;fontSize=12;align=left;verticalAlign=middle;spacingLeft=12;spacingRight=8;arcSize=8;" value="&lt;b&gt;BaseChatModel&lt;/b&gt;　langchain_core.language_models.chat_models&lt;br&gt;必需实现 _generate；可选 _stream / _agenerate / _astream&lt;br&gt;对外提供 invoke / stream / generate_prompt / generate / _convert_input&lt;br&gt;&lt;i&gt;通俗：调度中心，决定走哪条路、何时触发回调&lt;/i&gt;" vertex="1">
+          <mxGeometry height="110" width="560" x="90" y="455" as="geometry" />
+        </mxCell>
+        <mxCell id="p1-c4" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#D5E8D4;strokeColor=#82B366;fontColor=#2D5016;fontSize=12;align=left;verticalAlign=middle;spacingLeft=12;spacingRight=8;arcSize=8;" value="&lt;b&gt;BaseChatOpenAI&lt;/b&gt;　langchain_openai.chat_models.base&lt;br&gt;_get_request_payload / _generate / _stream / _create_chat_result&lt;br&gt;convert_to_openai_messages 把 LangChain 消息转成 OpenAI 格式&lt;br&gt;&lt;i&gt;通俗：翻译官 + 真正干活的那一层&lt;/i&gt;" vertex="1">
+          <mxGeometry height="110" width="560" x="90" y="595" as="geometry" />
+        </mxCell>
+        <mxCell id="p1-c5" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#DAE8FC;strokeColor=#6C8EBF;fontColor=#1F3864;fontSize=12;align=left;verticalAlign=middle;spacingLeft=12;spacingRight=8;arcSize=8;" value="&lt;b&gt;ChatOpenAI&lt;/b&gt;　langchain_openai（你 new 出来的那个对象）&lt;br&gt;配置：model / temperature / api_key / base_url / max_tokens&lt;br&gt;内部持有 client = openai.OpenAI().chat.completions 资源&lt;br&gt;&lt;i&gt;通俗：换 base_url + model 就能接 DashScope / DeepSeek 等兼容端点&lt;/i&gt;" vertex="1">
+          <mxGeometry height="110" width="560" x="90" y="735" as="geometry" />
+        </mxCell>
+        <mxCell id="p1-d1" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F3F4F6;strokeColor=#9CA3AF;fontColor=#374151;fontSize=12;align=left;verticalAlign=middle;spacingLeft=12;spacingRight=8;arcSize=8;" value="&lt;b&gt;① 输入侧：PromptValue&lt;/b&gt;&lt;br&gt;StringPromptValue / ChatPromptValue → PromptValue.to_messages()&lt;br&gt;list[BaseMessage] = SystemMessage / HumanMessage / AIMessage / ToolMessage&lt;br&gt;&lt;i&gt;通俗：不管你传字符串还是元组，进模型前都变成一排标准消息&lt;/i&gt;" vertex="1">
+          <mxGeometry height="106" width="810" x="760" y="195" as="geometry" />
+        </mxCell>
+        <mxCell id="p1-d2" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFF2CC;strokeColor=#D6B656;fontColor=#7F6000;fontSize=12;align=left;verticalAlign=middle;spacingLeft=12;spacingRight=8;arcSize=8;" value="&lt;b&gt;② 输出侧：Message 两兄弟&lt;/b&gt;&lt;br&gt;AIMessage（完整结果：content / tool_calls / usage_metadata）&lt;br&gt;AIMessageChunk（流式增量，实现了 __add__，可逐块累加成 AIMessage）&lt;br&gt;&lt;i&gt;通俗：一个是整块蛋糕，一个是一口一口递过来的小片&lt;/i&gt;" vertex="1">
+          <mxGeometry height="106" width="810" x="760" y="325" as="geometry" />
+        </mxCell>
+        <mxCell id="p1-d3" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#E1D5E7;strokeColor=#9673A6;fontColor=#4C2A5A;fontSize=12;align=left;verticalAlign=middle;spacingLeft=12;spacingRight=8;arcSize=8;" value="&lt;b&gt;③ 包装对象：Generation / Result&lt;/b&gt;&lt;br&gt;ChatGeneration(.message) / ChatGenerationChunk(.message)&lt;br&gt;ChatResult(.generations + .llm_output) → LLMResult(.generations[0][0])&lt;br&gt;&lt;i&gt;通俗：消息外面套一层壳，用来装 token 用量、日志、batch 维度&lt;/i&gt;" vertex="1">
+          <mxGeometry height="106" width="810" x="760" y="455" as="geometry" />
+        </mxCell>
+        <mxCell id="p1-d4" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FCE4D6;strokeColor=#C65911;fontColor=#7F3D00;fontSize=12;align=left;verticalAlign=middle;spacingLeft=12;spacingRight=8;arcSize=8;" value="&lt;b&gt;④ 唯一联网处：OpenAI SDK → HTTP&lt;/b&gt;&lt;br&gt;openai.OpenAI().chat.completions.create(**payload)&lt;br&gt;POST {base_url}/chat/completions　（stream=False 返回 JSON；stream=True 返回 SSE）&lt;br&gt;&lt;i&gt;通俗：LangChain 自己不调模型，只是把请求组装好交给厂商端点&lt;/i&gt;" vertex="1">
+          <mxGeometry height="106" width="810" x="760" y="585" as="geometry" />
+        </mxCell>
+        <mxCell id="p1-d5" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#DAE8FC;strokeColor=#6C8EBF;fontColor=#1F3864;fontSize=12;align=left;verticalAlign=middle;spacingLeft=12;spacingRight=8;arcSize=8;" value="&lt;b&gt;⑤ LCEL 里的邻居（可选）&lt;/b&gt;&lt;br&gt;ChatPromptTemplate → RunnableSequence → StrOutputParser&lt;br&gt;chain = prompt | client | parser；chain.stream() 靠 transform 逐段传递迭代器&lt;br&gt;&lt;i&gt;通俗：模型只是流水线中间一环，前后还有拼提示词和拆结果的两道工序&lt;/i&gt;" vertex="1">
+          <mxGeometry height="106" width="810" x="760" y="715" as="geometry" />
+        </mxCell>
+        <mxCell id="p1-e1" edge="1" parent="1" source="p1-c1" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#9673A6;strokeWidth=2;dashed=1;endArrow=open;endFill=0;fontSize=11;fontColor=#4C2A5A;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" target="p1-c2" value="继承 / 实现">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="p1-e2" edge="1" parent="1" source="p1-c2" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#9673A6;strokeWidth=2;dashed=1;endArrow=open;endFill=0;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" target="p1-c3" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="p1-e3" edge="1" parent="1" source="p1-c3" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#9673A6;strokeWidth=2;dashed=1;endArrow=open;endFill=0;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" target="p1-c4" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="p1-e4" edge="1" parent="1" source="p1-c4" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#9673A6;strokeWidth=2;dashed=1;endArrow=open;endFill=0;fontSize=11;fontColor=#4C2A5A;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" target="p1-c5" value="实例化">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="p1-e-net" edge="1" parent="1" source="p1-c5" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#C65911;strokeWidth=2;dashed=1;endArrow=blockThin;endFill=1;fontSize=11;fontColor=#7F3D00;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" target="p1-d4" value="持有 client → 发 HTTP">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="p1-e-in" edge="1" parent="1" source="p1-c3" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#9CA3AF;strokeWidth=1;dashed=1;endArrow=blockThin;endFill=1;fontSize=11;fontColor=#374151;exitX=1;exitY=0.2;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" target="p1-d1" value="输入转换">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="p1-foot" parent="1" style="text;html=1;align=left;verticalAlign=middle;fontSize=12;fontColor=#6B7280;" value="看源码时的抓手：找 _generate / _stream 就到 langchain_openai/chat_models/base.py；找 invoke / stream / generate / _convert_input 就到 langchain_core/language_models/chat_models.py。" vertex="1">
+          <mxGeometry height="30" width="1500" x="62" y="880" as="geometry" />
+        </mxCell>
+        <mxCell id="p1-foot2" parent="1" style="text;html=1;align=left;verticalAlign=middle;fontSize=12;fontColor=#B85450;" value="版本提示：当前 langchain-core 1.x 的 BaseChatModel 已没有 _stream_with_aggregation 方法，chunk 合并在 stream() 内部用 merge_chat_generation_chunks(chunks) 完成。" vertex="1">
+          <mxGeometry height="30" width="1500" x="62" y="915" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="p2" name="02 非流式｜invoke 全链路 9 步">
+    <mxGraphModel dx="1551" dy="1356" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1654" pageHeight="1169" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="p2-h-title" parent="1" style="text;html=1;align=left;verticalAlign=middle;fontSize=25;fontStyle=1;fontColor=#1F3864;" value="ChatOpenAI 调用链路｜02 非流式 invoke() 从入口到输出" vertex="1">
+          <mxGeometry height="44" width="1350" x="60" y="24" as="geometry" />
+        </mxCell>
+        <mxCell id="p2-h-sub" parent="1" style="text;html=1;align=left;verticalAlign=middle;fontSize=13;fontColor=#6B7280;" value="左列是「谁调用谁」，右列是每一步手上数据的形态。一次 HTTP，一次等待，一次返回。" vertex="1">
+          <mxGeometry height="28" width="1320" x="62" y="74" as="geometry" />
+        </mxCell>
+        <mxCell id="p2-h-tag" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#DAE8FC;strokeColor=#6C8EBF;fontColor=#1F3864;fontSize=12;fontStyle=1;align=center;verticalAlign=middle;arcSize=40;" value="STEP 2 / 4" vertex="1">
+          <mxGeometry height="32" width="170" x="1400" y="30" as="geometry" />
+        </mxCell>
+        <mxCell id="p2-h-rule" parent="1" style="rounded=0;html=1;fillColor=#6C8EBF;strokeColor=none;" value="" vertex="1">
+          <mxGeometry height="3" width="1510" x="60" y="112" as="geometry" />
+        </mxCell>
+        <mxCell id="p2-lt" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#1F3864;strokeColor=#1F3864;fontColor=#FFFFFF;fontSize=13;fontStyle=1;align=center;verticalAlign=middle;" value="调用链：谁调用谁" vertex="1">
+          <mxGeometry height="30" width="700" x="110" y="125" as="geometry" />
+        </mxCell>
+        <mxCell id="p2-rt" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#374151;strokeColor=#374151;fontColor=#FFFFFF;fontSize=13;fontStyle=1;align=center;verticalAlign=middle;" value="每一步的数据形态（从输入到输出）" vertex="1">
+          <mxGeometry height="30" width="680" x="880" y="125" as="geometry" />
+        </mxCell>
+        <mxCell id="p2-n1" parent="1" style="ellipse;html=1;fillColor=#1F3864;strokeColor=none;fontColor=#FFFFFF;fontSize=14;fontStyle=1;align=center;verticalAlign=middle;" value="1" vertex="1">
+          <mxGeometry height="36" width="36" x="60" y="174" as="geometry" />
+        </mxCell>
+        <mxCell id="p2-s1" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#DAE8FC;strokeColor=#6C8EBF;fontColor=#1F3864;fontSize=12;align=left;verticalAlign=middle;spacingLeft=10;arcSize=8;" value="&lt;b&gt;你的代码：client.invoke(&#39;你是谁&#39;)&lt;/b&gt;&lt;br&gt;或 chain.invoke({&#39;question&#39;: ...})；也可传 list[tuple] / list[BaseMessage]" vertex="1">
+          <mxGeometry height="76" width="700" x="110" y="155" as="geometry" />
+        </mxCell>
+        <mxCell id="p2-v1" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F3F4F6;strokeColor=#9CA3AF;fontColor=#374151;fontSize=12;align=left;verticalAlign=middle;spacingLeft=10;arcSize=8;" value="LanguageModelInput&lt;br&gt;str | (&#39;human&#39;, &#39;...&#39;) | dict | list[BaseMessage]" vertex="1">
+          <mxGeometry height="76" width="680" x="880" y="155" as="geometry" />
+        </mxCell>
+        <mxCell id="p2-n2" parent="1" style="ellipse;html=1;fillColor=#1F3864;strokeColor=none;fontColor=#FFFFFF;fontSize=14;fontStyle=1;align=center;verticalAlign=middle;" value="2" vertex="1">
+          <mxGeometry height="36" width="36" x="60" y="274" as="geometry" />
+        </mxCell>
+        <mxCell id="p2-s2" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#DAE8FC;strokeColor=#6C8EBF;fontColor=#1F3864;fontSize=12;align=left;verticalAlign=middle;spacingLeft=10;arcSize=8;" value="&lt;b&gt;RunnableSequence.invoke（仅 LCEL 时）&lt;/b&gt;&lt;br&gt;prompt.invoke → 模型 → parser.invoke，逐步串行调用" vertex="1">
+          <mxGeometry height="76" width="700" x="110" y="255" as="geometry" />
+        </mxCell>
+        <mxCell id="p2-v2" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F3F4F6;strokeColor=#9CA3AF;fontColor=#374151;fontSize=12;align=left;verticalAlign=middle;spacingLeft=10;arcSize=8;" value="ChatPromptValue&lt;br&gt;变量已渲染完成的提示词对象" vertex="1">
+          <mxGeometry height="76" width="680" x="880" y="255" as="geometry" />
+        </mxCell>
+        <mxCell id="p2-n3" parent="1" style="ellipse;html=1;fillColor=#1F3864;strokeColor=none;fontColor=#FFFFFF;fontSize=14;fontStyle=1;align=center;verticalAlign=middle;" value="3" vertex="1">
+          <mxGeometry height="36" width="36" x="60" y="374" as="geometry" />
+        </mxCell>
+        <mxCell id="p2-s3" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#E1D5E7;strokeColor=#9673A6;fontColor=#4C2A5A;fontSize=12;align=left;verticalAlign=middle;spacingLeft=10;arcSize=8;" value="&lt;b&gt;BaseChatModel.invoke(input, config)&lt;/b&gt;&lt;br&gt;Runnable 统一入口；config 带 callbacks / tags / metadata / run_id" vertex="1">
+          <mxGeometry height="76" width="700" x="110" y="355" as="geometry" />
+        </mxCell>
+        <mxCell id="p2-v3" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F3F4F6;strokeColor=#9CA3AF;fontColor=#374151;fontSize=12;align=left;verticalAlign=middle;spacingLeft=10;arcSize=8;" value="PromptValue + RunnableConfig&lt;br&gt;追踪信息在这一步挂上" vertex="1">
+          <mxGeometry height="76" width="680" x="880" y="355" as="geometry" />
+        </mxCell>
+        <mxCell id="p2-n4" parent="1" style="ellipse;html=1;fillColor=#1F3864;strokeColor=none;fontColor=#FFFFFF;fontSize=14;fontStyle=1;align=center;verticalAlign=middle;" value="4" vertex="1">
+          <mxGeometry height="36" width="36" x="60" y="474" as="geometry" />
+        </mxCell>
+        <mxCell id="p2-s4" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#E1D5E7;strokeColor=#9673A6;fontColor=#4C2A5A;fontSize=12;align=left;verticalAlign=middle;spacingLeft=10;arcSize=8;" value="&lt;b&gt;_convert_input() + to_messages()&lt;/b&gt;&lt;br&gt;str → StringPromptValue；tuple / Message 列表 → ChatPromptValue" vertex="1">
+          <mxGeometry height="76" width="700" x="110" y="455" as="geometry" />
+        </mxCell>
+        <mxCell id="p2-v4" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F3F4F6;strokeColor=#9CA3AF;fontColor=#374151;fontSize=12;align=left;verticalAlign=middle;spacingLeft=10;arcSize=8;" value="list[BaseMessage]&lt;br&gt;SystemMessage / HumanMessage / AIMessage / ToolMessage" vertex="1">
+          <mxGeometry height="76" width="680" x="880" y="455" as="geometry" />
+        </mxCell>
+        <mxCell id="p2-n5" parent="1" style="ellipse;html=1;fillColor=#1F3864;strokeColor=none;fontColor=#FFFFFF;fontSize=14;fontStyle=1;align=center;verticalAlign=middle;" value="5" vertex="1">
+          <mxGeometry height="36" width="36" x="60" y="574" as="geometry" />
+        </mxCell>
+        <mxCell id="p2-s5" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#E1D5E7;strokeColor=#9673A6;fontColor=#4C2A5A;fontSize=12;align=left;verticalAlign=middle;spacingLeft=10;arcSize=8;" value="&lt;b&gt;generate_prompt() → generate()&lt;/b&gt;&lt;br&gt;on_chat_model_start 触发回调 / tracing；逐条输入进入 generate" vertex="1">
+          <mxGeometry height="76" width="700" x="110" y="555" as="geometry" />
+        </mxCell>
+        <mxCell id="p2-v5" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F3F4F6;strokeColor=#9CA3AF;fontColor=#374151;fontSize=12;align=left;verticalAlign=middle;spacingLeft=10;arcSize=8;" value="list[list[BaseMessage]]&lt;br&gt;外层是 batch 维度，invoke 时只有一组" vertex="1">
+          <mxGeometry height="76" width="680" x="880" y="555" as="geometry" />
+        </mxCell>
+        <mxCell id="p2-n6" parent="1" style="ellipse;html=1;fillColor=#1F3864;strokeColor=none;fontColor=#FFFFFF;fontSize=14;fontStyle=1;align=center;verticalAlign=middle;" value="6" vertex="1">
+          <mxGeometry height="36" width="36" x="60" y="674" as="geometry" />
+        </mxCell>
+        <mxCell id="p2-s6" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#E1D5E7;strokeColor=#9673A6;fontColor=#4C2A5A;fontSize=12;align=left;verticalAlign=middle;spacingLeft=10;arcSize=8;" value="&lt;b&gt;_generate_with_cache()&lt;/b&gt;&lt;br&gt;命中缓存直接返回；未命中才调用子类 _generate（异步限流也在这层）" vertex="1">
+          <mxGeometry height="76" width="700" x="110" y="655" as="geometry" />
+        </mxCell>
+        <mxCell id="p2-v6" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F3F4F6;strokeColor=#9CA3AF;fontColor=#374151;fontSize=12;align=left;verticalAlign=middle;spacingLeft=10;arcSize=8;" value="ChatResult&lt;br&gt;generations + llm_output（token 用量）" vertex="1">
+          <mxGeometry height="76" width="680" x="880" y="655" as="geometry" />
+        </mxCell>
+        <mxCell id="p2-n7" parent="1" style="ellipse;html=1;fillColor=#1F3864;strokeColor=none;fontColor=#FFFFFF;fontSize=14;fontStyle=1;align=center;verticalAlign=middle;" value="7" vertex="1">
+          <mxGeometry height="36" width="36" x="60" y="774" as="geometry" />
+        </mxCell>
+        <mxCell id="p2-s7" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#D5E8D4;strokeColor=#82B366;fontColor=#2D5016;fontSize=12;align=left;verticalAlign=middle;spacingLeft=10;arcSize=8;" value="&lt;b&gt;BaseChatOpenAI._generate()&lt;/b&gt;&lt;br&gt;_get_request_payload：convert_to_openai_messages + _default_params" vertex="1">
+          <mxGeometry height="76" width="700" x="110" y="755" as="geometry" />
+        </mxCell>
+        <mxCell id="p2-v7" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F3F4F6;strokeColor=#9CA3AF;fontColor=#374151;fontSize=12;align=left;verticalAlign=middle;spacingLeft=10;arcSize=8;" value="payload = {&#39;model&#39;, &#39;messages&#39;, &#39;temperature&#39;, &#39;tools&#39;, ...}&lt;br&gt;messages 是 role/content 形式的 dict 列表" vertex="1">
+          <mxGeometry height="76" width="680" x="880" y="755" as="geometry" />
+        </mxCell>
+        <mxCell id="p2-n8" parent="1" style="ellipse;html=1;fillColor=#1F3864;strokeColor=none;fontColor=#FFFFFF;fontSize=14;fontStyle=1;align=center;verticalAlign=middle;" value="8" vertex="1">
+          <mxGeometry height="36" width="36" x="60" y="874" as="geometry" />
+        </mxCell>
+        <mxCell id="p2-s8" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FCE4D6;strokeColor=#C65911;fontColor=#7F3D00;fontSize=12;align=left;verticalAlign=middle;spacingLeft=10;arcSize=8;" value="&lt;b&gt;openai SDK：client.create(**payload)&lt;/b&gt;&lt;br&gt;POST /chat/completions，stream 默认 False；阻塞等待完整响应" vertex="1">
+          <mxGeometry height="76" width="700" x="110" y="855" as="geometry" />
+        </mxCell>
+        <mxCell id="p2-v8" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FCE4D6;strokeColor=#C65911;fontColor=#7F3D00;fontSize=12;align=left;verticalAlign=middle;spacingLeft=10;arcSize=8;" value="HTTP JSON 响应&lt;br&gt;choices[0].message / usage / finish_reason" vertex="1">
+          <mxGeometry height="76" width="680" x="880" y="855" as="geometry" />
+        </mxCell>
+        <mxCell id="p2-n9" parent="1" style="ellipse;html=1;fillColor=#1F3864;strokeColor=none;fontColor=#FFFFFF;fontSize=14;fontStyle=1;align=center;verticalAlign=middle;" value="9" vertex="1">
+          <mxGeometry height="36" width="36" x="60" y="974" as="geometry" />
+        </mxCell>
+        <mxCell id="p2-s9" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#D5E8D4;strokeColor=#82B366;fontColor=#2D5016;fontSize=12;align=left;verticalAlign=middle;spacingLeft=10;arcSize=8;" value="&lt;b&gt;_create_chat_result() → invoke 取出结果&lt;/b&gt;&lt;br&gt;AIMessage → ChatGeneration → ChatResult → LLMResult.generations[0][0].message" vertex="1">
+          <mxGeometry height="76" width="700" x="110" y="955" as="geometry" />
+        </mxCell>
+        <mxCell id="p2-v9" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFF2CC;strokeColor=#D6B656;fontColor=#7F6000;fontSize=12;align=left;verticalAlign=middle;spacingLeft=10;arcSize=8;" value="AIMessage&lt;br&gt;content / tool_calls / usage_metadata / response_metadata" vertex="1">
+          <mxGeometry height="76" width="680" x="880" y="955" as="geometry" />
+        </mxCell>
+        <mxCell id="p2-out" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFF2CC;strokeColor=#D6B656;fontColor=#7F6000;fontSize=13;align=left;verticalAlign=middle;spacingLeft=12;arcSize=8;" value="&lt;b&gt;最终输出：AIMessage&lt;/b&gt;　（LCEL 下经 StrOutputParser.invoke() → str）　｜　一句话：等模型全部写完，一次性把一个对象交回给你。" vertex="1">
+          <mxGeometry height="52" width="1450" x="110" y="1050" as="geometry" />
+        </mxCell>
+        <mxCell id="p2-e1" edge="1" parent="1" source="p2-s1" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#6C8EBF;strokeWidth=2;endArrow=blockThin;endFill=1;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" target="p2-s2" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="p2-e2" edge="1" parent="1" source="p2-s2" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#6C8EBF;strokeWidth=2;endArrow=blockThin;endFill=1;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" target="p2-s3" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="p2-e3" edge="1" parent="1" source="p2-s3" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#6C8EBF;strokeWidth=2;endArrow=blockThin;endFill=1;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" target="p2-s4" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="p2-e4" edge="1" parent="1" source="p2-s4" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#6C8EBF;strokeWidth=2;endArrow=blockThin;endFill=1;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" target="p2-s5" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="p2-e5" edge="1" parent="1" source="p2-s5" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#6C8EBF;strokeWidth=2;endArrow=blockThin;endFill=1;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" target="p2-s6" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="p2-e6" edge="1" parent="1" source="p2-s6" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#6C8EBF;strokeWidth=2;endArrow=blockThin;endFill=1;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" target="p2-s7" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="p2-e7" edge="1" parent="1" source="p2-s7" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#6C8EBF;strokeWidth=2;endArrow=blockThin;endFill=1;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" target="p2-s8" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="p2-e8" edge="1" parent="1" source="p2-s8" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#C65911;strokeWidth=2;endArrow=blockThin;endFill=1;fontSize=11;fontColor=#7F3D00;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" target="p2-s9" value="返回">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="p2-e9" edge="1" parent="1" source="p2-s9" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#D6B656;strokeWidth=2;endArrow=blockThin;endFill=1;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" target="p2-out" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="p2-d1" edge="1" parent="1" source="p2-s1" style="edgeStyle=none;html=1;strokeColor=#B0B7C3;strokeWidth=1;dashed=1;endArrow=blockThin;endFill=1;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" target="p2-v1" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="p2-d2" edge="1" parent="1" source="p2-s2" style="edgeStyle=none;html=1;strokeColor=#B0B7C3;strokeWidth=1;dashed=1;endArrow=blockThin;endFill=1;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" target="p2-v2" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="p2-d3" edge="1" parent="1" source="p2-s3" style="edgeStyle=none;html=1;strokeColor=#B0B7C3;strokeWidth=1;dashed=1;endArrow=blockThin;endFill=1;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" target="p2-v3" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="p2-d4" edge="1" parent="1" source="p2-s4" style="edgeStyle=none;html=1;strokeColor=#B0B7C3;strokeWidth=1;dashed=1;endArrow=blockThin;endFill=1;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" target="p2-v4" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="p2-d5" edge="1" parent="1" source="p2-s5" style="edgeStyle=none;html=1;strokeColor=#B0B7C3;strokeWidth=1;dashed=1;endArrow=blockThin;endFill=1;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" target="p2-v5" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="p2-d6" edge="1" parent="1" source="p2-s6" style="edgeStyle=none;html=1;strokeColor=#B0B7C3;strokeWidth=1;dashed=1;endArrow=blockThin;endFill=1;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" target="p2-v6" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="p2-d7" edge="1" parent="1" source="p2-s7" style="edgeStyle=none;html=1;strokeColor=#B0B7C3;strokeWidth=1;dashed=1;endArrow=blockThin;endFill=1;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" target="p2-v7" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="p2-d8" edge="1" parent="1" source="p2-s8" style="edgeStyle=none;html=1;strokeColor=#B0B7C3;strokeWidth=1;dashed=1;endArrow=blockThin;endFill=1;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" target="p2-v8" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="p2-d9" edge="1" parent="1" source="p2-s9" style="edgeStyle=none;html=1;strokeColor=#B0B7C3;strokeWidth=1;dashed=1;endArrow=blockThin;endFill=1;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" target="p2-v9" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="p3" name="03 流式｜stream 全链路 8 步 + 降级">
+    <mxGraphModel dx="1551" dy="1356" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1654" pageHeight="1169" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="p3-h-title" parent="1" style="text;html=1;align=left;verticalAlign=middle;fontSize=25;fontStyle=1;fontColor=#2D5016;" value="ChatOpenAI 调用链路｜03 流式 stream() 从入口到输出" vertex="1">
+          <mxGeometry height="44" width="1350" x="60" y="24" as="geometry" />
+        </mxCell>
+        <mxCell id="p3-h-sub" parent="1" style="text;html=1;align=left;verticalAlign=middle;fontSize=13;fontColor=#6B7280;" value="关键差别只在两处：payload 多一个 stream=True，以及每个 SSE 分片要「向外 yield + 向内聚合」同时做两件事。" vertex="1">
+          <mxGeometry height="28" width="1320" x="62" y="74" as="geometry" />
+        </mxCell>
+        <mxCell id="p3-h-tag" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#D5E8D4;strokeColor=#82B366;fontColor=#2D5016;fontSize=12;fontStyle=1;align=center;verticalAlign=middle;arcSize=40;" value="STEP 3 / 4" vertex="1">
+          <mxGeometry height="32" width="170" x="1400" y="30" as="geometry" />
+        </mxCell>
+        <mxCell id="p3-h-rule" parent="1" style="rounded=0;html=1;fillColor=#82B366;strokeColor=none;" value="" vertex="1">
+          <mxGeometry height="3" width="1510" x="60" y="112" as="geometry" />
+        </mxCell>
+        <mxCell id="p3-lt" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#2D5016;strokeColor=#2D5016;fontColor=#FFFFFF;fontSize=13;fontStyle=1;align=center;verticalAlign=middle;" value="调用链：谁调用谁" vertex="1">
+          <mxGeometry height="30" width="700" x="110" y="125" as="geometry" />
+        </mxCell>
+        <mxCell id="p3-rt" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#374151;strokeColor=#374151;fontColor=#FFFFFF;fontSize=13;fontStyle=1;align=center;verticalAlign=middle;" value="每一步的数据形态（流式分片）" vertex="1">
+          <mxGeometry height="30" width="680" x="880" y="125" as="geometry" />
+        </mxCell>
+        <mxCell id="p3-n1" parent="1" style="ellipse;html=1;fillColor=#2D5016;strokeColor=none;fontColor=#FFFFFF;fontSize=14;fontStyle=1;align=center;verticalAlign=middle;" value="1" vertex="1">
+          <mxGeometry height="36" width="36" x="60" y="174" as="geometry" />
+        </mxCell>
+        <mxCell id="p3-s1" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#D5E8D4;strokeColor=#82B366;fontColor=#2D5016;fontSize=12;align=left;verticalAlign=middle;spacingLeft=10;arcSize=8;" value="&lt;b&gt;你的代码：for c in client.stream(&#39;你是谁&#39;)&lt;/b&gt;&lt;br&gt;或 chain.stream({...})；输入类型与 invoke 完全一致" vertex="1">
+          <mxGeometry height="76" width="700" x="110" y="155" as="geometry" />
+        </mxCell>
+        <mxCell id="p3-v1" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F3F4F6;strokeColor=#9CA3AF;fontColor=#374151;fontSize=12;align=left;verticalAlign=middle;spacingLeft=10;arcSize=8;" value="LanguageModelInput&lt;br&gt;拿到的是一个 Iterator，不是一个结果" vertex="1">
+          <mxGeometry height="76" width="680" x="880" y="155" as="geometry" />
+        </mxCell>
+        <mxCell id="p3-n2" parent="1" style="ellipse;html=1;fillColor=#2D5016;strokeColor=none;fontColor=#FFFFFF;fontSize=14;fontStyle=1;align=center;verticalAlign=middle;" value="2" vertex="1">
+          <mxGeometry height="36" width="36" x="60" y="274" as="geometry" />
+        </mxCell>
+        <mxCell id="p3-s2" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#DAE8FC;strokeColor=#6C8EBF;fontColor=#1F3864;fontSize=12;align=left;verticalAlign=middle;spacingLeft=10;arcSize=8;" value="&lt;b&gt;RunnableSequence.stream → transform（仅 LCEL）&lt;/b&gt;&lt;br&gt;上游输出迭代器直接喂给下一步，不缓冲、不等待" vertex="1">
+          <mxGeometry height="76" width="700" x="110" y="255" as="geometry" />
+        </mxCell>
+        <mxCell id="p3-v2" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F3F4F6;strokeColor=#9CA3AF;fontColor=#374151;fontSize=12;align=left;verticalAlign=middle;spacingLeft=10;arcSize=8;" value="Iterator[ChatPromptValue] → Iterator[AIMessageChunk]&lt;br&gt;流式能力靠每个组件的 transform 传递" vertex="1">
+          <mxGeometry height="76" width="680" x="880" y="255" as="geometry" />
+        </mxCell>
+        <mxCell id="p3-n3" parent="1" style="ellipse;html=1;fillColor=#2D5016;strokeColor=none;fontColor=#FFFFFF;fontSize=14;fontStyle=1;align=center;verticalAlign=middle;" value="3" vertex="1">
+          <mxGeometry height="36" width="36" x="60" y="374" as="geometry" />
+        </mxCell>
+        <mxCell id="p3-s3" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#E1D5E7;strokeColor=#9673A6;fontColor=#4C2A5A;fontSize=12;align=left;verticalAlign=middle;spacingLeft=10;arcSize=8;" value="&lt;b&gt;BaseChatModel.stream() → _should_stream()&lt;/b&gt;&lt;br&gt;检查子类是否覆盖 _stream、disable_streaming、回调配置" vertex="1">
+          <mxGeometry height="76" width="700" x="110" y="355" as="geometry" />
+        </mxCell>
+        <mxCell id="p3-v3" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F3F4F6;strokeColor=#9CA3AF;fontColor=#374151;fontSize=12;align=left;verticalAlign=middle;spacingLeft=10;arcSize=8;" value="bool：True → 原生流式；False → 降级 invoke&lt;br&gt;这一步决定「真流式」还是「假流式」" vertex="1">
+          <mxGeometry height="76" width="680" x="880" y="355" as="geometry" />
+        </mxCell>
+        <mxCell id="p3-n4" parent="1" style="ellipse;html=1;fillColor=#2D5016;strokeColor=none;fontColor=#FFFFFF;fontSize=14;fontStyle=1;align=center;verticalAlign=middle;" value="4" vertex="1">
+          <mxGeometry height="36" width="36" x="60" y="474" as="geometry" />
+        </mxCell>
+        <mxCell id="p3-s4" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#E1D5E7;strokeColor=#9673A6;fontColor=#4C2A5A;fontSize=12;align=left;verticalAlign=middle;spacingLeft=10;arcSize=8;" value="&lt;b&gt;_convert_input() + on_chat_model_start&lt;/b&gt;&lt;br&gt;标准消息列表与回调开局，和非流式一模一样" vertex="1">
+          <mxGeometry height="76" width="700" x="110" y="455" as="geometry" />
+        </mxCell>
+        <mxCell id="p3-v4" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F3F4F6;strokeColor=#9CA3AF;fontColor=#374151;fontSize=12;align=left;verticalAlign=middle;spacingLeft=10;arcSize=8;" value="list[BaseMessage]&lt;br&gt;SystemMessage / HumanMessage / ..." vertex="1">
+          <mxGeometry height="76" width="680" x="880" y="455" as="geometry" />
+        </mxCell>
+        <mxCell id="p3-n5" parent="1" style="ellipse;html=1;fillColor=#2D5016;strokeColor=none;fontColor=#FFFFFF;fontSize=14;fontStyle=1;align=center;verticalAlign=middle;" value="5" vertex="1">
+          <mxGeometry height="36" width="36" x="60" y="574" as="geometry" />
+        </mxCell>
+        <mxCell id="p3-s5" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#D5E8D4;strokeColor=#82B366;fontColor=#2D5016;fontSize=12;align=left;verticalAlign=middle;spacingLeft=10;arcSize=8;" value="&lt;b&gt;BaseChatOpenAI._stream(messages, ...)&lt;/b&gt;&lt;br&gt;_get_request_payload(..., stream=True)" vertex="1">
+          <mxGeometry height="76" width="700" x="110" y="555" as="geometry" />
+        </mxCell>
+        <mxCell id="p3-v5" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F3F4F6;strokeColor=#9CA3AF;fontColor=#374151;fontSize=12;align=left;verticalAlign=middle;spacingLeft=10;arcSize=8;" value="payload = 同一份请求体 + stream=True&lt;br&gt;消息转换、tools、temperature 全部复用" vertex="1">
+          <mxGeometry height="76" width="680" x="880" y="555" as="geometry" />
+        </mxCell>
+        <mxCell id="p3-n6" parent="1" style="ellipse;html=1;fillColor=#2D5016;strokeColor=none;fontColor=#FFFFFF;fontSize=14;fontStyle=1;align=center;verticalAlign=middle;" value="6" vertex="1">
+          <mxGeometry height="36" width="36" x="60" y="674" as="geometry" />
+        </mxCell>
+        <mxCell id="p3-s6" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FCE4D6;strokeColor=#C65911;fontColor=#7F3D00;fontSize=12;align=left;verticalAlign=middle;spacingLeft=10;arcSize=8;" value="&lt;b&gt;openai SDK：client.create(**payload)&lt;/b&gt;&lt;br&gt;长连接不关闭，服务端按 data: 事件持续推送" vertex="1">
+          <mxGeometry height="76" width="700" x="110" y="655" as="geometry" />
+        </mxCell>
+        <mxCell id="p3-v6" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FCE4D6;strokeColor=#C65911;fontColor=#7F3D00;fontSize=12;align=left;verticalAlign=middle;spacingLeft=10;arcSize=8;" value="SSE 分片：data: {&#39;choices&#39;:[{&#39;delta&#39;:{&#39;content&#39;:&#39;你&#39;}}]}&lt;br&gt;最后一个分片带 finish_reason + [DONE]" vertex="1">
+          <mxGeometry height="76" width="680" x="880" y="655" as="geometry" />
+        </mxCell>
+        <mxCell id="p3-n7" parent="1" style="ellipse;html=1;fillColor=#2D5016;strokeColor=none;fontColor=#FFFFFF;fontSize=14;fontStyle=1;align=center;verticalAlign=middle;" value="7" vertex="1">
+          <mxGeometry height="36" width="36" x="60" y="774" as="geometry" />
+        </mxCell>
+        <mxCell id="p3-s7" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#D5E8D4;strokeColor=#82B366;fontColor=#2D5016;fontSize=12;align=left;verticalAlign=middle;spacingLeft=10;arcSize=8;" value="&lt;b&gt;分片 → ChatGenerationChunk，向外 yield&lt;/b&gt;&lt;br&gt;_convert_chunk_to_generation_chunk：AIMessageChunk(content=delta, tool_call_chunks=...)" vertex="1">
+          <mxGeometry height="76" width="700" x="110" y="755" as="geometry" />
+        </mxCell>
+        <mxCell id="p3-v7" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFF2CC;strokeColor=#D6B656;fontColor=#7F6000;fontSize=12;align=left;verticalAlign=middle;spacingLeft=10;arcSize=8;" value="Iterator[AIMessageChunk]&lt;br&gt;你的 for 循环每次只拿到一小块增量" vertex="1">
+          <mxGeometry height="76" width="680" x="880" y="755" as="geometry" />
+        </mxCell>
+        <mxCell id="p3-n8" parent="1" style="ellipse;html=1;fillColor=#2D5016;strokeColor=none;fontColor=#FFFFFF;fontSize=14;fontStyle=1;align=center;verticalAlign=middle;" value="8" vertex="1">
+          <mxGeometry height="36" width="36" x="60" y="874" as="geometry" />
+        </mxCell>
+        <mxCell id="p3-s8" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#E1D5E7;strokeColor=#9673A6;fontColor=#4C2A5A;fontSize=12;align=left;verticalAlign=middle;spacingLeft=10;arcSize=8;" value="&lt;b&gt;同时向内聚合 + 触发回调 + 用户侧累加&lt;/b&gt;&lt;br&gt;chunks.append → merge_chat_generation_chunks → on_llm_new_token / on_llm_end；LCEL 里 parser.transform 转成字符串流" vertex="1">
+          <mxGeometry height="76" width="700" x="110" y="855" as="geometry" />
+        </mxCell>
+        <mxCell id="p3-v8" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFF2CC;strokeColor=#D6B656;fontColor=#7F6000;fontSize=12;align=left;verticalAlign=middle;spacingLeft=10;arcSize=8;" value="AIMessageChunk + AIMessageChunk + ... = AIMessage&lt;br&gt;chain.stream() 最终是 Iterator[str]" vertex="1">
+          <mxGeometry height="76" width="680" x="880" y="855" as="geometry" />
+        </mxCell>
+        <mxCell id="p3-out" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFF2CC;strokeColor=#D6B656;fontColor=#7F6000;fontSize=13;align=left;verticalAlign=middle;spacingLeft=12;arcSize=8;" value="&lt;b&gt;最终输出：Iterator[AIMessageChunk]&lt;/b&gt;　（LCEL 下 Iterator[str]）　｜　一句话：连接保持打开，模型生成一点就送一点，边吐边在后台拼完整结果。" vertex="1">
+          <mxGeometry height="52" width="1450" x="110" y="955" as="geometry" />
+        </mxCell>
+        <mxCell id="p3-fallback" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F8CECC;strokeColor=#B85450;fontColor=#7F1D1D;fontSize=12;align=left;verticalAlign=middle;spacingLeft=12;spacingRight=10;arcSize=8;dashed=1;" value="&lt;b&gt;降级路径（重点）&lt;/b&gt;：_should_stream() 为 False 时，stream() 内部直接调用 invoke()，只 yield 一整块 AIMessage。常见原因：自定义模型没实现 _stream、设置 disable_streaming=True、或底层端点不支持 SSE。验证方式：数一下 chunk 个数、看首字延迟。" vertex="1">
+          <mxGeometry height="72" width="1450" x="110" y="1030" as="geometry" />
+        </mxCell>
+        <mxCell id="p3-e1" edge="1" parent="1" source="p3-s1" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#82B366;strokeWidth=2;endArrow=blockThin;endFill=1;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" target="p3-s2" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="p3-e2" edge="1" parent="1" source="p3-s2" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#82B366;strokeWidth=2;endArrow=blockThin;endFill=1;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" target="p3-s3" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="p3-e3" edge="1" parent="1" source="p3-s3" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#82B366;strokeWidth=2;endArrow=blockThin;endFill=1;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" target="p3-s4" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="p3-e4" edge="1" parent="1" source="p3-s4" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#82B366;strokeWidth=2;endArrow=blockThin;endFill=1;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" target="p3-s5" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="p3-e5" edge="1" parent="1" source="p3-s5" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#82B366;strokeWidth=2;endArrow=blockThin;endFill=1;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" target="p3-s6" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="p3-e6" edge="1" parent="1" source="p3-s6" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#C65911;strokeWidth=2;endArrow=blockThin;endFill=1;fontSize=11;fontColor=#7F3D00;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" target="p3-s7" value="逐片返回">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="p3-e7" edge="1" parent="1" source="p3-s7" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#82B366;strokeWidth=2;endArrow=blockThin;endFill=1;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" target="p3-s8" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="p3-e8" edge="1" parent="1" source="p3-s8" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#D6B656;strokeWidth=2;endArrow=blockThin;endFill=1;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" target="p3-out" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="p3-e-fb" edge="1" parent="1" source="p3-s3" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#B85450;strokeWidth=2;dashed=1;endArrow=blockThin;endFill=1;fontSize=11;fontColor=#7F1D1D;exitX=0;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" target="p3-fallback" value="判否">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="82" y="393" />
+              <mxPoint x="82" y="1066" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="p3-d1" edge="1" parent="1" source="p3-s1" style="edgeStyle=none;html=1;strokeColor=#B0B7C3;strokeWidth=1;dashed=1;endArrow=blockThin;endFill=1;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" target="p3-v1" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="p3-d2" edge="1" parent="1" source="p3-s2" style="edgeStyle=none;html=1;strokeColor=#B0B7C3;strokeWidth=1;dashed=1;endArrow=blockThin;endFill=1;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" target="p3-v2" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="p3-d3" edge="1" parent="1" source="p3-s3" style="edgeStyle=none;html=1;strokeColor=#B0B7C3;strokeWidth=1;dashed=1;endArrow=blockThin;endFill=1;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" target="p3-v3" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="p3-d4" edge="1" parent="1" source="p3-s4" style="edgeStyle=none;html=1;strokeColor=#B0B7C3;strokeWidth=1;dashed=1;endArrow=blockThin;endFill=1;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" target="p3-v4" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="p3-d5" edge="1" parent="1" source="p3-s5" style="edgeStyle=none;html=1;strokeColor=#B0B7C3;strokeWidth=1;dashed=1;endArrow=blockThin;endFill=1;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" target="p3-v5" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="p3-d6" edge="1" parent="1" source="p3-s6" style="edgeStyle=none;html=1;strokeColor=#B0B7C3;strokeWidth=1;dashed=1;endArrow=blockThin;endFill=1;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" target="p3-v6" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="p3-d7" edge="1" parent="1" source="p3-s7" style="edgeStyle=none;html=1;strokeColor=#B0B7C3;strokeWidth=1;dashed=1;endArrow=blockThin;endFill=1;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" target="p3-v7" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="p3-d8" edge="1" parent="1" source="p3-s8" style="edgeStyle=none;html=1;strokeColor=#B0B7C3;strokeWidth=1;dashed=1;endArrow=blockThin;endFill=1;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" target="p3-v8" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="p4" name="04 对照表｜接口选择与 6 个坑">
+    <mxGraphModel dx="1551" dy="1356" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1654" pageHeight="1169" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="p4-h-title" parent="1" style="text;html=1;align=left;verticalAlign=middle;fontSize=25;fontStyle=1;fontColor=#1F3864;" value="ChatOpenAI 调用链路｜04 接口对照与避坑清单" vertex="1">
+          <mxGeometry height="44" width="1350" x="60" y="24" as="geometry" />
+        </mxCell>
+        <mxCell id="p4-h-sub" parent="1" style="text;html=1;align=left;verticalAlign=middle;fontSize=13;fontColor=#6B7280;" value="上半张表回答「什么时候用哪个方法」，下半六张卡是用流式时最容易踩的坑。" vertex="1">
+          <mxGeometry height="28" width="1320" x="62" y="74" as="geometry" />
+        </mxCell>
+        <mxCell id="p4-h-tag" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#DAE8FC;strokeColor=#6C8EBF;fontColor=#1F3864;fontSize=12;fontStyle=1;align=center;verticalAlign=middle;arcSize=40;" value="STEP 4 / 4" vertex="1">
+          <mxGeometry height="32" width="170" x="1400" y="30" as="geometry" />
+        </mxCell>
+        <mxCell id="p4-h-rule" parent="1" style="rounded=0;html=1;fillColor=#6C8EBF;strokeColor=none;" value="" vertex="1">
+          <mxGeometry height="3" width="1510" x="60" y="112" as="geometry" />
+        </mxCell>
+        <mxCell id="p4-t0" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#1F3864;strokeColor=#1F3864;fontColor=#FFFFFF;fontSize=12;fontStyle=1;align=center;verticalAlign=middle;" value="方法" vertex="1">
+          <mxGeometry height="40" width="200" x="60" y="150" as="geometry" />
+        </mxCell>
+        <mxCell id="p4-t1" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#1F3864;strokeColor=#1F3864;fontColor=#FFFFFF;fontSize=12;fontStyle=1;align=center;verticalAlign=middle;" value="调用入口" vertex="1">
+          <mxGeometry height="40" width="330" x="260" y="150" as="geometry" />
+        </mxCell>
+        <mxCell id="p4-t2" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#1F3864;strokeColor=#1F3864;fontColor=#FFFFFF;fontSize=12;fontStyle=1;align=center;verticalAlign=middle;" value="返回类型" vertex="1">
+          <mxGeometry height="40" width="300" x="590" y="150" as="geometry" />
+        </mxCell>
+        <mxCell id="p4-t3" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#1F3864;strokeColor=#1F3864;fontColor=#FFFFFF;fontSize=12;fontStyle=1;align=center;verticalAlign=middle;" value="底层实际走法" vertex="1">
+          <mxGeometry height="40" width="330" x="890" y="150" as="geometry" />
+        </mxCell>
+        <mxCell id="p4-t4" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#1F3864;strokeColor=#1F3864;fontColor=#FFFFFF;fontSize=12;fontStyle=1;align=center;verticalAlign=middle;" value="典型场景" vertex="1">
+          <mxGeometry height="40" width="340" x="1220" y="150" as="geometry" />
+        </mxCell>
+        <mxCell id="p4-r1c0" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#DAE8FC;strokeColor=#9CA3AF;fontColor=#1F3864;fontSize=12;align=center;verticalAlign=middle;" value="&lt;b&gt;invoke()&lt;/b&gt;" vertex="1">
+          <mxGeometry height="76" width="200" x="60" y="190" as="geometry" />
+        </mxCell>
+        <mxCell id="p4-r1c1" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#F3F4F6;strokeColor=#9CA3AF;fontColor=#374151;fontSize=12;align=left;verticalAlign=middle;spacingLeft=10;" value="client.invoke(x)&lt;br&gt;chain.invoke(x)" vertex="1">
+          <mxGeometry height="76" width="330" x="260" y="190" as="geometry" />
+        </mxCell>
+        <mxCell id="p4-r1c2" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#F3F4F6;strokeColor=#9CA3AF;fontColor=#374151;fontSize=12;align=left;verticalAlign=middle;spacingLeft=10;" value="AIMessage&lt;br&gt;（LCEL 后为 str / dict）" vertex="1">
+          <mxGeometry height="76" width="300" x="590" y="190" as="geometry" />
+        </mxCell>
+        <mxCell id="p4-r1c3" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#F3F4F6;strokeColor=#9CA3AF;fontColor=#374151;fontSize=12;align=left;verticalAlign=middle;spacingLeft=10;" value="_generate_with_cache → _generate → 一次 HTTP" vertex="1">
+          <mxGeometry height="76" width="330" x="890" y="190" as="geometry" />
+        </mxCell>
+        <mxCell id="p4-r1c4" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#F3F4F6;strokeColor=#9CA3AF;fontColor=#374151;fontSize=12;align=left;verticalAlign=middle;spacingLeft=10;" value="后端接口、批处理、需要完整结果再加工" vertex="1">
+          <mxGeometry height="76" width="340" x="1220" y="190" as="geometry" />
+        </mxCell>
+        <mxCell id="p4-r2c0" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#D5E8D4;strokeColor=#9CA3AF;fontColor=#2D5016;fontSize=12;align=center;verticalAlign=middle;" value="&lt;b&gt;stream()&lt;/b&gt;" vertex="1">
+          <mxGeometry height="76" width="200" x="60" y="266" as="geometry" />
+        </mxCell>
+        <mxCell id="p4-r2c1" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#F3F4F6;strokeColor=#9CA3AF;fontColor=#374151;fontSize=12;align=left;verticalAlign=middle;spacingLeft=10;" value="for c in client.stream(x)&lt;br&gt;chain.stream(x)" vertex="1">
+          <mxGeometry height="76" width="330" x="260" y="266" as="geometry" />
+        </mxCell>
+        <mxCell id="p4-r2c2" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#F3F4F6;strokeColor=#9CA3AF;fontColor=#374151;fontSize=12;align=left;verticalAlign=middle;spacingLeft=10;" value="Iterator[AIMessageChunk]&lt;br&gt;（LCEL 后 Iterator[str]）" vertex="1">
+          <mxGeometry height="76" width="300" x="590" y="266" as="geometry" />
+        </mxCell>
+        <mxCell id="p4-r2c3" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#F3F4F6;strokeColor=#9CA3AF;fontColor=#374151;fontSize=12;align=left;verticalAlign=middle;spacingLeft=10;" value="_should_stream → _stream → SSE 分片" vertex="1">
+          <mxGeometry height="76" width="330" x="890" y="266" as="geometry" />
+        </mxCell>
+        <mxCell id="p4-r2c4" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#F3F4F6;strokeColor=#9CA3AF;fontColor=#374151;fontSize=12;align=left;verticalAlign=middle;spacingLeft=10;" value="打字机效果、SSE 推前端、降低首字等待" vertex="1">
+          <mxGeometry height="76" width="340" x="1220" y="266" as="geometry" />
+        </mxCell>
+        <mxCell id="p4-r3c0" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#DAE8FC;strokeColor=#9CA3AF;fontColor=#1F3864;fontSize=12;align=center;verticalAlign=middle;" value="&lt;b&gt;ainvoke()&lt;/b&gt;" vertex="1">
+          <mxGeometry height="76" width="200" x="60" y="342" as="geometry" />
+        </mxCell>
+        <mxCell id="p4-r3c1" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#F3F4F6;strokeColor=#9CA3AF;fontColor=#374151;fontSize=12;align=left;verticalAlign=middle;spacingLeft=10;" value="await client.ainvoke(x)" vertex="1">
+          <mxGeometry height="76" width="330" x="260" y="342" as="geometry" />
+        </mxCell>
+        <mxCell id="p4-r3c2" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#F3F4F6;strokeColor=#9CA3AF;fontColor=#374151;fontSize=12;align=left;verticalAlign=middle;spacingLeft=10;" value="AIMessage" vertex="1">
+          <mxGeometry height="76" width="300" x="590" y="342" as="geometry" />
+        </mxCell>
+        <mxCell id="p4-r3c3" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#F3F4F6;strokeColor=#9CA3AF;fontColor=#374151;fontSize=12;align=left;verticalAlign=middle;spacingLeft=10;" value="_agenerate_with_cache → _agenerate（异步 SDK）" vertex="1">
+          <mxGeometry height="76" width="330" x="890" y="342" as="geometry" />
+        </mxCell>
+        <mxCell id="p4-r3c4" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#F3F4F6;strokeColor=#9CA3AF;fontColor=#374151;fontSize=12;align=left;verticalAlign=middle;spacingLeft=10;" value="FastAPI 异步端点、并发请求" vertex="1">
+          <mxGeometry height="76" width="340" x="1220" y="342" as="geometry" />
+        </mxCell>
+        <mxCell id="p4-r4c0" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#D5E8D4;strokeColor=#9CA3AF;fontColor=#2D5016;fontSize=12;align=center;verticalAlign=middle;" value="&lt;b&gt;astream()&lt;/b&gt;" vertex="1">
+          <mxGeometry height="76" width="200" x="60" y="418" as="geometry" />
+        </mxCell>
+        <mxCell id="p4-r4c1" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#F3F4F6;strokeColor=#9CA3AF;fontColor=#374151;fontSize=12;align=left;verticalAlign=middle;spacingLeft=10;" value="async for c in client.astream(x)" vertex="1">
+          <mxGeometry height="76" width="330" x="260" y="418" as="geometry" />
+        </mxCell>
+        <mxCell id="p4-r4c2" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#F3F4F6;strokeColor=#9CA3AF;fontColor=#374151;fontSize=12;align=left;verticalAlign=middle;spacingLeft=10;" value="AsyncIterator[AIMessageChunk]" vertex="1">
+          <mxGeometry height="76" width="300" x="590" y="418" as="geometry" />
+        </mxCell>
+        <mxCell id="p4-r4c3" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#F3F4F6;strokeColor=#9CA3AF;fontColor=#374151;fontSize=12;align=left;verticalAlign=middle;spacingLeft=10;" value="_astream；未实现时退到 _stream 或 ainvoke" vertex="1">
+          <mxGeometry height="76" width="330" x="890" y="418" as="geometry" />
+        </mxCell>
+        <mxCell id="p4-r4c4" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#F3F4F6;strokeColor=#9CA3AF;fontColor=#374151;fontSize=12;align=left;verticalAlign=middle;spacingLeft=10;" value="高并发异步流、异步 SSE 服务" vertex="1">
+          <mxGeometry height="76" width="340" x="1220" y="418" as="geometry" />
+        </mxCell>
+        <mxCell id="p4-r5c0" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#E1D5E7;strokeColor=#9CA3AF;fontColor=#4C2A5A;fontSize=12;align=center;verticalAlign=middle;" value="&lt;b&gt;batch()&lt;/b&gt;" vertex="1">
+          <mxGeometry height="76" width="200" x="60" y="494" as="geometry" />
+        </mxCell>
+        <mxCell id="p4-r5c1" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#F3F4F6;strokeColor=#9CA3AF;fontColor=#374151;fontSize=12;align=left;verticalAlign=middle;spacingLeft=10;" value="client.batch([x1, x2, ...])" vertex="1">
+          <mxGeometry height="76" width="330" x="260" y="494" as="geometry" />
+        </mxCell>
+        <mxCell id="p4-r5c2" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#F3F4F6;strokeColor=#9CA3AF;fontColor=#374151;fontSize=12;align=left;verticalAlign=middle;spacingLeft=10;" value="list[AIMessage]" vertex="1">
+          <mxGeometry height="76" width="300" x="590" y="494" as="geometry" />
+        </mxCell>
+        <mxCell id="p4-r5c3" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#F3F4F6;strokeColor=#9CA3AF;fontColor=#374151;fontSize=12;align=left;verticalAlign=middle;spacingLeft=10;" value="内部并发执行多次 invoke（带 max_concurrency）" vertex="1">
+          <mxGeometry height="76" width="330" x="890" y="494" as="geometry" />
+        </mxCell>
+        <mxCell id="p4-r5c4" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#F3F4F6;strokeColor=#9CA3AF;fontColor=#374151;fontSize=12;align=left;verticalAlign=middle;spacingLeft=10;" value="批量评测、离线跑数据" vertex="1">
+          <mxGeometry height="76" width="340" x="1220" y="494" as="geometry" />
+        </mxCell>
+        <mxCell id="p4-ct" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#374151;strokeColor=#374151;fontColor=#FFFFFF;fontSize=14;fontStyle=1;align=center;verticalAlign=middle;" value="六个高频坑" vertex="1">
+          <mxGeometry height="38" width="1500" x="60" y="610" as="geometry" />
+        </mxCell>
+        <mxCell id="p4-k1" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F8CECC;strokeColor=#B85450;fontColor=#7F1D1D;fontSize=12;align=left;verticalAlign=middle;spacingLeft=12;spacingRight=10;arcSize=8;" value="&lt;b&gt;① stream() 不一定是真流式&lt;/b&gt;&lt;br&gt;未实现 _stream 或 disable_streaming=True 时会静默降级成 invoke，迭代器里只有一个元素。验证：数 chunk 个数、量首字延迟。" vertex="1">
+          <mxGeometry height="106" width="740" x="60" y="665" as="geometry" />
+        </mxCell>
+        <mxCell id="p4-k2" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFF2CC;strokeColor=#D6B656;fontColor=#7F6000;fontSize=12;align=left;verticalAlign=middle;spacingLeft=12;spacingRight=10;arcSize=8;" value="&lt;b&gt;② chunk 要用 + 累加，不要赋值覆盖&lt;/b&gt;&lt;br&gt;full = None; for c in stream: full = c if full is None else full + c。AIMessageChunk 实现了 __add__，内容、工具调用片段、用量都能正确合并。" vertex="1">
+          <mxGeometry height="106" width="740" x="820" y="665" as="geometry" />
+        </mxCell>
+        <mxCell id="p4-k3" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#DAE8FC;strokeColor=#6C8EBF;fontColor=#1F3864;fontSize=12;align=left;verticalAlign=middle;spacingLeft=12;spacingRight=10;arcSize=8;" value="&lt;b&gt;③ 流里的 tool_calls 是碎片&lt;/b&gt;&lt;br&gt;非流式 AIMessage.tool_calls 是完整列表；流式每片只有 tool_call_chunks（index / name / args 片段），必须累加后才完整，直接取第一片会拿到半个函数名。" vertex="1">
+          <mxGeometry height="106" width="740" x="60" y="790" as="geometry" />
+        </mxCell>
+        <mxCell id="p4-k4" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#D5E8D4;strokeColor=#82B366;fontColor=#2D5016;fontSize=12;align=left;verticalAlign=middle;spacingLeft=12;spacingRight=10;arcSize=8;" value="&lt;b&gt;④ usage_metadata 通常只在末片出现&lt;/b&gt;&lt;br&gt;统计 token 别在第一个 chunk 就读；用累加后的对象或最后一个分片。计费、限流、审计逻辑放这里才准。" vertex="1">
+          <mxGeometry height="106" width="740" x="820" y="790" as="geometry" />
+        </mxCell>
+        <mxCell id="p4-k5" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#E1D5E7;strokeColor=#9673A6;fontColor=#4C2A5A;fontSize=12;align=left;verticalAlign=middle;spacingLeft=12;spacingRight=10;arcSize=8;" value="&lt;b&gt;⑤ 回调触发方式不一样&lt;/b&gt;&lt;br&gt;invoke：on_chat_model_start + on_llm_end；stream：每片额外触发 on_llm_new_token。在这里写重逻辑（写库、打日志）会明显拖慢输出。" vertex="1">
+          <mxGeometry height="106" width="740" x="60" y="915" as="geometry" />
+        </mxCell>
+        <mxCell id="p4-k6" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FCE4D6;strokeColor=#C65911;fontColor=#7F3D00;fontSize=12;align=left;verticalAlign=middle;spacingLeft=12;spacingRight=10;arcSize=8;" value="&lt;b&gt;⑥ OpenAI 兼容端点的边界&lt;/b&gt;&lt;br&gt;换 base_url + model 就能接 DashScope / DeepSeek，但 ChatOpenAI 只按官方 OpenAI 协议解析，非标准字段（如 reasoning_content）不会保留，需要厂商专属包。" vertex="1">
+          <mxGeometry height="106" width="740" x="820" y="915" as="geometry" />
+        </mxCell>
+        <mxCell id="p4-foot" parent="1" style="text;html=1;align=left;verticalAlign=middle;fontSize=12;fontColor=#6B7280;" value="版本提示：本图按 langchain-core 1.x / langchain-openai 源码骨架整理；不同小版本在 _generate_with_cache 内部（缓存、协议流式分支）略有差异，主链路不变。主路径为 Chat Completions API，use_responses_api 会改走 /responses。" vertex="1">
+          <mxGeometry height="44" width="1500" x="62" y="1045" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

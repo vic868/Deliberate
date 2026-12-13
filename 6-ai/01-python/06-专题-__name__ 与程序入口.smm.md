@@ -1,0 +1,169 @@
+---
+path: 6-ai/01-python/06-专题-__name__ 与程序入口.smm.md
+tags:
+  - simplemindmap
+  - Python
+  - 专题
+  - 模块
+  - 入口
+  - 坑
+title: 专题 · if __name__ == "__main__" 到底是什么
+status: 已整理
+created: 2026-11-03
+---
+> 请勿修改除YAML外的任何信息
+# metadata
+```metadata
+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
+```
+# svgdata
+```svgData
+
+```
+# linkdata
+# textdata
+专题 · if __name__ == "__main__": 到底是什么 ^86cf290a-dbbf-4143-af9f-7ff4a154ba9b
+
+一、__name__ 是什么 ^983fddea-a08d-4f6c-8ab4-1aba39b6bda2
+
+这是 Python 的「文件被直接运行」判定，等价于 Java 的 public static void main(String[] args)：
+只有当我这个文件被当作程序启动时才执行下面的代码；被别人 import 时不执行。 ^0ff677b1-4d4b-41fa-bb57-a2b5e1322c06
+
+每个 .py 文件都是一个模块对象，Python 在加载时会往它的命名空间里塞几个内置属性：
+
+ ^91410fe9-7075-4d87-bc8c-acbe128b844c
+
+__name__	模块的名字（字符串） ^2e1cded9-93a1-4c69-85df-49116217e280
+
+__file__	文件路径 ^96fdbeb0-7ea3-4651-a86a-61c36fb23341
+
+__doc__	模块文档字符串 ^0451e657-31e0-4cfe-ac6b-0847afdc5a12
+
+__package__	所属包名 ^0b932864-bbf6-4b19-b73d-579d58516a34
+
+它是怎么被加载的?
+ ^8f820fae-f6a2-4698-bb4e-ac8e55c30239
+
+python foo.py直接运行
+
+__name__ = '__main__' ^ee4f1f1d-6c2b-443c-8103-a577e39f21c1
+
+python -m pkg.foo以模块方式运行
+
+__name__ = '__main__'且先执行 pkg/__init__.py ^9bcc08ac-485b-491e-a030-187df621e942
+
+import foo被别的模块导入
+
+__name__ = 'foo' ^ad5c177f-6cd4-47f0-97c4-d24ab9850756
+
+为什么直接运行时叫 "__main__" 而不是文件名
+
+因为 Python 把"入口脚本"本身也当成一个模块，而入口模块的固定名字就是 __main__。 所以直接运行时，你的文件名已经被忘掉了——这也是为什么 python foo.py 之后你没法 import foo（它不在 sys.modules['foo'] 里）。 ^46873ba6-9a83-44bd-8915-08b8ffb6ee10
+
+二、为什么需要这个守卫 ^fcfa6494-e13e-4fed-a8ce-8c1660cf8224
+
+Python 没有"入口类"或"入口方法"的约定。一个文件既可以当库，也可以当脚本。守卫就是用来区分这两种身份的：
+
+ ^eaf68089-c4b4-4afa-bbb3-f19d1c30b90b
+
+去掉守卫会怎样（这就是它存在的理由） 
+
+# foo.py 没有守卫 
+def add(a, b): 
+... 
+print(add(1, 2)) # 模块级代码 
+
+别人一句 import foo，就会在他自己的程序里凭空打印一个 3。 
+
+更糟的是 multiprocessing：子进程会重新导入主模块，于是又创建子进程、又导入、又创建……无限递归，直到机器卡死（macOS / Windows 默认 spawn 启动方式）。 ^00dd4721-e579-4806-b580-ae71e786c6db
+
+三、标准写法：守卫 + main() 函数 ^31462d2c-4f3e-4ff8-b1dc-968a76e6206d
+
+三条规矩 ^e11cdc2c-bc23-44a9-944f-770851dd700f
+
+模块顶层只放定义（函数、类、常量），不放执行逻辑。 ^36624a66-a905-40f4-8364-c752ac6a3f69
+
+入口逻辑收进 main()，守卫里只有一行调用。 ^d4e3b040-231b-40f8-a927-384b40f94bbf
+
+用 sys.exit(main()) 而不是 main()，让退出码可控（CI、shell 脚本依赖它）。 ^1e6f3873-148c-4afc-8a51-c10359646674
+
+四、四种"入口"写法的区别 ^c56c23ba-7e03-4c93-b676-b7b8154404d9
+
+python pkg/cli.py 
+
+是错的 它会让 from .core import X 直接报 ImportError: attempted relative import with no known parent package。 
+
+正确姿势只有 python -m pkg.cli（-m 会把包正确加入 sys.path 并设置 __package__）。 ^99af169a-dc94-4d4a-8862-9c80105787f6
+
+五、七个坑 ^e00194fb-30cc-478c-bebe-258bbcadee83
+
+1. 在 -m 模式下 __file__ 和 sys.path[0] 变了 ^3a823792-0c46-49fd-bfa0-a056e048c9cb
+
+python foo.py 时 sys.path[0] 是脚本所在目录；python -m pkg.foo 时 sys.path[0] 是当前工作目录。所以按"脚本同级目录"找配置文件会突然失效。
+
+
+from pathlib import Path
+BASE = Path(__file__).resolve().parent        # ✅ 永远基于文件自身定位 ^3042c91a-24ff-4713-a9b2-5ac6ce99ff13
+
+2. 不要把 "__main__" 当模块名去 import ^685346d0-a5d7-46a0-8ca9-a63b2c4c787b
+
+3. 守卫写在函数里没有意义 ^59666133-eb5a-4510-a152-d8e403926548
+
+4. 多重入口时只判断一次 ^ecc78a07-0726-43f8-a9a9-27e52e0151aa
+
+模块被 import 后，__name__ 就固定了，中途不会再变。用 runpy.run_module(..., run_name="__main__") 才会重新以入口身份执行一遍。
+
+ ^bc3261b1-19fc-4007-b006-174a30b569fb
+
+5. multiprocessing 必须配守卫（这条最实用） ^f3d194bb-afbd-4569-8c4b-7cecee49bd51
+
+from multiprocessing import Process
+
+def work(): ...
+
+if __name__ == "__main__":        # ⭐ 不加这行，macOS/Windows 会无限创建进程
+    p = Process(target=work)
+    p.start(); p.join() ^ed1e3f84-3b4e-468b-a8e7-452dac620a20
+
+原因：spawn 启动的子进程要重新导入主模块来拿到 work 函数，导入时又会执行模块顶层代码 → 又 p.start() → 又导入……守卫是唯一的刹车。
+
+ ^ae9c3d66-45ed-4d14-beed-f52ec3f8c823
+
+6. 同名模块遮蔽 ^3e3d1487-0052-489b-8a81-627fb402c158
+
+如果项目里有个 json.py，import json 会拿到你的文件而不是标准库。守卫救不了这个，只能靠命名和 src 布局避免。
+
+ ^32fb2d8f-368d-483b-8827-d83759c776ec
+
+7. 守卫 ≠ 只在"主线程"执行 ^44539b1d-dd2a-4e4d-a802-543bf2c68dde
+
+它跟线程无关。被 import 时不执行，被直接运行时执行——仅此而已。
+
+ ^1a7769de-8587-4a63-812b-f1896f10d9ed
+
+六、和 Java 对照 ^7a6dd7d5-0a57-4258-b165-3486d031191a
+
+心智模型 
+
+Java 是「有一个入口」；
+
+Python 是「每个文件都可能是入口」。 
+
+守卫的作用不是"声明入口"，而是"避免被导入时误当成入口执行"——它是防御性的，不是声明性的。 ^4a3bc9ee-cc68-493d-87f7-0fe300be46f2
+
+七、自测 ^3622512c-9e02-4b66-b157-af5638a1f696
+
+[ ] 说出 python foo.py、import foo、python -m pkg.foo 三种情况下 __name__ 的值。 ^7f167796-8882-48e3-8724-d9cc5e34d177
+
+[ ] 解释为什么 python foo.py 之后无法 import foo。 ^9ce720f4-2f05-40a5-a82c-7e5ee7466eb0
+
+[ ] 写出"守卫 + main 函数 + sys.exit"的标准骨架。 ^79ee2ec2-ef02-4f84-86b6-8e390a641843
+
+[ ] 说明 pkg/__main__.py 和 [project.scripts] 各自的用途。 ^51cbd58e-87aa-4d2b-897c-f2d1a4d5fc64
+
+[ ] 解释 multiprocessing 不加守卫为什么会无限递归。 ^106f0df1-ea72-418b-bba3-316129ec3bf8
+
+[ ] 判断：python pkg/cli.py 里 from .core import X 为什么报错，怎么改。 ^dba38a4f-caa3-421d-8ed5-7939d448c94d
+
+__name__ 是模块的"身份证"，导入时印的是名字，直接运行时印的是 __main__。
+你只是在问它："现在这趟，我是被当成程序跑，还是被当成库用？" ^4f495485-c083-4d55-a917-6d08fe0e113e

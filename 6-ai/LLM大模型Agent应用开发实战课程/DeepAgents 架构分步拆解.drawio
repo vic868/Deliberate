@@ -1,0 +1,866 @@
+<mxfile host="app.diagrams.net" agent="WorkBuddy" version="24.7.17" type="device">
+  <diagram id="p1" name="01 简单流程｜7 步跑通 DeepAgents">
+    <mxGraphModel dx="1654" dy="1169" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1654" pageHeight="1169" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="p1-h-title" value="01 简单流程｜7 步跑通 DeepAgents" style="text;html=1;align=left;verticalAlign=middle;fontSize=25;fontStyle=1;fontColor=#1F3864;" vertex="1" parent="1">
+          <mxGeometry x="60" y="24" width="1240" height="44" as="geometry"/>
+        </mxCell>
+        <mxCell id="p1-h-sub" value="先看骨架：从你写下一行调用，到模型把答案交回来，中间只发生 7 件事。本页不展开任何模块。" style="text;html=1;align=left;verticalAlign=middle;fontSize=13;fontColor=#6B7280;" vertex="1" parent="1">
+          <mxGeometry x="62" y="74" width="1400" height="28" as="geometry"/>
+        </mxCell>
+        <mxCell id="p1-h-tag" value="STEP 1 / 8" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#DAE8FC;strokeColor=#6C8EBF;fontColor=#1F3864;fontSize=12;fontStyle=1;align=center;verticalAlign=middle;arcSize=40;" vertex="1" parent="1">
+          <mxGeometry x="1390" y="30" width="160" height="32" as="geometry"/>
+        </mxCell>
+        <mxCell id="p1-h-rule" value="" style="rounded=0;html=1;fillColor=#6C8EBF;strokeColor=none;" vertex="1" parent="1">
+          <mxGeometry x="60" y="112" width="1490" height="3" as="geometry"/>
+        </mxCell>
+        <mxCell id="p1-n0" value="1" style="ellipse;html=1;fillColor=#1F3864;strokeColor=none;fontColor=#FFFFFF;fontSize=15;fontStyle=1;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="62" y="170" width="38" height="38" as="geometry"/>
+        </mxCell>
+        <mxCell id="p1-s0" value="&lt;b&gt;① 写下入口调用&lt;/b&gt;&lt;br&gt;你的代码：create_deep_agent(model, tools, subagents=...)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#DAE8FC;strokeColor=#6C8EBF;fontColor=#1F3864;fontSize=13;align=left;verticalAlign=middle;spacingLeft=12;spacingRight=10;spacingTop=4;spacingBottom=4;arcSize=10;" vertex="1" parent="1">
+          <mxGeometry x="112" y="150" width="560" height="78" as="geometry"/>
+        </mxCell>
+        <mxCell id="p1-e0" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#6C8EBF;strokeWidth=2;endArrow=blockThin;endFill=1;fontSize=11;fontColor=#374151;jettySize=auto;exitX=0.12;exitY=1;exitDx=0;exitDy=0;entryX=0.12;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="p1-s0" target="p1-s1">
+          <mxGeometry relative="1" as="geometry">
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="p1-n1" value="2" style="ellipse;html=1;fillColor=#1F3864;strokeColor=none;fontColor=#FFFFFF;fontSize=15;fontStyle=1;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="62" y="278" width="38" height="38" as="geometry"/>
+        </mxCell>
+        <mxCell id="p1-s1" value="&lt;b&gt;② 自动装配（不执行）&lt;/b&gt;&lt;br&gt;DeepAgents 拼好 middleware 栈 + backend + system prompt，仅此而已" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#DAE8FC;strokeColor=#6C8EBF;fontColor=#1F3864;fontSize=13;align=left;verticalAlign=middle;spacingLeft=12;spacingRight=10;spacingTop=4;spacingBottom=4;arcSize=10;" vertex="1" parent="1">
+          <mxGeometry x="112" y="258" width="560" height="78" as="geometry"/>
+        </mxCell>
+        <mxCell id="p1-e1" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#6C8EBF;strokeWidth=2;endArrow=blockThin;endFill=1;fontSize=11;fontColor=#374151;jettySize=auto;exitX=0.12;exitY=1;exitDx=0;exitDy=0;entryX=0.12;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="p1-s1" target="p1-s2">
+          <mxGeometry relative="1" as="geometry">
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="p1-n2" value="3" style="ellipse;html=1;fillColor=#1F3864;strokeColor=none;fontColor=#FFFFFF;fontSize=15;fontStyle=1;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="62" y="386" width="38" height="38" as="geometry"/>
+        </mxCell>
+        <mxCell id="p1-s2" value="&lt;b&gt;③ 委托给 LangChain&lt;/b&gt;&lt;br&gt;graph.py 最后一行：return create_agent(...)，整包交出去" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#E1D5E7;strokeColor=#9673A6;fontColor=#4C2A5A;fontSize=13;align=left;verticalAlign=middle;spacingLeft=12;spacingRight=10;arcSize=10;" vertex="1" parent="1">
+          <mxGeometry x="112" y="366" width="560" height="78" as="geometry"/>
+        </mxCell>
+        <mxCell id="p1-e2" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#6C8EBF;strokeWidth=2;endArrow=blockThin;endFill=1;fontSize=11;fontColor=#374151;jettySize=auto;exitX=0.12;exitY=1;exitDx=0;exitDy=0;entryX=0.12;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="p1-s2" target="p1-s3">
+          <mxGeometry relative="1" as="geometry">
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="p1-n3" value="4" style="ellipse;html=1;fillColor=#1F3864;strokeColor=none;fontColor=#FFFFFF;fontSize=15;fontStyle=1;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="62" y="494" width="38" height="38" as="geometry"/>
+        </mxCell>
+        <mxCell id="p1-s3" value="&lt;b&gt;④ 编译成一张图&lt;/b&gt;&lt;br&gt;create_agent 建 StateGraph：model / tools 节点 + 条件边 + compile()" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#E1D5E7;strokeColor=#9673A6;fontColor=#4C2A5A;fontSize=13;align=left;verticalAlign=middle;spacingLeft=12;spacingRight=10;arcSize=10;" vertex="1" parent="1">
+          <mxGeometry x="112" y="474" width="560" height="78" as="geometry"/>
+        </mxCell>
+        <mxCell id="p1-e3" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#6C8EBF;strokeWidth=2;endArrow=blockThin;endFill=1;fontSize=11;fontColor=#374151;jettySize=auto;exitX=0.12;exitY=1;exitDx=0;exitDy=0;entryX=0.12;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="p1-s3" target="p1-s4">
+          <mxGeometry relative="1" as="geometry">
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="p1-n4" value="5" style="ellipse;html=1;fillColor=#1F3864;strokeColor=none;fontColor=#FFFFFF;fontSize=15;fontStyle=1;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="62" y="602" width="38" height="38" as="geometry"/>
+        </mxCell>
+        <mxCell id="p1-s4" value="&lt;b&gt;⑤ 拿到可执行对象&lt;/b&gt;&lt;br&gt;返回 CompiledStateGraph —— 不是 Agent 类，源码里没有 while" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#D5E8D4;strokeColor=#82B366;fontColor=#2D5016;fontSize=13;align=left;verticalAlign=middle;spacingLeft=12;spacingRight=10;arcSize=10;" vertex="1" parent="1">
+          <mxGeometry x="112" y="582" width="560" height="78" as="geometry"/>
+        </mxCell>
+        <mxCell id="p1-e4" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#6C8EBF;strokeWidth=2;endArrow=blockThin;endFill=1;fontSize=11;fontColor=#374151;jettySize=auto;exitX=0.12;exitY=1;exitDx=0;exitDy=0;entryX=0.12;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="p1-s4" target="p1-s5">
+          <mxGeometry relative="1" as="geometry">
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="p1-n5" value="6" style="ellipse;html=1;fillColor=#1F3864;strokeColor=none;fontColor=#FFFFFF;fontSize=15;fontStyle=1;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="62" y="710" width="38" height="38" as="geometry"/>
+        </mxCell>
+        <mxCell id="p1-s5" value="&lt;b&gt;⑥ 运行一次&lt;/b&gt;&lt;br&gt;agent.invoke({&quot;messages&quot;: [...]}) → LangGraph Pregel 按节点调度" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#D5E8D4;strokeColor=#82B366;fontColor=#2D5016;fontSize=13;align=left;verticalAlign=middle;spacingLeft=12;spacingRight=10;arcSize=10;" vertex="1" parent="1">
+          <mxGeometry x="112" y="690" width="560" height="78" as="geometry"/>
+        </mxCell>
+        <mxCell id="p1-e5" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#6C8EBF;strokeWidth=2;endArrow=blockThin;endFill=1;fontSize=11;fontColor=#374151;jettySize=auto;exitX=0.12;exitY=1;exitDx=0;exitDy=0;entryX=0.12;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="p1-s5" target="p1-s6">
+          <mxGeometry relative="1" as="geometry">
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="p1-n6" value="7" style="ellipse;html=1;fillColor=#1F3864;strokeColor=none;fontColor=#FFFFFF;fontSize=15;fontStyle=1;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="62" y="818" width="38" height="38" as="geometry"/>
+        </mxCell>
+        <mxCell id="p1-s6" value="&lt;b&gt;⑦ 循环就是一条回边&lt;/b&gt;&lt;br&gt;有 tool_calls → tools → ToolMessage 回灌 → 再 model；没有 → END" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FCE4D6;strokeColor=#C65911;fontColor=#7F3D00;fontSize=13;align=left;verticalAlign=middle;spacingLeft=12;spacingRight=10;arcSize=10;" vertex="1" parent="1">
+          <mxGeometry x="112" y="798" width="560" height="78" as="geometry"/>
+        </mxCell>
+        <mxCell id="p1-k1" value="&lt;b&gt;一句话&lt;/b&gt;&lt;br&gt;上面 1~5 全在「装配」，只有第 6 步之后的 model 节点真正发了一次厂商 HTTP 请求。" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFF2CC;strokeColor=#D6B656;fontColor=#7F6000;fontSize=12;align=left;verticalAlign=middle;spacingLeft=12;spacingRight=10;arcSize=10;" vertex="1" parent="1">
+          <mxGeometry x="720" y="150" width="830" height="96" as="geometry"/>
+        </mxCell>
+        <mxCell id="p1-k2" value="&lt;b&gt;三个必须记住的事实&lt;/b&gt;&lt;br&gt;• DeepAgents 没有自己的执行引擎，它只是自动装配清单&lt;br&gt;• create_agent 是「编译器」，入参决定图的拓扑&lt;br&gt;• 所谓 Agent 循环 = 图上的一条条件回边" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#DAE8FC;strokeColor=#6C8EBF;fontColor=#1F3864;fontSize=13;align=left;verticalAlign=middle;spacingLeft=12;spacingRight=10;spacingTop=4;spacingBottom=4;arcSize=10;" vertex="1" parent="1">
+          <mxGeometry x="720" y="266" width="830" height="138" as="geometry"/>
+        </mxCell>
+        <mxCell id="p1-k3" value="&lt;b&gt;用 Java 类比定位&lt;/b&gt;&lt;br&gt;create_deep_agent ≈ Spring Boot starter（自动配 Bean）&lt;br&gt;create_agent ≈ FactoryBean（产出可执行对象）&lt;br&gt;LangGraph ≈ Servlet 容器（真正调度执行）" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F3F4F6;strokeColor=#9CA3AF;fontColor=#374151;fontSize=12;align=left;verticalAlign=middle;spacingLeft=12;spacingRight=10;arcSize=10;" vertex="1" parent="1">
+          <mxGeometry x="720" y="424" width="830" height="138" as="geometry"/>
+        </mxCell>
+        <mxCell id="p1-k4" value="&lt;b&gt;怎么判断自己真的懂了&lt;/b&gt;&lt;br&gt;能回答：调用一次 invoke，哪几层各干了什么？&lt;br&gt;答案是「装配 → 编译 → 调度 → 一次 HTTP」。" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#D5E8D4;strokeColor=#82B366;fontColor=#2D5016;fontSize=13;align=left;verticalAlign=middle;spacingLeft=12;spacingRight=10;arcSize=10;" vertex="1" parent="1">
+          <mxGeometry x="720" y="582" width="830" height="112" as="geometry"/>
+        </mxCell>
+        <mxCell id="p1-k5" value="&lt;b&gt;后续 7 页按模块展开&lt;/b&gt;&lt;br&gt;02 四层装配栈 → 03 装配层 → 04 middleware 栈 → 05 编译器 → 06 执行图 → 07 状态与存储 → 08 源码地图与读码顺序" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#E1D5E7;strokeColor=#9673A6;fontColor=#4C2A5A;fontSize=13;align=left;verticalAlign=middle;spacingLeft=12;spacingRight=10;arcSize=10;" vertex="1" parent="1">
+          <mxGeometry x="720" y="714" width="830" height="138" as="geometry"/>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="p2" name="02 四层装配栈｜先定位，再深入">
+    <mxGraphModel dx="1654" dy="1169" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1654" pageHeight="1169" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="p2-h-title" value="02 四层装配栈｜先定位，再深入" style="text;html=1;align=left;verticalAlign=middle;fontSize=25;fontStyle=1;fontColor=#1F3864;" vertex="1" parent="1">
+          <mxGeometry x="60" y="24" width="1240" height="44" as="geometry"/>
+        </mxCell>
+        <mxCell id="p2-h-sub" value="三个包不是三个并列 API，是同一条装配链上的四个层。先记住谁调谁，再往下钻源码。" style="text;html=1;align=left;verticalAlign=middle;fontSize=13;fontColor=#6B7280;" vertex="1" parent="1">
+          <mxGeometry x="62" y="74" width="1400" height="28" as="geometry"/>
+        </mxCell>
+        <mxCell id="p2-h-tag" value="STEP 2 / 8" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#DAE8FC;strokeColor=#6C8EBF;fontColor=#1F3864;fontSize=12;fontStyle=1;align=center;verticalAlign=middle;arcSize=40;" vertex="1" parent="1">
+          <mxGeometry x="1390" y="30" width="160" height="32" as="geometry"/>
+        </mxCell>
+        <mxCell id="p2-h-rule" value="" style="rounded=0;html=1;fillColor=#6C8EBF;strokeColor=none;" vertex="1" parent="1">
+          <mxGeometry x="60" y="112" width="1490" height="3" as="geometry"/>
+        </mxCell>
+        <mxCell id="p2-top" value="你的代码：agent.invoke({&quot;messages&quot;: [...]})" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F3F4F6;strokeColor=#9CA3AF;fontColor=#374151;fontSize=12;align=left;verticalAlign=middle;spacingLeft=12;spacingRight=10;arcSize=10;" vertex="1" parent="1">
+          <mxGeometry x="560" y="126" width="540" height="48" as="geometry"/>
+        </mxCell>
+        <mxCell id="p2-top-e" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#6C8EBF;strokeWidth=2;endArrow=blockThin;endFill=1;fontSize=11;fontColor=#374151;jettySize=auto;" edge="1" parent="1" source="p2-top" target="p2-l1">
+          <mxGeometry relative="1" as="geometry">
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="p2-l1" value="" style="swimlane;html=1;startSize=36;rounded=1;fillColor=#FFFFFF;strokeColor=#6C8EBF;fontStyle=1;fontSize=15;fontColor=#1F3864;horizontal=1;align=left;spacingLeft=12;collapsible=0;" vertex="1" parent="1">
+          <mxGeometry x="80" y="190" width="1380" height="148" as="geometry"/>
+        </mxCell>
+        <mxCell id="p2-l1-t" value="L1 自动装配　|　deepagents · create_deep_agent" style="text;html=1;align=left;verticalAlign=middle;fontSize=15;fontStyle=1;fontColor=#1F3864;" vertex="1" parent="1">
+          <mxGeometry x="100" y="192" width="900" height="32" as="geometry"/>
+        </mxCell>
+        <mxCell id="p2-l1-a" value="&lt;b&gt;做什么&lt;/b&gt;&lt;br&gt;拼 middleware 栈 / 选 backend / 拼 profile 提示，然后委托 create_agent" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#E1D5E7;strokeColor=#9673A6;fontColor=#4C2A5A;fontSize=13;align=left;verticalAlign=middle;spacingLeft=12;spacingRight=10;arcSize=10;" vertex="1" parent="1">
+          <mxGeometry x="100" y="234" width="600" height="88" as="geometry"/>
+        </mxCell>
+        <mxCell id="p2-l1-b" value="&lt;b&gt;Java 类比&lt;/b&gt;&lt;br&gt;Spring Boot starter" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F3F4F6;strokeColor=#9CA3AF;fontColor=#374151;fontSize=12;align=left;verticalAlign=middle;spacingLeft=12;spacingRight=10;arcSize=10;" vertex="1" parent="1">
+          <mxGeometry x="720" y="234" width="300" height="88" as="geometry"/>
+        </mxCell>
+        <mxCell id="p2-l1-c" value="&lt;b&gt;源码落点&lt;/b&gt;&lt;br&gt;graph.py · middleware/ · backends/ · profiles/" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#F3F4F6;strokeColor=#9CA3AF;fontColor=#111827;fontFamily=Courier New;fontSize=12;align=left;verticalAlign=top;spacingLeft=14;spacingTop=10;" vertex="1" parent="1">
+          <mxGeometry x="1040" y="234" width="400" height="88" as="geometry"/>
+        </mxCell>
+        <mxCell id="p2-l2" value="" style="swimlane;html=1;startSize=36;rounded=1;fillColor=#FFFFFF;strokeColor=#6C8EBF;fontStyle=1;fontSize=15;fontColor=#1F3864;horizontal=1;align=left;spacingLeft=12;collapsible=0;" vertex="1" parent="1">
+          <mxGeometry x="80" y="360" width="1380" height="148" as="geometry"/>
+        </mxCell>
+        <mxCell id="p2-l2-t" value="L2 编译建图　|　langchain · create_agent" style="text;html=1;align=left;verticalAlign=middle;fontSize=15;fontStyle=1;fontColor=#1F3864;" vertex="1" parent="1">
+          <mxGeometry x="100" y="362" width="900" height="32" as="geometry"/>
+        </mxCell>
+        <mxCell id="p2-l2-a" value="&lt;b&gt;做什么&lt;/b&gt;&lt;br&gt;StateGraph → add_node(model/tools) → 洋葱边 + 条件边 → compile()" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#DAE8FC;strokeColor=#6C8EBF;fontColor=#1F3864;fontSize=13;align=left;verticalAlign=middle;spacingLeft=12;spacingRight=10;spacingTop=4;spacingBottom=4;arcSize=10;" vertex="1" parent="1">
+          <mxGeometry x="100" y="404" width="600" height="88" as="geometry"/>
+        </mxCell>
+        <mxCell id="p2-l2-b" value="&lt;b&gt;Java 类比&lt;/b&gt;&lt;br&gt;FactoryBean / XxxTemplate" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F3F4F6;strokeColor=#9CA3AF;fontColor=#374151;fontSize=12;align=left;verticalAlign=middle;spacingLeft=12;spacingRight=10;arcSize=10;" vertex="1" parent="1">
+          <mxGeometry x="720" y="404" width="300" height="88" as="geometry"/>
+        </mxCell>
+        <mxCell id="p2-l2-c" value="&lt;b&gt;源码落点&lt;/b&gt;&lt;br&gt;libs/langchain_v1/langchain/agents/factory.py" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#F3F4F6;strokeColor=#9CA3AF;fontColor=#111827;fontFamily=Courier New;fontSize=12;align=left;verticalAlign=top;spacingLeft=14;spacingTop=10;" vertex="1" parent="1">
+          <mxGeometry x="1040" y="404" width="400" height="88" as="geometry"/>
+        </mxCell>
+        <mxCell id="p2-l3" value="" style="swimlane;html=1;startSize=36;rounded=1;fillColor=#FFFFFF;strokeColor=#6C8EBF;fontStyle=1;fontSize=15;fontColor=#1F3864;horizontal=1;align=left;spacingLeft=12;collapsible=0;" vertex="1" parent="1">
+          <mxGeometry x="80" y="530" width="1380" height="148" as="geometry"/>
+        </mxCell>
+        <mxCell id="p2-l3-t" value="L3 运行时调度　|　langgraph · StateGraph / CompiledStateGraph" style="text;html=1;align=left;verticalAlign=middle;fontSize=15;fontStyle=1;fontColor=#1F3864;" vertex="1" parent="1">
+          <mxGeometry x="100" y="532" width="900" height="32" as="geometry"/>
+        </mxCell>
+        <mxCell id="p2-l3-a" value="&lt;b&gt;做什么&lt;/b&gt;&lt;br&gt;Pregel 调度、channel + reducer、checkpoint、Send 并行、interrupt、流式" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#D5E8D4;strokeColor=#82B366;fontColor=#2D5016;fontSize=13;align=left;verticalAlign=middle;spacingLeft=12;spacingRight=10;arcSize=10;" vertex="1" parent="1">
+          <mxGeometry x="100" y="574" width="600" height="88" as="geometry"/>
+        </mxCell>
+        <mxCell id="p2-l3-b" value="&lt;b&gt;Java 类比&lt;/b&gt;&lt;br&gt;Servlet 容器 / JVM" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F3F4F6;strokeColor=#9CA3AF;fontColor=#374151;fontSize=12;align=left;verticalAlign=middle;spacingLeft=12;spacingRight=10;arcSize=10;" vertex="1" parent="1">
+          <mxGeometry x="720" y="574" width="300" height="88" as="geometry"/>
+        </mxCell>
+        <mxCell id="p2-l3-c" value="&lt;b&gt;源码落点&lt;/b&gt;&lt;br&gt;graph/state.py · channels/ · pregel/ · prebuilt/tool_node.py" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#F3F4F6;strokeColor=#9CA3AF;fontColor=#111827;fontFamily=Courier New;fontSize=12;align=left;verticalAlign=top;spacingLeft=14;spacingTop=10;" vertex="1" parent="1">
+          <mxGeometry x="1040" y="574" width="400" height="88" as="geometry"/>
+        </mxCell>
+        <mxCell id="p2-l4" value="" style="swimlane;html=1;startSize=36;rounded=1;fillColor=#FFFFFF;strokeColor=#6C8EBF;fontStyle=1;fontSize=15;fontColor=#1F3864;horizontal=1;align=left;spacingLeft=12;collapsible=0;" vertex="1" parent="1">
+          <mxGeometry x="80" y="700" width="1380" height="148" as="geometry"/>
+        </mxCell>
+        <mxCell id="p2-l4-t" value="L4 稳定抽象　|　langchain-core + partners/*" style="text;html=1;align=left;verticalAlign=middle;fontSize=15;fontStyle=1;fontColor=#1F3864;" vertex="1" parent="1">
+          <mxGeometry x="100" y="702" width="900" height="32" as="geometry"/>
+        </mxCell>
+        <mxCell id="p2-l4-a" value="&lt;b&gt;做什么&lt;/b&gt;&lt;br&gt;Runnable / BaseChatModel / BaseTool / messages；厂商实现类真正发 HTTP" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F3F4F6;strokeColor=#9CA3AF;fontColor=#374151;fontSize=12;align=left;verticalAlign=middle;spacingLeft=12;spacingRight=10;arcSize=10;" vertex="1" parent="1">
+          <mxGeometry x="100" y="744" width="600" height="88" as="geometry"/>
+        </mxCell>
+        <mxCell id="p2-l4-b" value="&lt;b&gt;Java 类比&lt;/b&gt;&lt;br&gt;JDK 接口 + JDBC 驱动" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F3F4F6;strokeColor=#9CA3AF;fontColor=#374151;fontSize=12;align=left;verticalAlign=middle;spacingLeft=12;spacingRight=10;arcSize=10;" vertex="1" parent="1">
+          <mxGeometry x="720" y="744" width="300" height="88" as="geometry"/>
+        </mxCell>
+        <mxCell id="p2-l4-c" value="&lt;b&gt;源码落点&lt;/b&gt;&lt;br&gt;core/... · partners/openai · partners/anthropic ..." style="rounded=0;whiteSpace=wrap;html=1;fillColor=#F3F4F6;strokeColor=#9CA3AF;fontColor=#111827;fontFamily=Courier New;fontSize=12;align=left;verticalAlign=top;spacingLeft=14;spacingTop=10;" vertex="1" parent="1">
+          <mxGeometry x="1040" y="744" width="400" height="88" as="geometry"/>
+        </mxCell>
+        <mxCell id="p2-e-l1" value="委托 create_agent(...)" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#6C8EBF;strokeWidth=2;endArrow=blockThin;endFill=1;fontSize=11;fontColor=#374151;jettySize=auto;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="p2-l1" target="p2-l2">
+          <mxGeometry relative="1" as="geometry">
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="p2-e-l2" value="返回 CompiledStateGraph" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#6C8EBF;strokeWidth=2;endArrow=blockThin;endFill=1;fontSize=11;fontColor=#374151;jettySize=auto;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="p2-l2" target="p2-l3">
+          <mxGeometry relative="1" as="geometry">
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="p2-e-l3" value="调用 Runnable / BaseChatModel" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#6C8EBF;strokeWidth=2;endArrow=blockThin;endFill=1;fontSize=11;fontColor=#374151;jettySize=auto;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="p2-l3" target="p2-l4">
+          <mxGeometry relative="1" as="geometry">
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="p2-bottom" value="ChatOpenAI / ChatAnthropic → 厂商 HTTP API（整条链上唯一真正联网的地方）" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FCE4D6;strokeColor=#C65911;fontColor=#7F3D00;fontSize=13;align=left;verticalAlign=middle;spacingLeft=12;spacingRight=10;arcSize=10;" vertex="1" parent="1">
+          <mxGeometry x="480" y="884" width="780" height="56" as="geometry"/>
+        </mxCell>
+        <mxCell id="p2-l4-e" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#6C8EBF;strokeWidth=2;endArrow=blockThin;endFill=1;fontSize=11;fontColor=#374151;jettySize=auto;" edge="1" parent="1" source="p2-l4" target="p2-bottom">
+          <mxGeometry relative="1" as="geometry">
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="p2-warn" value="&lt;b&gt;最容易踩的坑&lt;/b&gt;　目录名和包名是反的：libs/langchain 装的是 langchain-classic（0.x 兼容壳），新版编排层在 libs/langchain_v1。" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFF2CC;strokeColor=#D6B656;fontColor=#7F6000;fontSize=12;align=left;verticalAlign=middle;spacingLeft=12;spacingRight=10;arcSize=10;" vertex="1" parent="1">
+          <mxGeometry x="80" y="956" width="1380" height="56" as="geometry"/>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="p3" name="03 模块 A｜DeepAgents 装配层 graph.py">
+    <mxGraphModel dx="1654" dy="1169" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1654" pageHeight="1169" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="p3-h-title" value="03 模块 A｜DeepAgents 装配层 graph.py" style="text;html=1;align=left;verticalAlign=middle;fontSize=25;fontStyle=1;fontColor=#1F3864;" vertex="1" parent="1">
+          <mxGeometry x="60" y="24" width="1240" height="44" as="geometry"/>
+        </mxCell>
+        <mxCell id="p3-h-sub" value="把 create_deep_agent 拆开看：它只是把入参整理成一张 middleware 清单，然后原样交给 create_agent。" style="text;html=1;align=left;verticalAlign=middle;fontSize=13;fontColor=#6B7280;" vertex="1" parent="1">
+          <mxGeometry x="62" y="74" width="1400" height="28" as="geometry"/>
+        </mxCell>
+        <mxCell id="p3-h-tag" value="STEP 3 / 8" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#DAE8FC;strokeColor=#6C8EBF;fontColor=#1F3864;fontSize=12;fontStyle=1;align=center;verticalAlign=middle;arcSize=40;" vertex="1" parent="1">
+          <mxGeometry x="1390" y="30" width="160" height="32" as="geometry"/>
+        </mxCell>
+        <mxCell id="p3-h-rule" value="" style="rounded=0;html=1;fillColor=#6C8EBF;strokeColor=none;" vertex="1" parent="1">
+          <mxGeometry x="60" y="112" width="1490" height="3" as="geometry"/>
+        </mxCell>
+        <mxCell id="p3-in-lane" value="" style="swimlane;html=1;startSize=36;rounded=1;fillColor=#F6FBF4;strokeColor=#82B366;fontStyle=1;fontSize=15;fontColor=#2D5016;horizontal=1;align=left;spacingLeft=12;collapsible=0;" vertex="1" parent="1">
+          <mxGeometry x="60" y="140" width="340" height="700" as="geometry"/>
+        </mxCell>
+        <mxCell id="p3-in-t" value="入参（你传进来的）" style="text;html=1;align=left;verticalAlign=middle;fontSize=15;fontStyle=1;fontColor=#2D5016;" vertex="1" parent="1">
+          <mxGeometry x="76" y="142" width="300" height="32" as="geometry"/>
+        </mxCell>
+        <mxCell id="p3-in0" value="model · 模型实例或 &quot;openai:gpt-4o&quot;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#D5E8D4;strokeColor=#82B366;fontColor=#2D5016;fontSize=13;align=left;verticalAlign=middle;spacingLeft=12;spacingRight=10;arcSize=10;" vertex="1" parent="1">
+          <mxGeometry x="78" y="186" width="304" height="56" as="geometry"/>
+        </mxCell>
+        <mxCell id="p3-in1" value="tools · 自定义工具列表" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#D5E8D4;strokeColor=#82B366;fontColor=#2D5016;fontSize=13;align=left;verticalAlign=middle;spacingLeft=12;spacingRight=10;arcSize=10;" vertex="1" parent="1">
+          <mxGeometry x="78" y="256" width="304" height="56" as="geometry"/>
+        </mxCell>
+        <mxCell id="p3-in2" value="subagents · 子代理定义" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#D5E8D4;strokeColor=#82B366;fontColor=#2D5016;fontSize=13;align=left;verticalAlign=middle;spacingLeft=12;spacingRight=10;arcSize=10;" vertex="1" parent="1">
+          <mxGeometry x="78" y="326" width="304" height="56" as="geometry"/>
+        </mxCell>
+        <mxCell id="p3-in3" value="backend · 文件落在哪（默认 StateBackend）" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#D5E8D4;strokeColor=#82B366;fontColor=#2D5016;fontSize=13;align=left;verticalAlign=middle;spacingLeft=12;spacingRight=10;arcSize=10;" vertex="1" parent="1">
+          <mxGeometry x="78" y="396" width="304" height="56" as="geometry"/>
+        </mxCell>
+        <mxCell id="p3-in4" value="middleware · 你要加的自定义件" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#D5E8D4;strokeColor=#82B366;fontColor=#2D5016;fontSize=13;align=left;verticalAlign=middle;spacingLeft=12;spacingRight=10;arcSize=10;" vertex="1" parent="1">
+          <mxGeometry x="78" y="466" width="304" height="56" as="geometry"/>
+        </mxCell>
+        <mxCell id="p3-in5" value="system_prompt · 覆盖/追加提示" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#D5E8D4;strokeColor=#82B366;fontColor=#2D5016;fontSize=13;align=left;verticalAlign=middle;spacingLeft=12;spacingRight=10;arcSize=10;" vertex="1" parent="1">
+          <mxGeometry x="78" y="536" width="304" height="56" as="geometry"/>
+        </mxCell>
+        <mxCell id="p3-in6" value="skills / memory · 技能与长期记忆" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#D5E8D4;strokeColor=#82B366;fontColor=#2D5016;fontSize=13;align=left;verticalAlign=middle;spacingLeft=12;spacingRight=10;arcSize=10;" vertex="1" parent="1">
+          <mxGeometry x="78" y="606" width="304" height="56" as="geometry"/>
+        </mxCell>
+        <mxCell id="p3-in7" value="interrupt_on · 人工审批配置" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#D5E8D4;strokeColor=#82B366;fontColor=#2D5016;fontSize=13;align=left;verticalAlign=middle;spacingLeft=12;spacingRight=10;arcSize=10;" vertex="1" parent="1">
+          <mxGeometry x="78" y="676" width="304" height="56" as="geometry"/>
+        </mxCell>
+        <mxCell id="p3-in8" value="exclude_middleware · 排除项" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#D5E8D4;strokeColor=#82B366;fontColor=#2D5016;fontSize=13;align=left;verticalAlign=middle;spacingLeft=12;spacingRight=10;arcSize=10;" vertex="1" parent="1">
+          <mxGeometry x="78" y="746" width="304" height="56" as="geometry"/>
+        </mxCell>
+        <mxCell id="p3-flow-lane" value="" style="swimlane;html=1;startSize=36;rounded=1;fillColor=#F7FAFF;strokeColor=#6C8EBF;fontStyle=1;fontSize=15;fontColor=#1F3864;horizontal=1;align=left;spacingLeft=12;collapsible=0;" vertex="1" parent="1">
+          <mxGeometry x="430" y="140" width="730" height="700" as="geometry"/>
+        </mxCell>
+        <mxCell id="p3-flow-t" value="装配流水线（graph.py 924~1049 行，按真实顺序）" style="text;html=1;align=left;verticalAlign=middle;fontSize=15;fontStyle=1;fontColor=#1F3864;" vertex="1" parent="1">
+          <mxGeometry x="446" y="142" width="700" height="32" as="geometry"/>
+        </mxCell>
+        <mxCell id="p3-f3n0" value="1" style="ellipse;html=1;fillColor=#1F3864;strokeColor=none;fontColor=#FFFFFF;fontSize=15;fontStyle=1;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="448" y="193" width="38" height="38" as="geometry"/>
+        </mxCell>
+        <mxCell id="p3-f3s0" value="resolve_model：把模型字符串解析成实例" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#DAE8FC;strokeColor=#6C8EBF;fontColor=#1F3864;fontSize=13;align=left;verticalAlign=middle;spacingLeft=12;spacingRight=10;spacingTop=4;spacingBottom=4;arcSize=10;" vertex="1" parent="1">
+          <mxGeometry x="494" y="184" width="646" height="56" as="geometry"/>
+        </mxCell>
+        <mxCell id="p3-f3e0" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#6C8EBF;strokeWidth=2;endArrow=blockThin;endFill=1;fontSize=11;fontColor=#374151;jettySize=auto;exitX=0.06;exitY=1;exitDx=0;exitDy=0;entryX=0.06;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="p3-f3s0" target="p3-f3s1">
+          <mxGeometry relative="1" as="geometry">
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="p3-f3n1" value="2" style="ellipse;html=1;fillColor=#1F3864;strokeColor=none;fontColor=#FFFFFF;fontSize=15;fontStyle=1;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="448" y="263" width="38" height="38" as="geometry"/>
+        </mxCell>
+        <mxCell id="p3-f3s1" value="backend = backend or StateBackend()：决定工作区落点" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#DAE8FC;strokeColor=#6C8EBF;fontColor=#1F3864;fontSize=13;align=left;verticalAlign=middle;spacingLeft=12;spacingRight=10;spacingTop=4;spacingBottom=4;arcSize=10;" vertex="1" parent="1">
+          <mxGeometry x="494" y="254" width="646" height="56" as="geometry"/>
+        </mxCell>
+        <mxCell id="p3-f3e1" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#6C8EBF;strokeWidth=2;endArrow=blockThin;endFill=1;fontSize=11;fontColor=#374151;jettySize=auto;exitX=0.06;exitY=1;exitDx=0;exitDy=0;entryX=0.06;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="p3-f3s1" target="p3-f3s2">
+          <mxGeometry relative="1" as="geometry">
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="p3-f3n2" value="3" style="ellipse;html=1;fillColor=#1F3864;strokeColor=none;fontColor=#FFFFFF;fontSize=15;fontStyle=1;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="448" y="333" width="38" height="38" as="geometry"/>
+        </mxCell>
+        <mxCell id="p3-f3s2" value="拼 profile 系统提示（按模型能力适配）+ 用户提示" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#DAE8FC;strokeColor=#6C8EBF;fontColor=#1F3864;fontSize=13;align=left;verticalAlign=middle;spacingLeft=12;spacingRight=10;spacingTop=4;spacingBottom=4;arcSize=10;" vertex="1" parent="1">
+          <mxGeometry x="494" y="324" width="646" height="56" as="geometry"/>
+        </mxCell>
+        <mxCell id="p3-f3e2" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#6C8EBF;strokeWidth=2;endArrow=blockThin;endFill=1;fontSize=11;fontColor=#374151;jettySize=auto;exitX=0.06;exitY=1;exitDx=0;exitDy=0;entryX=0.06;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="p3-f3s2" target="p3-f3s3">
+          <mxGeometry relative="1" as="geometry">
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="p3-f3n3" value="4" style="ellipse;html=1;fillColor=#1F3864;strokeColor=none;fontColor=#FFFFFF;fontSize=15;fontStyle=1;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="448" y="403" width="38" height="38" as="geometry"/>
+        </mxCell>
+        <mxCell id="p3-f3s3" value="构造 middleware 列表：FilesystemMiddleware 打头" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#DAE8FC;strokeColor=#6C8EBF;fontColor=#1F3864;fontSize=13;align=left;verticalAlign=middle;spacingLeft=12;spacingRight=10;spacingTop=4;spacingBottom=4;arcSize=10;" vertex="1" parent="1">
+          <mxGeometry x="494" y="394" width="646" height="56" as="geometry"/>
+        </mxCell>
+        <mxCell id="p3-f3e3" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#6C8EBF;strokeWidth=2;endArrow=blockThin;endFill=1;fontSize=11;fontColor=#374151;jettySize=auto;exitX=0.06;exitY=1;exitDx=0;exitDy=0;entryX=0.06;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="p3-f3s3" target="p3-f3s4">
+          <mxGeometry relative="1" as="geometry">
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="p3-f3n4" value="5" style="ellipse;html=1;fillColor=#1F3864;strokeColor=none;fontColor=#FFFFFF;fontSize=15;fontStyle=1;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="448" y="473" width="38" height="38" as="geometry"/>
+        </mxCell>
+        <mxCell id="p3-f3s4" value="有 subagents → 追加 SubAgentMiddleware（注入 task 工具）" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#DAE8FC;strokeColor=#6C8EBF;fontColor=#1F3864;fontSize=13;align=left;verticalAlign=middle;spacingLeft=12;spacingRight=10;spacingTop=4;spacingBottom=4;arcSize=10;" vertex="1" parent="1">
+          <mxGeometry x="494" y="464" width="646" height="56" as="geometry"/>
+        </mxCell>
+        <mxCell id="p3-f3e4" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#6C8EBF;strokeWidth=2;endArrow=blockThin;endFill=1;fontSize=11;fontColor=#374151;jettySize=auto;exitX=0.06;exitY=1;exitDx=0;exitDy=0;entryX=0.06;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="p3-f3s4" target="p3-f3s5">
+          <mxGeometry relative="1" as="geometry">
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="p3-f3n5" value="6" style="ellipse;html=1;fillColor=#1F3864;strokeColor=none;fontColor=#FFFFFF;fontSize=15;fontStyle=1;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="448" y="543" width="38" height="38" as="geometry"/>
+        </mxCell>
+        <mxCell id="p3-f3s5" value="追加 _ParentNotifier → 摘要中间件 → PatchToolCalls" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#DAE8FC;strokeColor=#6C8EBF;fontColor=#1F3864;fontSize=13;align=left;verticalAlign=middle;spacingLeft=12;spacingRight=10;spacingTop=4;spacingBottom=4;arcSize=10;" vertex="1" parent="1">
+          <mxGeometry x="494" y="534" width="646" height="56" as="geometry"/>
+        </mxCell>
+        <mxCell id="p3-f3e5" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#6C8EBF;strokeWidth=2;endArrow=blockThin;endFill=1;fontSize=11;fontColor=#374151;jettySize=auto;exitX=0.06;exitY=1;exitDx=0;exitDy=0;entryX=0.06;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="p3-f3s5" target="p3-f3s6">
+          <mxGeometry relative="1" as="geometry">
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="p3-f3n6" value="7" style="ellipse;html=1;fillColor=#1F3864;strokeColor=none;fontColor=#FFFFFF;fontSize=15;fontStyle=1;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="448" y="613" width="38" height="38" as="geometry"/>
+        </mxCell>
+        <mxCell id="p3-f3s6" value="可选件：AsyncSubAgent / Skills / Memory / HITL / 缓存 / 拒答" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#DAE8FC;strokeColor=#6C8EBF;fontColor=#1F3864;fontSize=13;align=left;verticalAlign=middle;spacingLeft=12;spacingRight=10;spacingTop=4;spacingBottom=4;arcSize=10;" vertex="1" parent="1">
+          <mxGeometry x="494" y="604" width="646" height="56" as="geometry"/>
+        </mxCell>
+        <mxCell id="p3-f3e6" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#6C8EBF;strokeWidth=2;endArrow=blockThin;endFill=1;fontSize=11;fontColor=#374151;jettySize=auto;exitX=0.06;exitY=1;exitDx=0;exitDy=0;entryX=0.06;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="p3-f3s6" target="p3-f3s7">
+          <mxGeometry relative="1" as="geometry">
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="p3-f3n7" value="8" style="ellipse;html=1;fillColor=#1F3864;strokeColor=none;fontColor=#FFFFFF;fontSize=15;fontStyle=1;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="448" y="683" width="38" height="38" as="geometry"/>
+        </mxCell>
+        <mxCell id="p3-f3s7" value="_apply_excluded_middleware → _apply_custom_middleware → 校验" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#DAE8FC;strokeColor=#6C8EBF;fontColor=#1F3864;fontSize=13;align=left;verticalAlign=middle;spacingLeft=12;spacingRight=10;spacingTop=4;spacingBottom=4;arcSize=10;" vertex="1" parent="1">
+          <mxGeometry x="494" y="674" width="646" height="56" as="geometry"/>
+        </mxCell>
+        <mxCell id="p3-f3e7" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#6C8EBF;strokeWidth=2;endArrow=blockThin;endFill=1;fontSize=11;fontColor=#374151;jettySize=auto;exitX=0.06;exitY=1;exitDx=0;exitDy=0;entryX=0.06;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="p3-f3s7" target="p3-f3s8">
+          <mxGeometry relative="1" as="geometry">
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="p3-f3n8" value="9" style="ellipse;html=1;fillColor=#1F3864;strokeColor=none;fontColor=#FFFFFF;fontSize=15;fontStyle=1;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="448" y="753" width="38" height="38" as="geometry"/>
+        </mxCell>
+        <mxCell id="p3-f3s8" value="return create_agent(...) + with_config(recursion_limit=9999)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FCE4D6;strokeColor=#C65911;fontColor=#7F3D00;fontSize=13;align=left;verticalAlign=middle;spacingLeft=12;spacingRight=10;arcSize=10;" vertex="1" parent="1">
+          <mxGeometry x="494" y="744" width="646" height="56" as="geometry"/>
+        </mxCell>
+        <mxCell id="p3-in-e" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#6C8EBF;strokeWidth=2;endArrow=blockThin;endFill=1;fontSize=11;fontColor=#374151;jettySize=auto;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="p3-in-lane" target="p3-flow-lane">
+          <mxGeometry relative="1" as="geometry">
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="p3-out" value="&lt;b&gt;输出：一次调用&lt;/b&gt;&lt;br&gt;create_agent(model, system_prompt, tools,&lt;br&gt;middleware=deepagent_middleware,&lt;br&gt;state_schema=DeepAgentState)&lt;br&gt;&lt;br&gt;→ 返回 CompiledStateGraph" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#E1D5E7;strokeColor=#9673A6;fontColor=#4C2A5A;fontSize=13;align=left;verticalAlign=middle;spacingLeft=12;spacingRight=10;arcSize=10;" vertex="1" parent="1">
+          <mxGeometry x="1200" y="150" width="350" height="210" as="geometry"/>
+        </mxCell>
+        <mxCell id="p3-req" value="&lt;b&gt;两个必需中间件&lt;/b&gt;&lt;br&gt;FilesystemMiddleware&lt;br&gt;SubAgentMiddleware&lt;br&gt;&lt;br&gt;被标为 _REQUIRED_MIDDLEWARE，不可排除：文件工具与 task 工具都靠它们注入。" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFF2CC;strokeColor=#D6B656;fontColor=#7F6000;fontSize=12;align=left;verticalAlign=middle;spacingLeft=12;spacingRight=10;arcSize=10;" vertex="1" parent="1">
+          <mxGeometry x="1200" y="380" width="350" height="220" as="geometry"/>
+        </mxCell>
+        <mxCell id="p3-concl" value="&lt;b&gt;结论（本页最重要）&lt;/b&gt;&lt;br&gt;deepagents 里没有任何自己的执行引擎、调度器或循环。&lt;br&gt;&lt;br&gt;它 = 一份装配清单 + 一个 backend + 一段提示词。" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FCE4D6;strokeColor=#C65911;fontColor=#7F3D00;fontSize=13;align=left;verticalAlign=middle;spacingLeft=12;spacingRight=10;arcSize=10;" vertex="1" parent="1">
+          <mxGeometry x="1200" y="620" width="350" height="220" as="geometry"/>
+        </mxCell>
+        <mxCell id="p3-out-e" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#6C8EBF;strokeWidth=2;endArrow=blockThin;endFill=1;fontSize=11;fontColor=#374151;jettySize=auto;exitX=1;exitY=0.85;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="p3-flow-lane" target="p3-out">
+          <mxGeometry relative="1" as="geometry">
+          </mxGeometry>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="p4" name="04 模块 B｜middleware 栈顺序即语义">
+    <mxGraphModel dx="1654" dy="1169" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1654" pageHeight="1169" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="p4-h-title" value="04 模块 B｜middleware 栈顺序即语义" style="text;html=1;align=left;verticalAlign=middle;fontSize=25;fontStyle=1;fontColor=#1F3864;" vertex="1" parent="1">
+          <mxGeometry x="60" y="24" width="1240" height="44" as="geometry"/>
+        </mxCell>
+        <mxCell id="p4-h-sub" value="钩子是洋葱：before_* 正序进入、after_* 倒序退出。列表顺序错了，能力就错位。" style="text;html=1;align=left;verticalAlign=middle;fontSize=13;fontColor=#6B7280;" vertex="1" parent="1">
+          <mxGeometry x="62" y="74" width="1400" height="28" as="geometry"/>
+        </mxCell>
+        <mxCell id="p4-h-tag" value="STEP 4 / 8" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#DAE8FC;strokeColor=#6C8EBF;fontColor=#1F3864;fontSize=12;fontStyle=1;align=center;verticalAlign=middle;arcSize=40;" vertex="1" parent="1">
+          <mxGeometry x="1390" y="30" width="160" height="32" as="geometry"/>
+        </mxCell>
+        <mxCell id="p4-h-rule" value="" style="rounded=0;html=1;fillColor=#6C8EBF;strokeColor=none;" vertex="1" parent="1">
+          <mxGeometry x="60" y="112" width="1490" height="3" as="geometry"/>
+        </mxCell>
+        <mxCell id="p4-onion-lane" value="" style="swimlane;html=1;startSize=36;rounded=1;fillColor=#F7FAFF;strokeColor=#6C8EBF;fontStyle=1;fontSize=15;fontColor=#1F3864;horizontal=1;align=left;spacingLeft=12;collapsible=0;" vertex="1" parent="1">
+          <mxGeometry x="60" y="140" width="620" height="740" as="geometry"/>
+        </mxCell>
+        <mxCell id="p4-onion-t" value="一次模型调用的钩子链" style="text;html=1;align=left;verticalAlign=middle;fontSize=15;fontStyle=1;fontColor=#1F3864;" vertex="1" parent="1">
+          <mxGeometry x="76" y="142" width="580" height="32" as="geometry"/>
+        </mxCell>
+        <mxCell id="p4-hk0" value="&lt;b&gt;before_agent&lt;/b&gt;&lt;br&gt;整轮开始：注入提示、加载记忆" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#DAE8FC;strokeColor=#6C8EBF;fontColor=#1F3864;fontSize=13;align=left;verticalAlign=middle;spacingLeft=12;spacingRight=10;spacingTop=4;spacingBottom=4;arcSize=10;" vertex="1" parent="1">
+          <mxGeometry x="100" y="188" width="540" height="66" as="geometry"/>
+        </mxCell>
+        <mxCell id="p4-hke0" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#6C8EBF;strokeWidth=2;endArrow=blockThin;endFill=1;fontSize=11;fontColor=#374151;jettySize=auto;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="p4-hk0" target="p4-hk1">
+          <mxGeometry relative="1" as="geometry">
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="p4-hk1" value="&lt;b&gt;before_model&lt;/b&gt;&lt;br&gt;每次问模型前：摘要、卸载、动态提示" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#DAE8FC;strokeColor=#6C8EBF;fontColor=#1F3864;fontSize=13;align=left;verticalAlign=middle;spacingLeft=12;spacingRight=10;spacingTop=4;spacingBottom=4;arcSize=10;" vertex="1" parent="1">
+          <mxGeometry x="114" y="280" width="512" height="66" as="geometry"/>
+        </mxCell>
+        <mxCell id="p4-hke1" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#6C8EBF;strokeWidth=2;endArrow=blockThin;endFill=1;fontSize=11;fontColor=#374151;jettySize=auto;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="p4-hk1" target="p4-hk2">
+          <mxGeometry relative="1" as="geometry">
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="p4-hk2" value="&lt;b&gt;wrap_model_call&lt;/b&gt;&lt;br&gt;包裹调用：重试、缓存、护栏" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#DAE8FC;strokeColor=#6C8EBF;fontColor=#1F3864;fontSize=13;align=left;verticalAlign=middle;spacingLeft=12;spacingRight=10;spacingTop=4;spacingBottom=4;arcSize=10;" vertex="1" parent="1">
+          <mxGeometry x="128" y="372" width="484" height="66" as="geometry"/>
+        </mxCell>
+        <mxCell id="p4-hke2" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#6C8EBF;strokeWidth=2;endArrow=blockThin;endFill=1;fontSize=11;fontColor=#374151;jettySize=auto;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="p4-hk2" target="p4-hk3">
+          <mxGeometry relative="1" as="geometry">
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="p4-hk3" value="&lt;b&gt;MODEL&lt;/b&gt;&lt;br&gt;真正调用 BaseChatModel.invoke" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#D5E8D4;strokeColor=#82B366;fontColor=#2D5016;fontSize=13;align=left;verticalAlign=middle;spacingLeft=12;spacingRight=10;arcSize=10;" vertex="1" parent="1">
+          <mxGeometry x="142" y="464" width="456" height="66" as="geometry"/>
+        </mxCell>
+        <mxCell id="p4-hke3" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#C65911;strokeWidth=2;endArrow=blockThin;endFill=1;fontSize=11;fontColor=#7F3D00;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="p4-hk3" target="p4-hk4">
+          <mxGeometry relative="1" as="geometry">
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="p4-hk4" value="&lt;b&gt;wrap_tool_call / after_model&lt;/b&gt;&lt;br&gt;工具结果处理、卸载、记录" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FCE4D6;strokeColor=#C65911;fontColor=#7F3D00;fontSize=13;align=left;verticalAlign=middle;spacingLeft=12;spacingRight=10;arcSize=10;" vertex="1" parent="1">
+          <mxGeometry x="156" y="556" width="428" height="66" as="geometry"/>
+        </mxCell>
+        <mxCell id="p4-hke4" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#C65911;strokeWidth=2;endArrow=blockThin;endFill=1;fontSize=11;fontColor=#7F3D00;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="p4-hk4" target="p4-hk5">
+          <mxGeometry relative="1" as="geometry">
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="p4-hk5" value="&lt;b&gt;after_agent&lt;/b&gt;&lt;br&gt;整轮结束：收口、写回、清理" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#E1D5E7;strokeColor=#9673A6;fontColor=#4C2A5A;fontSize=13;align=left;verticalAlign=middle;spacingLeft=12;spacingRight=10;arcSize=10;" vertex="1" parent="1">
+          <mxGeometry x="170" y="648" width="400" height="66" as="geometry"/>
+        </mxCell>
+        <mxCell id="p4-onion-note" value="&lt;b&gt;为什么顺序重要&lt;/b&gt;&lt;br&gt;若把「提示缓存」放在「人工审批」之前，被驳回的内容可能先被缓存下来。&lt;br&gt;after_* 按栈倒序退出，和 Spring 拦截器链是同一套心智模型。" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFF2CC;strokeColor=#D6B656;fontColor=#7F6000;fontSize=12;align=left;verticalAlign=middle;spacingLeft=12;spacingRight=10;arcSize=10;" vertex="1" parent="1">
+          <mxGeometry x="90" y="748" width="560" height="78" as="geometry"/>
+        </mxCell>
+        <mxCell id="p4-stack-lane" value="" style="swimlane;html=1;startSize=36;rounded=1;fillColor=#FFFCF7;strokeColor=#6C8EBF;fontStyle=1;fontSize=15;fontColor=#1F3864;horizontal=1;align=left;spacingLeft=12;collapsible=0;" vertex="1" parent="1">
+          <mxGeometry x="710" y="140" width="840" height="740" as="geometry"/>
+        </mxCell>
+        <mxCell id="p4-stack-t" value="默认 middleware 栈（graph.py 真实顺序）" style="text;html=1;align=left;verticalAlign=middle;fontSize=15;fontStyle=1;fontColor=#1F3864;" vertex="1" parent="1">
+          <mxGeometry x="726" y="142" width="800" height="32" as="geometry"/>
+        </mxCell>
+        <mxCell id="p4-mw0" value="&lt;b&gt;1  FilesystemMiddleware  ★必需&lt;/b&gt;&lt;br&gt;文件工具 + 大结果卸载（约 20k / 50k token 阈值）+ 路径 ACL" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FCE4D6;strokeColor=#C65911;fontColor=#7F3D00;fontSize=13;align=left;verticalAlign=middle;spacingLeft=12;spacingRight=10;arcSize=10;" vertex="1" parent="1">
+          <mxGeometry x="730" y="184" width="800" height="52" as="geometry"/>
+        </mxCell>
+        <mxCell id="p4-mw1" value="&lt;b&gt;2  SubAgentMiddleware  ★必需&lt;/b&gt;&lt;br&gt;配置 subagents 时注入 task 工具，隔离到独立上下文窗口" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FCE4D6;strokeColor=#C65911;fontColor=#7F3D00;fontSize=13;align=left;verticalAlign=middle;spacingLeft=12;spacingRight=10;arcSize=10;" vertex="1" parent="1">
+          <mxGeometry x="730" y="242" width="800" height="52" as="geometry"/>
+        </mxCell>
+        <mxCell id="p4-mw2" value="&lt;b&gt;3  _ParentNotifierMiddleware&lt;/b&gt;&lt;br&gt;子代理执行结果回传父级" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F3F4F6;strokeColor=#9CA3AF;fontColor=#374151;fontSize=12;align=left;verticalAlign=middle;spacingLeft=12;spacingRight=10;arcSize=10;" vertex="1" parent="1">
+          <mxGeometry x="730" y="300" width="800" height="52" as="geometry"/>
+        </mxCell>
+        <mxCell id="p4-mw3" value="&lt;b&gt;4  SummarizationMiddleware&lt;/b&gt;&lt;br&gt;窗口占用约 85% 时压缩旧消息，并把原文写回文件（可恢复）" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#DAE8FC;strokeColor=#6C8EBF;fontColor=#1F3864;fontSize=13;align=left;verticalAlign=middle;spacingLeft=12;spacingRight=10;spacingTop=4;spacingBottom=4;arcSize=10;" vertex="1" parent="1">
+          <mxGeometry x="730" y="358" width="800" height="52" as="geometry"/>
+        </mxCell>
+        <mxCell id="p4-mw4" value="&lt;b&gt;5  PatchToolCallsMiddleware&lt;/b&gt;&lt;br&gt;修补模型产出的残缺 / 不合法 tool_calls" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F3F4F6;strokeColor=#9CA3AF;fontColor=#374151;fontSize=12;align=left;verticalAlign=middle;spacingLeft=12;spacingRight=10;arcSize=10;" vertex="1" parent="1">
+          <mxGeometry x="730" y="416" width="800" height="52" as="geometry"/>
+        </mxCell>
+        <mxCell id="p4-mw5" value="&lt;b&gt;6  AsyncSubAgentMiddleware（可选）&lt;/b&gt;&lt;br&gt;后台并行子代理，不阻塞主循环" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#E1D5E7;strokeColor=#9673A6;fontColor=#4C2A5A;fontSize=13;align=left;verticalAlign=middle;spacingLeft=12;spacingRight=10;arcSize=10;" vertex="1" parent="1">
+          <mxGeometry x="730" y="474" width="800" height="52" as="geometry"/>
+        </mxCell>
+        <mxCell id="p4-mw6" value="&lt;b&gt;7  SkillsMiddleware（可选）&lt;/b&gt;&lt;br&gt;渐进披露：只加载与当前任务相关的 skill 指令" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#E1D5E7;strokeColor=#9673A6;fontColor=#4C2A5A;fontSize=13;align=left;verticalAlign=middle;spacingLeft=12;spacingRight=10;arcSize=10;" vertex="1" parent="1">
+          <mxGeometry x="730" y="532" width="800" height="52" as="geometry"/>
+        </mxCell>
+        <mxCell id="p4-mw7" value="&lt;b&gt;8  MemoryMiddleware（可选）&lt;/b&gt;&lt;br&gt;跨会话长期记忆读写" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#E1D5E7;strokeColor=#9673A6;fontColor=#4C2A5A;fontSize=13;align=left;verticalAlign=middle;spacingLeft=12;spacingRight=10;arcSize=10;" vertex="1" parent="1">
+          <mxGeometry x="730" y="590" width="800" height="52" as="geometry"/>
+        </mxCell>
+        <mxCell id="p4-mw8" value="&lt;b&gt;9  HumanInTheLoopMiddleware（可选）&lt;/b&gt;&lt;br&gt;工具调用前 interrupt 等待人工审批" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#E1D5E7;strokeColor=#9673A6;fontColor=#4C2A5A;fontSize=13;align=left;verticalAlign=middle;spacingLeft=12;spacingRight=10;arcSize=10;" vertex="1" parent="1">
+          <mxGeometry x="730" y="648" width="800" height="52" as="geometry"/>
+        </mxCell>
+        <mxCell id="p4-mw9" value="&lt;b&gt;10  缓存 / 内容拒答 / 不支持内容（可选）&lt;/b&gt;&lt;br&gt;prompt caching、ModelRefusal、UnsupportedContent" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F3F4F6;strokeColor=#9CA3AF;fontColor=#374151;fontSize=12;align=left;verticalAlign=middle;spacingLeft=12;spacingRight=10;arcSize=10;" vertex="1" parent="1">
+          <mxGeometry x="730" y="706" width="800" height="52" as="geometry"/>
+        </mxCell>
+        <mxCell id="p4-mw10" value="&lt;b&gt;11  你的自定义 middleware&lt;/b&gt;&lt;br&gt;按 .name 同名替换；新件插在 core 之后、tail 之前" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#D5E8D4;strokeColor=#82B366;fontColor=#2D5016;fontSize=13;align=left;verticalAlign=middle;spacingLeft=12;spacingRight=10;arcSize=10;" vertex="1" parent="1">
+          <mxGeometry x="730" y="764" width="800" height="52" as="geometry"/>
+        </mxCell>
+        <mxCell id="p4-legend" value="&lt;b&gt;颜色&lt;/b&gt;　橙=不可排除的必需件　蓝=核心治理　紫=可选能力　灰=辅助　绿=你的扩展" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFF2CC;strokeColor=#D6B656;fontColor=#7F6000;fontSize=12;align=left;verticalAlign=middle;spacingLeft=12;spacingRight=10;arcSize=10;" vertex="1" parent="1">
+          <mxGeometry x="730" y="828" width="800" height="48" as="geometry"/>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="p5" name="05 模块 C｜create_agent 是编译器">
+    <mxGraphModel dx="1654" dy="1169" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1654" pageHeight="1169" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="p5-h-title" value="05 模块 C｜create_agent 是编译器" style="text;html=1;align=left;verticalAlign=middle;fontSize=25;fontStyle=1;fontColor=#1F3864;" vertex="1" parent="1">
+          <mxGeometry x="60" y="24" width="1240" height="44" as="geometry"/>
+        </mxCell>
+        <mxCell id="p5-h-sub" value="create_agent 名字像工厂方法，干的却是编译器的活：入参决定节点与边，产出 CompiledStateGraph。" style="text;html=1;align=left;verticalAlign=middle;fontSize=13;fontColor=#6B7280;" vertex="1" parent="1">
+          <mxGeometry x="62" y="74" width="1400" height="28" as="geometry"/>
+        </mxCell>
+        <mxCell id="p5-h-tag" value="STEP 5 / 8" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#DAE8FC;strokeColor=#6C8EBF;fontColor=#1F3864;fontSize=12;fontStyle=1;align=center;verticalAlign=middle;arcSize=40;" vertex="1" parent="1">
+          <mxGeometry x="1390" y="30" width="160" height="32" as="geometry"/>
+        </mxCell>
+        <mxCell id="p5-h-rule" value="" style="rounded=0;html=1;fillColor=#6C8EBF;strokeColor=none;" vertex="1" parent="1">
+          <mxGeometry x="60" y="112" width="1490" height="3" as="geometry"/>
+        </mxCell>
+        <mxCell id="p5-c-in" value="入参：model / tools / system_prompt / middleware / state_schema / checkpointer / store / interrupt / response_format" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F3F4F6;strokeColor=#9CA3AF;fontColor=#374151;fontSize=12;align=left;verticalAlign=middle;spacingLeft=12;spacingRight=10;arcSize=10;" vertex="1" parent="1">
+          <mxGeometry x="60" y="130" width="1490" height="52" as="geometry"/>
+        </mxCell>
+        <mxCell id="p5-st0" value="" style="swimlane;html=1;startSize=36;rounded=1;fillColor=#F7FAFF;strokeColor=#6C8EBF;fontStyle=1;fontSize=15;fontColor=#1F3864;horizontal=1;align=left;spacingLeft=12;collapsible=0;" vertex="1" parent="1">
+          <mxGeometry x="60" y="210" width="340" height="540" as="geometry"/>
+        </mxCell>
+        <mxCell id="p5-st0-t" value="阶段 1 · 解析入参" style="text;html=1;align=left;verticalAlign=middle;fontSize=14;fontStyle=1;fontColor=#1F3864;" vertex="1" parent="1">
+          <mxGeometry x="74" y="212" width="310" height="32" as="geometry"/>
+        </mxCell>
+        <mxCell id="p5-st0-i0" value="&lt;b&gt;1&lt;/b&gt;　init_chat_model：把 &quot;openai:gpt-4o&quot; 变成模型实例" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#DAE8FC;strokeColor=#6C8EBF;fontColor=#1F3864;fontSize=13;align=left;verticalAlign=middle;spacingLeft=12;spacingRight=10;spacingTop=4;spacingBottom=4;arcSize=10;" vertex="1" parent="1">
+          <mxGeometry x="76" y="254" width="308" height="100" as="geometry"/>
+        </mxCell>
+        <mxCell id="p5-st0-i1" value="&lt;b&gt;2&lt;/b&gt;　ToolNode(tools)：把工具列表包成可执行节点" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#DAE8FC;strokeColor=#6C8EBF;fontColor=#1F3864;fontSize=13;align=left;verticalAlign=middle;spacingLeft=12;spacingRight=10;spacingTop=4;spacingBottom=4;arcSize=10;" vertex="1" parent="1">
+          <mxGeometry x="76" y="372" width="308" height="100" as="geometry"/>
+        </mxCell>
+        <mxCell id="p5-st0-i2" value="&lt;b&gt;3&lt;/b&gt;　_resolve_schema：合并各 middleware 的 state_schema" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#DAE8FC;strokeColor=#6C8EBF;fontColor=#1F3864;fontSize=13;align=left;verticalAlign=middle;spacingLeft=12;spacingRight=10;spacingTop=4;spacingBottom=4;arcSize=10;" vertex="1" parent="1">
+          <mxGeometry x="76" y="490" width="308" height="100" as="geometry"/>
+        </mxCell>
+        <mxCell id="p5-st0-i3" value="&lt;b&gt;4&lt;/b&gt;　确定结构化输出工具与 response_format" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#DAE8FC;strokeColor=#6C8EBF;fontColor=#1F3864;fontSize=13;align=left;verticalAlign=middle;spacingLeft=12;spacingRight=10;spacingTop=4;spacingBottom=4;arcSize=10;" vertex="1" parent="1">
+          <mxGeometry x="76" y="608" width="308" height="100" as="geometry"/>
+        </mxCell>
+        <mxCell id="p5-ste0" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#6C8EBF;strokeWidth=2;endArrow=blockThin;endFill=1;fontSize=11;fontColor=#374151;jettySize=auto;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="p5-st0" target="p5-st1">
+          <mxGeometry relative="1" as="geometry">
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="p5-st1" value="" style="swimlane;html=1;startSize=36;rounded=1;fillColor=#F7FAFF;strokeColor=#6C8EBF;fontStyle=1;fontSize=15;fontColor=#1F3864;horizontal=1;align=left;spacingLeft=12;collapsible=0;" vertex="1" parent="1">
+          <mxGeometry x="430" y="210" width="340" height="540" as="geometry"/>
+        </mxCell>
+        <mxCell id="p5-st1-t" value="阶段 2 · 建 StateGraph" style="text;html=1;align=left;verticalAlign=middle;fontSize=14;fontStyle=1;fontColor=#1F3864;" vertex="1" parent="1">
+          <mxGeometry x="444" y="212" width="310" height="32" as="geometry"/>
+        </mxCell>
+        <mxCell id="p5-st1-i0" value="&lt;b&gt;1&lt;/b&gt;　StateGraph(state_schema, input/output/context_schema)　factory.py:1242" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#D5E8D4;strokeColor=#82B366;fontColor=#2D5016;fontSize=13;align=left;verticalAlign=middle;spacingLeft=12;spacingRight=10;arcSize=10;" vertex="1" parent="1">
+          <mxGeometry x="446" y="254" width="308" height="100" as="geometry"/>
+        </mxCell>
+        <mxCell id="p5-st1-i1" value="&lt;b&gt;2&lt;/b&gt;　add_node(&quot;model&quot;, RunnableCallable(...))　:1614" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#D5E8D4;strokeColor=#82B366;fontColor=#2D5016;fontSize=13;align=left;verticalAlign=middle;spacingLeft=12;spacingRight=10;arcSize=10;" vertex="1" parent="1">
+          <mxGeometry x="446" y="372" width="308" height="100" as="geometry"/>
+        </mxCell>
+        <mxCell id="p5-st1-i2" value="&lt;b&gt;3&lt;/b&gt;　有工具才 add_node(&quot;tools&quot;, tool_node)　:1618" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#D5E8D4;strokeColor=#82B366;fontColor=#2D5016;fontSize=13;align=left;verticalAlign=middle;spacingLeft=12;spacingRight=10;arcSize=10;" vertex="1" parent="1">
+          <mxGeometry x="446" y="490" width="308" height="100" as="geometry"/>
+        </mxCell>
+        <mxCell id="p5-st1-i3" value="&lt;b&gt;4&lt;/b&gt;　system_prompt 编译期转成 SystemMessage" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#D5E8D4;strokeColor=#82B366;fontColor=#2D5016;fontSize=13;align=left;verticalAlign=middle;spacingLeft=12;spacingRight=10;arcSize=10;" vertex="1" parent="1">
+          <mxGeometry x="446" y="608" width="308" height="100" as="geometry"/>
+        </mxCell>
+        <mxCell id="p5-ste1" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#6C8EBF;strokeWidth=2;endArrow=blockThin;endFill=1;fontSize=11;fontColor=#374151;jettySize=auto;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="p5-st1" target="p5-st2">
+          <mxGeometry relative="1" as="geometry">
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="p5-st2" value="" style="swimlane;html=1;startSize=36;rounded=1;fillColor=#F7FAFF;strokeColor=#6C8EBF;fontStyle=1;fontSize=15;fontColor=#1F3864;horizontal=1;align=left;spacingLeft=12;collapsible=0;" vertex="1" parent="1">
+          <mxGeometry x="800" y="210" width="340" height="540" as="geometry"/>
+        </mxCell>
+        <mxCell id="p5-st2-t" value="阶段 3 · 连线（洋葱）" style="text;html=1;align=left;verticalAlign=middle;fontSize=14;fontStyle=1;fontColor=#1F3864;" vertex="1" parent="1">
+          <mxGeometry x="814" y="212" width="310" height="32" as="geometry"/>
+        </mxCell>
+        <mxCell id="p5-st2-i0" value="&lt;b&gt;1&lt;/b&gt;　算出 entry / loop_entry / loop_exit / exit 四个位置" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#E1D5E7;strokeColor=#9673A6;fontColor=#4C2A5A;fontSize=13;align=left;verticalAlign=middle;spacingLeft=12;spacingRight=10;arcSize=10;" vertex="1" parent="1">
+          <mxGeometry x="816" y="254" width="308" height="100" as="geometry"/>
+        </mxCell>
+        <mxCell id="p5-st2-i1" value="&lt;b&gt;2&lt;/b&gt;　before_* 正序连、after_* 倒序连　:1718~1898" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#E1D5E7;strokeColor=#9673A6;fontColor=#4C2A5A;fontSize=13;align=left;verticalAlign=middle;spacingLeft=12;spacingRight=10;arcSize=10;" vertex="1" parent="1">
+          <mxGeometry x="816" y="372" width="308" height="100" as="geometry"/>
+        </mxCell>
+        <mxCell id="p5-st2-i2" value="&lt;b&gt;3&lt;/b&gt;　挂三条条件边，核心是 model_to_tools" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#E1D5E7;strokeColor=#9673A6;fontColor=#4C2A5A;fontSize=13;align=left;verticalAlign=middle;spacingLeft=12;spacingRight=10;arcSize=10;" vertex="1" parent="1">
+          <mxGeometry x="816" y="490" width="308" height="100" as="geometry"/>
+        </mxCell>
+        <mxCell id="p5-st2-i3" value="&lt;b&gt;4&lt;/b&gt;　每条边本质是「下一跳去哪个节点」" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#E1D5E7;strokeColor=#9673A6;fontColor=#4C2A5A;fontSize=13;align=left;verticalAlign=middle;spacingLeft=12;spacingRight=10;arcSize=10;" vertex="1" parent="1">
+          <mxGeometry x="816" y="608" width="308" height="100" as="geometry"/>
+        </mxCell>
+        <mxCell id="p5-ste2" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#6C8EBF;strokeWidth=2;endArrow=blockThin;endFill=1;fontSize=11;fontColor=#374151;jettySize=auto;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="p5-st2" target="p5-st3">
+          <mxGeometry relative="1" as="geometry">
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="p5-st3" value="" style="swimlane;html=1;startSize=36;rounded=1;fillColor=#F7FAFF;strokeColor=#6C8EBF;fontStyle=1;fontSize=15;fontColor=#1F3864;horizontal=1;align=left;spacingLeft=12;collapsible=0;" vertex="1" parent="1">
+          <mxGeometry x="1170" y="210" width="340" height="540" as="geometry"/>
+        </mxCell>
+        <mxCell id="p5-st3-t" value="阶段 4 · 编译" style="text;html=1;align=left;verticalAlign=middle;fontSize=14;fontStyle=1;fontColor=#1F3864;" vertex="1" parent="1">
+          <mxGeometry x="1184" y="212" width="310" height="32" as="geometry"/>
+        </mxCell>
+        <mxCell id="p5-st3-i0" value="&lt;b&gt;1&lt;/b&gt;　graph.compile(checkpointer, store, interrupt_*, cache, transformers)　:1909" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FCE4D6;strokeColor=#C65911;fontColor=#7F3D00;fontSize=13;align=left;verticalAlign=middle;spacingLeft=12;spacingRight=10;arcSize=10;" vertex="1" parent="1">
+          <mxGeometry x="1186" y="254" width="308" height="100" as="geometry"/>
+        </mxCell>
+        <mxCell id="p5-st3-i1" value="&lt;b&gt;2&lt;/b&gt;　with_config({&quot;recursion_limit&quot;: 9999})" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FCE4D6;strokeColor=#C65911;fontColor=#7F3D00;fontSize=13;align=left;verticalAlign=middle;spacingLeft=12;spacingRight=10;arcSize=10;" vertex="1" parent="1">
+          <mxGeometry x="1186" y="372" width="308" height="100" as="geometry"/>
+        </mxCell>
+        <mxCell id="p5-st3-i2" value="&lt;b&gt;3&lt;/b&gt;　返回 CompiledStateGraph（可执行，不是 Agent 类）" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FCE4D6;strokeColor=#C65911;fontColor=#7F3D00;fontSize=13;align=left;verticalAlign=middle;spacingLeft=12;spacingRight=10;arcSize=10;" vertex="1" parent="1">
+          <mxGeometry x="1186" y="490" width="308" height="100" as="geometry"/>
+        </mxCell>
+        <mxCell id="p5-st3-i3" value="&lt;b&gt;4&lt;/b&gt;　recursion_limit 防图死循环，防不了烧钱" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FCE4D6;strokeColor=#C65911;fontColor=#7F3D00;fontSize=13;align=left;verticalAlign=middle;spacingLeft=12;spacingRight=10;arcSize=10;" vertex="1" parent="1">
+          <mxGeometry x="1186" y="608" width="308" height="100" as="geometry"/>
+        </mxCell>
+        <mxCell id="p5-c-to-s" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#6C8EBF;strokeWidth=2;endArrow=blockThin;endFill=1;fontSize=11;fontColor=#374151;jettySize=auto;exitX=0.12;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="p5-c-in" target="p5-st0">
+          <mxGeometry relative="1" as="geometry">
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="p5-c-out" value="产出：CompiledStateGraph　→　可被 invoke / stream / get_graph().draw_mermaid()" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#D5E8D4;strokeColor=#82B366;fontColor=#2D5016;fontSize=13;align=left;verticalAlign=middle;spacingLeft=12;spacingRight=10;arcSize=10;" vertex="1" parent="1">
+          <mxGeometry x="60" y="780" width="1490" height="56" as="geometry"/>
+        </mxCell>
+        <mxCell id="p5-s-to-out" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#6C8EBF;strokeWidth=2;endArrow=blockThin;endFill=1;fontSize=11;fontColor=#374151;jettySize=auto;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.85;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="p5-st3" target="p5-c-out">
+          <mxGeometry relative="1" as="geometry">
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="p5-c-warn" value="&lt;b&gt;三个「没有」&lt;/b&gt;　1.x 源码里没有 while、没有 AgentExecutor、没有可继承的 BaseAgent；「Agent 循环」只是图上的一条回边。" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFF2CC;strokeColor=#D6B656;fontColor=#7F6000;fontSize=12;align=left;verticalAlign=middle;spacingLeft=12;spacingRight=10;arcSize=10;" vertex="1" parent="1">
+          <mxGeometry x="60" y="858" width="1490" height="62" as="geometry"/>
+        </mxCell>
+        <mxCell id="p5-c-src" value="源码坐标：libs/langchain_v1/langchain/agents/factory.py　|　create_agent / _resolve_schema / model_to_tools（约 1997 行）" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#F3F4F6;strokeColor=#9CA3AF;fontColor=#111827;fontFamily=Courier New;fontSize=12;align=left;verticalAlign=top;spacingLeft=14;spacingTop=10;" vertex="1" parent="1">
+          <mxGeometry x="60" y="936" width="1490" height="44" as="geometry"/>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="p6" name="06 模块 D｜执行图与条件边六步">
+    <mxGraphModel dx="1654" dy="1169" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1654" pageHeight="1169" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="p6-h-title" value="06 模块 D｜执行图与条件边六步" style="text;html=1;align=left;verticalAlign=middle;fontSize=25;fontStyle=1;fontColor=#1F3864;" vertex="1" parent="1">
+          <mxGeometry x="60" y="24" width="1240" height="44" as="geometry"/>
+        </mxCell>
+        <mxCell id="p6-h-sub" value="编译出来的图长什么样、每轮怎么决定下一跳 —— 「模型不调工具就停」只是六步里的第三步。" style="text;html=1;align=left;verticalAlign=middle;fontSize=13;fontColor=#6B7280;" vertex="1" parent="1">
+          <mxGeometry x="62" y="74" width="1400" height="28" as="geometry"/>
+        </mxCell>
+        <mxCell id="p6-h-tag" value="STEP 6 / 8" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#DAE8FC;strokeColor=#6C8EBF;fontColor=#1F3864;fontSize=12;fontStyle=1;align=center;verticalAlign=middle;arcSize=40;" vertex="1" parent="1">
+          <mxGeometry x="1390" y="30" width="160" height="32" as="geometry"/>
+        </mxCell>
+        <mxCell id="p6-h-rule" value="" style="rounded=0;html=1;fillColor=#6C8EBF;strokeColor=none;" vertex="1" parent="1">
+          <mxGeometry x="60" y="112" width="1490" height="3" as="geometry"/>
+        </mxCell>
+        <mxCell id="p6-start" value="START" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F3F4F6;strokeColor=#9CA3AF;fontColor=#374151;fontSize=12;align=left;verticalAlign=middle;spacingLeft=12;spacingRight=10;arcSize=10;" vertex="1" parent="1">
+          <mxGeometry x="60" y="238" width="100" height="56" as="geometry"/>
+        </mxCell>
+        <mxCell id="p6-ba" value="before_agent" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#DAE8FC;strokeColor=#6C8EBF;fontColor=#1F3864;fontSize=13;align=left;verticalAlign=middle;spacingLeft=12;spacingRight=10;spacingTop=4;spacingBottom=4;arcSize=10;" vertex="1" parent="1">
+          <mxGeometry x="200" y="232" width="150" height="68" as="geometry"/>
+        </mxCell>
+        <mxCell id="p6-bm" value="before_model" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#DAE8FC;strokeColor=#6C8EBF;fontColor=#1F3864;fontSize=13;align=left;verticalAlign=middle;spacingLeft=12;spacingRight=10;spacingTop=4;spacingBottom=4;arcSize=10;" vertex="1" parent="1">
+          <mxGeometry x="400" y="232" width="150" height="68" as="geometry"/>
+        </mxCell>
+        <mxCell id="p6-md" value="&lt;b&gt;model&lt;/b&gt;&lt;br&gt;BaseChatModel.invoke" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#D5E8D4;strokeColor=#82B366;fontColor=#2D5016;fontSize=13;align=left;verticalAlign=middle;spacingLeft=12;spacingRight=10;arcSize=10;" vertex="1" parent="1">
+          <mxGeometry x="600" y="232" width="170" height="68" as="geometry"/>
+        </mxCell>
+        <mxCell id="p6-am" value="after_model&lt;br&gt;&lt;b&gt;model_to_tools&lt;/b&gt;" style="rhombus;html=1;whiteSpace=wrap;fillColor=#FFF2CC;strokeColor=#D6B656;fontColor=#7F6000;fontSize=11;align=center;verticalAlign=middle;spacing=2;" vertex="1" parent="1">
+          <mxGeometry x="820" y="216" width="200" height="96" as="geometry"/>
+        </mxCell>
+        <mxCell id="p6-tools" value="&lt;b&gt;tools · ToolNode&lt;/b&gt;&lt;br&gt;Send 并行分派&lt;br&gt;有 pending_tool_calls 时" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FCE4D6;strokeColor=#C65911;fontColor=#7F3D00;fontSize=13;align=left;verticalAlign=middle;spacingLeft=12;spacingRight=10;arcSize=10;" vertex="1" parent="1">
+          <mxGeometry x="1100" y="150" width="210" height="82" as="geometry"/>
+        </mxCell>
+        <mxCell id="p6-end" value="无 tool_calls 时&lt;br&gt;after_agent → END" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#E1D5E7;strokeColor=#9673A6;fontColor=#4C2A5A;fontSize=13;align=left;verticalAlign=middle;spacingLeft=12;spacingRight=10;arcSize=10;" vertex="1" parent="1">
+          <mxGeometry x="1100" y="340" width="210" height="68" as="geometry"/>
+        </mxCell>
+        <mxCell id="p6-g-start-ba" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#6C8EBF;strokeWidth=2;endArrow=blockThin;endFill=1;fontSize=11;fontColor=#374151;jettySize=auto;" edge="1" parent="1" source="p6-start" target="p6-ba">
+          <mxGeometry relative="1" as="geometry">
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="p6-g-ba-bm" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#6C8EBF;strokeWidth=2;endArrow=blockThin;endFill=1;fontSize=11;fontColor=#374151;jettySize=auto;" edge="1" parent="1" source="p6-ba" target="p6-bm">
+          <mxGeometry relative="1" as="geometry">
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="p6-g-bm-md" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#6C8EBF;strokeWidth=2;endArrow=blockThin;endFill=1;fontSize=11;fontColor=#374151;jettySize=auto;" edge="1" parent="1" source="p6-bm" target="p6-md">
+          <mxGeometry relative="1" as="geometry">
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="p6-g-md-am" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#6C8EBF;strokeWidth=2;endArrow=blockThin;endFill=1;fontSize=11;fontColor=#374151;jettySize=auto;" edge="1" parent="1" source="p6-md" target="p6-am">
+          <mxGeometry relative="1" as="geometry">
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="p6-g-am-tools" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#C65911;strokeWidth=2;endArrow=blockThin;endFill=1;fontSize=11;fontColor=#7F3D00;exitX=1;exitY=0.25;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="p6-am" target="p6-tools">
+          <mxGeometry relative="1" as="geometry">
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="p6-g-am-end" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#6C8EBF;strokeWidth=2;endArrow=blockThin;endFill=1;fontSize=11;fontColor=#374151;jettySize=auto;exitX=1;exitY=0.75;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="p6-am" target="p6-end">
+          <mxGeometry relative="1" as="geometry">
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="p6-g-back" value="ToolMessage 回灌（这就是循环）" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;dashed=1;strokeColor=#9673A6;strokeWidth=2;endArrow=blockThin;endFill=1;fontSize=11;fontColor=#4C2A5A;exitX=0.5;exitY=0;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="p6-tools" target="p6-bm">
+          <mxGeometry relative="1" as="geometry">
+          <Array as="points">
+            <mxPoint x="1205" y="130"/>
+            <mxPoint x="475" y="130"/>
+          </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="p6-g-note" value="没有 while：LangGraph 按节点调度，tools 执行完把 ToolMessage 追加进 state，再由回边回到 model 前。" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFF2CC;strokeColor=#D6B656;fontColor=#7F6000;fontSize=12;align=left;verticalAlign=middle;spacingLeft=12;spacingRight=10;arcSize=10;" vertex="1" parent="1">
+          <mxGeometry x="60" y="400" width="1490" height="52" as="geometry"/>
+        </mxCell>
+        <mxCell id="p6-six-t" value="条件边 model_to_tools 的六步判断（factory.py ≈1997）" style="text;html=1;align=left;verticalAlign=middle;fontSize=17;fontStyle=1;fontColor=#1F3864;" vertex="1" parent="1">
+          <mxGeometry x="60" y="470" width="1000" height="34" as="geometry"/>
+        </mxCell>
+        <mxCell id="p6-sn0" value="1" style="ellipse;html=1;fillColor=#1F3864;strokeColor=none;fontColor=#FFFFFF;fontSize=15;fontStyle=1;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="62" y="525" width="38" height="38" as="geometry"/>
+        </mxCell>
+        <mxCell id="p6-sc0" value="state[&quot;jump_to&quot;] 有值（中间件临时改道）" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#E1D5E7;strokeColor=#9673A6;fontColor=#4C2A5A;fontSize=13;align=left;verticalAlign=middle;spacingLeft=12;spacingRight=10;arcSize=10;" vertex="1" parent="1">
+          <mxGeometry x="112" y="516" width="830" height="56" as="geometry"/>
+        </mxCell>
+        <mxCell id="p6-sd0" value="直接映射到 model / tools / end" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F3F4F6;strokeColor=#9CA3AF;fontColor=#374151;fontSize=12;align=left;verticalAlign=middle;spacingLeft=12;spacingRight=10;arcSize=10;" vertex="1" parent="1">
+          <mxGeometry x="962" y="516" width="588" height="56" as="geometry"/>
+        </mxCell>
+        <mxCell id="p6-sn1" value="2" style="ellipse;html=1;fillColor=#1F3864;strokeColor=none;fontColor=#FFFFFF;fontSize=15;fontStyle=1;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="62" y="591" width="38" height="38" as="geometry"/>
+        </mxCell>
+        <mxCell id="p6-sc1" value="取不到 AIMessage（消息被清空）" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F3F4F6;strokeColor=#9CA3AF;fontColor=#374151;fontSize=12;align=left;verticalAlign=middle;spacingLeft=12;spacingRight=10;arcSize=10;" vertex="1" parent="1">
+          <mxGeometry x="112" y="582" width="830" height="56" as="geometry"/>
+        </mxCell>
+        <mxCell id="p6-sd1" value="END · 防御分支" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F3F4F6;strokeColor=#9CA3AF;fontColor=#374151;fontSize=12;align=left;verticalAlign=middle;spacingLeft=12;spacingRight=10;arcSize=10;" vertex="1" parent="1">
+          <mxGeometry x="962" y="582" width="588" height="56" as="geometry"/>
+        </mxCell>
+        <mxCell id="p6-sn2" value="3" style="ellipse;html=1;fillColor=#1F3864;strokeColor=none;fontColor=#FFFFFF;fontSize=15;fontStyle=1;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="62" y="657" width="38" height="38" as="geometry"/>
+        </mxCell>
+        <mxCell id="p6-sc2" value="len(last_ai_message.tool_calls) == 0" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#DAE8FC;strokeColor=#6C8EBF;fontColor=#1F3864;fontSize=13;align=left;verticalAlign=middle;spacingLeft=12;spacingRight=10;spacingTop=4;spacingBottom=4;arcSize=10;" vertex="1" parent="1">
+          <mxGeometry x="112" y="648" width="830" height="56" as="geometry"/>
+        </mxCell>
+        <mxCell id="p6-sd2" value="END · 常说的 classic exit condition" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F3F4F6;strokeColor=#9CA3AF;fontColor=#374151;fontSize=12;align=left;verticalAlign=middle;spacingLeft=12;spacingRight=10;arcSize=10;" vertex="1" parent="1">
+          <mxGeometry x="962" y="648" width="588" height="56" as="geometry"/>
+        </mxCell>
+        <mxCell id="p6-sn3" value="4" style="ellipse;html=1;fillColor=#1F3864;strokeColor=none;fontColor=#FFFFFF;fontSize=15;fontStyle=1;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="62" y="723" width="38" height="38" as="geometry"/>
+        </mxCell>
+        <mxCell id="p6-sc3" value="存在 pending_tool_calls（剔除已有回执 / 结构化输出工具）" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FCE4D6;strokeColor=#C65911;fontColor=#7F3D00;fontSize=13;align=left;verticalAlign=middle;spacingLeft=12;spacingRight=10;arcSize=10;" vertex="1" parent="1">
+          <mxGeometry x="112" y="714" width="830" height="56" as="geometry"/>
+        </mxCell>
+        <mxCell id="p6-sd3" value="Send(&quot;tools&quot;, [call]) 逐个并行分派" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F3F4F6;strokeColor=#9CA3AF;fontColor=#374151;fontSize=12;align=left;verticalAlign=middle;spacingLeft=12;spacingRight=10;arcSize=10;" vertex="1" parent="1">
+          <mxGeometry x="962" y="714" width="588" height="56" as="geometry"/>
+        </mxCell>
+        <mxCell id="p6-sn4" value="5" style="ellipse;html=1;fillColor=#1F3864;strokeColor=none;fontColor=#FFFFFF;fontSize=15;fontStyle=1;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="62" y="789" width="38" height="38" as="geometry"/>
+        </mxCell>
+        <mxCell id="p6-sc4" value="本轮已产出 structured_response" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#DAE8FC;strokeColor=#6C8EBF;fontColor=#1F3864;fontSize=13;align=left;verticalAlign=middle;spacingLeft=12;spacingRight=10;spacingTop=4;spacingBottom=4;arcSize=10;" vertex="1" parent="1">
+          <mxGeometry x="112" y="780" width="830" height="56" as="geometry"/>
+        </mxCell>
+        <mxCell id="p6-sd4" value="END" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F3F4F6;strokeColor=#9CA3AF;fontColor=#374151;fontSize=12;align=left;verticalAlign=middle;spacingLeft=12;spacingRight=10;arcSize=10;" vertex="1" parent="1">
+          <mxGeometry x="962" y="780" width="588" height="56" as="geometry"/>
+        </mxCell>
+        <mxCell id="p6-sn5" value="6" style="ellipse;html=1;fillColor=#1F3864;strokeColor=none;fontColor=#FFFFFF;fontSize=15;fontStyle=1;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="62" y="855" width="38" height="38" as="geometry"/>
+        </mxCell>
+        <mxCell id="p6-sc5" value="有 tool_calls 但无待执行调用" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#D5E8D4;strokeColor=#82B366;fontColor=#2D5016;fontSize=13;align=left;verticalAlign=middle;spacingLeft=12;spacingRight=10;arcSize=10;" vertex="1" parent="1">
+          <mxGeometry x="112" y="846" width="830" height="56" as="geometry"/>
+        </mxCell>
+        <mxCell id="p6-sd5" value="回到 model 再问一次 · 线上「诡异多跑一轮」的来源" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F3F4F6;strokeColor=#9CA3AF;fontColor=#374151;fontSize=12;align=left;verticalAlign=middle;spacingLeft=12;spacingRight=10;arcSize=10;" vertex="1" parent="1">
+          <mxGeometry x="962" y="846" width="588" height="56" as="geometry"/>
+        </mxCell>
+        <mxCell id="p6-six-note" value="&lt;b&gt;一句话&lt;/b&gt;　把「Agent 循环」这四个字从脑子里删掉，换成「条件边路由 + 一条回边」，调试时才知道该去哪个节点打日志。" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFF2CC;strokeColor=#D6B656;fontColor=#7F6000;fontSize=12;align=left;verticalAlign=middle;spacingLeft=12;spacingRight=10;arcSize=10;" vertex="1" parent="1">
+          <mxGeometry x="60" y="922" width="1490" height="56" as="geometry"/>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="p7" name="07 模块 E｜状态对象与四类存储">
+    <mxGraphModel dx="1654" dy="1169" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1654" pageHeight="1169" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="p7-h-title" value="07 模块 E｜状态对象与四类存储" style="text;html=1;align=left;verticalAlign=middle;fontSize=25;fontStyle=1;fontColor=#1F3864;" vertex="1" parent="1">
+          <mxGeometry x="60" y="24" width="1240" height="44" as="geometry"/>
+        </mxCell>
+        <mxCell id="p7-h-sub" value="state 不是「一个 messages 列表」：不同字段用不同 channel，作用域也分 thread 内 / 跨 thread。" style="text;html=1;align=left;verticalAlign=middle;fontSize=13;fontColor=#6B7280;" vertex="1" parent="1">
+          <mxGeometry x="62" y="74" width="1400" height="28" as="geometry"/>
+        </mxCell>
+        <mxCell id="p7-h-tag" value="STEP 7 / 8" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#DAE8FC;strokeColor=#6C8EBF;fontColor=#1F3864;fontSize=12;fontStyle=1;align=center;verticalAlign=middle;arcSize=40;" vertex="1" parent="1">
+          <mxGeometry x="1390" y="30" width="160" height="32" as="geometry"/>
+        </mxCell>
+        <mxCell id="p7-h-rule" value="" style="rounded=0;html=1;fillColor=#6C8EBF;strokeColor=none;" vertex="1" parent="1">
+          <mxGeometry x="60" y="112" width="1490" height="3" as="geometry"/>
+        </mxCell>
+        <mxCell id="p7-s1" value="&lt;b&gt;AgentState&lt;/b&gt;（langchain/agents/middleware/types.py）&lt;br&gt;&lt;br&gt;• messages：add_messages reducer 追加，常驻历史&lt;br&gt;• jump_to：EphemeralValue，用完即清的临时改道&lt;br&gt;• structured_response：结构化输出" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#DAE8FC;strokeColor=#6C8EBF;fontColor=#1F3864;fontSize=13;align=left;verticalAlign=middle;spacingLeft=12;spacingRight=10;spacingTop=4;spacingBottom=4;arcSize=10;" vertex="1" parent="1">
+          <mxGeometry x="60" y="150" width="700" height="180" as="geometry"/>
+        </mxCell>
+        <mxCell id="p7-s2" value="&lt;b&gt;DeepAgentState&lt;/b&gt;（deepagents/graph.py 头部）&lt;br&gt;&lt;br&gt;继承 AgentState，把 messages 换成 DeltaChannel(_messages_delta_reducer,&lt;br&gt;snapshot_frequency=50)，把 checkpoint 增长从 O(N²) 压到 O(N)；&lt;br&gt;另有 files / todos 等由 middleware 的 state_schema 注入。" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#E1D5E7;strokeColor=#9673A6;fontColor=#4C2A5A;fontSize=13;align=left;verticalAlign=middle;spacingLeft=12;spacingRight=10;arcSize=10;" vertex="1" parent="1">
+          <mxGeometry x="60" y="390" width="700" height="190" as="geometry"/>
+        </mxCell>
+        <mxCell id="p7-s3" value="&lt;b&gt;合并后的图 state&lt;/b&gt;&lt;br&gt;&lt;br&gt;factory.py::_resolve_schema 把多个中间件的 TypedDict 合成一张 schema，&lt;br&gt;才交给 StateGraph。扩展 state 的正路是写 middleware 的 state_schema，&lt;br&gt;而不是去改框架类。" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#D5E8D4;strokeColor=#82B366;fontColor=#2D5016;fontSize=13;align=left;verticalAlign=middle;spacingLeft=12;spacingRight=10;arcSize=10;" vertex="1" parent="1">
+          <mxGeometry x="60" y="640" width="700" height="170" as="geometry"/>
+        </mxCell>
+        <mxCell id="p7-s-e1" value="继承" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#6C8EBF;strokeWidth=2;endArrow=blockThin;endFill=1;fontSize=11;fontColor=#374151;jettySize=auto;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="p7-s1" target="p7-s2">
+          <mxGeometry relative="1" as="geometry">
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="p7-s-e2" value="合并" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#6C8EBF;strokeWidth=2;endArrow=blockThin;endFill=1;fontSize=11;fontColor=#374151;jettySize=auto;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="p7-s2" target="p7-s3">
+          <mxGeometry relative="1" as="geometry">
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="p7-store-t" value="四类数据，四种作用域" style="text;html=1;align=left;verticalAlign=middle;fontSize=17;fontStyle=1;fontColor=#1F3864;" vertex="1" parent="1">
+          <mxGeometry x="800" y="142" width="700" height="36" as="geometry"/>
+        </mxCell>
+        <mxCell id="p7-st0" value="&lt;b&gt;messages&lt;/b&gt;&lt;br&gt;常驻 · 每轮追加&lt;br&gt;&lt;br&gt;add_messages / DeltaChannel；受窗口与摘要治理" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#DAE8FC;strokeColor=#6C8EBF;fontColor=#1F3864;fontSize=13;align=left;verticalAlign=middle;spacingLeft=12;spacingRight=10;spacingTop=4;spacingBottom=4;arcSize=10;" vertex="1" parent="1">
+          <mxGeometry x="800" y="190" width="350" height="136" as="geometry"/>
+        </mxCell>
+        <mxCell id="p7-st1" value="&lt;b&gt;jump_to&lt;/b&gt;&lt;br&gt;一次 · 用完即清&lt;br&gt;&lt;br&gt;EphemeralValue；中间件临时改道，不进历史" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#E1D5E7;strokeColor=#9673A6;fontColor=#4C2A5A;fontSize=13;align=left;verticalAlign=middle;spacingLeft=12;spacingRight=10;arcSize=10;" vertex="1" parent="1">
+          <mxGeometry x="1170" y="190" width="350" height="136" as="geometry"/>
+        </mxCell>
+        <mxCell id="p7-st2" value="&lt;b&gt;checkpoint&lt;/b&gt;&lt;br&gt;thread 内 · 会话快照&lt;br&gt;&lt;br&gt;BaseCheckpointSaver 按 thread_id 隔离，编译期挂上即生效" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#D5E8D4;strokeColor=#82B366;fontColor=#2D5016;fontSize=13;align=left;verticalAlign=middle;spacingLeft=12;spacingRight=10;arcSize=10;" vertex="1" parent="1">
+          <mxGeometry x="800" y="340" width="350" height="136" as="geometry"/>
+        </mxCell>
+        <mxCell id="p7-st3" value="&lt;b&gt;store&lt;/b&gt;&lt;br&gt;跨 thread · 长期记忆&lt;br&gt;&lt;br&gt;BaseStore；与 checkpoint 作用域不同，别混用" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FCE4D6;strokeColor=#C65911;fontColor=#7F3D00;fontSize=13;align=left;verticalAlign=middle;spacingLeft=12;spacingRight=10;arcSize=10;" vertex="1" parent="1">
+          <mxGeometry x="1170" y="340" width="350" height="136" as="geometry"/>
+        </mxCell>
+        <mxCell id="p7-store-note" value="&lt;b&gt;一个易忽略的细节&lt;/b&gt;&lt;br&gt;system_prompt 不写进 state：编译期转成 SystemMessage，只在每次模型调用前临时前插，checkpoint 里翻不到。" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFF2CC;strokeColor=#D6B656;fontColor=#7F6000;fontSize=12;align=left;verticalAlign=middle;spacingLeft=12;spacingRight=10;arcSize=10;" vertex="1" parent="1">
+          <mxGeometry x="800" y="510" width="720" height="128" as="geometry"/>
+        </mxCell>
+        <mxCell id="p7-store-note2" value="&lt;b&gt;Backend 决定「文件」落在哪&lt;/b&gt;&lt;br&gt;StateBackend（默认，跟 checkpoint 走）/ FilesystemBackend（真实磁盘）/ StoreBackend（跨 thread）/ SandboxBackend（隔离执行）/ CompositeBackend（组合路由）。" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F3F4F6;strokeColor=#9CA3AF;fontColor=#374151;fontSize=12;align=left;verticalAlign=middle;spacingLeft=12;spacingRight=10;arcSize=10;" vertex="1" parent="1">
+          <mxGeometry x="800" y="656" width="720" height="154" as="geometry"/>
+        </mxCell>
+        <mxCell id="p7-store-bottom" value="&lt;b&gt;一句话&lt;/b&gt;　一次性改道（jump_to）与常驻历史（messages）用不同 channel 分开 —— 这处设计值得回源码读一遍。" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFF2CC;strokeColor=#D6B656;fontColor=#7F6000;fontSize=12;align=left;verticalAlign=middle;spacingLeft=12;spacingRight=10;arcSize=10;" vertex="1" parent="1">
+          <mxGeometry x="60" y="842" width="1460" height="62" as="geometry"/>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="p8" name="08 模块 F｜源码目录与读码顺序">
+    <mxGraphModel dx="1654" dy="1169" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1654" pageHeight="1169" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="p8-h-title" value="08 模块 F｜源码目录与读码顺序" style="text;html=1;align=left;verticalAlign=middle;fontSize=25;fontStyle=1;fontColor=#1F3864;" vertex="1" parent="1">
+          <mxGeometry x="60" y="24" width="1240" height="44" as="geometry"/>
+        </mxCell>
+        <mxCell id="p8-h-sub" value="按 Java 看源码的习惯，自底向上读：先引擎，再装配，最后才看 starter。" style="text;html=1;align=left;verticalAlign=middle;fontSize=13;fontColor=#6B7280;" vertex="1" parent="1">
+          <mxGeometry x="62" y="74" width="1400" height="28" as="geometry"/>
+        </mxCell>
+        <mxCell id="p8-h-tag" value="STEP 8 / 8" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#DAE8FC;strokeColor=#6C8EBF;fontColor=#1F3864;fontSize=12;fontStyle=1;align=center;verticalAlign=middle;arcSize=40;" vertex="1" parent="1">
+          <mxGeometry x="1390" y="30" width="160" height="32" as="geometry"/>
+        </mxCell>
+        <mxCell id="p8-h-rule" value="" style="rounded=0;html=1;fillColor=#6C8EBF;strokeColor=none;" vertex="1" parent="1">
+          <mxGeometry x="60" y="112" width="1490" height="3" as="geometry"/>
+        </mxCell>
+        <mxCell id="p8-tree" value="langchain-ai/langchain/&lt;br&gt;&#160;&#160;├─ libs/core/langchain_core/   # 稳定抽象（JDK 接口）&lt;br&gt;&#160;&#160;│    ├─ runnables/base.py   # Runnable&lt;br&gt;&#160;&#160;│    ├─ language_models/chat_models.py   # BaseChatModel&lt;br&gt;&#160;&#160;│    ├─ tools/base.py   # BaseTool&lt;br&gt;&#160;&#160;│    └─ messages/   # AIMessage / ToolMessage&lt;br&gt;&#160;&#160;├─ libs/langgraph/langgraph/   # 执行引擎（容器）&lt;br&gt;&#160;&#160;│    ├─ graph/state.py   # StateGraph / CompiledStateGraph&lt;br&gt;&#160;&#160;│    ├─ channels/ · pregel/   # channel / reducer / 调度&lt;br&gt;&#160;&#160;│    ├─ types.py   # Send / Command&lt;br&gt;&#160;&#160;│    └─ prebuilt/tool_node.py   # ToolNode&lt;br&gt;&#160;&#160;├─ libs/langchain_v1/langchain/agents/   # 新版编排层在这里&lt;br&gt;&#160;&#160;│    ├─ factory.py   # create_agent / model_to_tools&lt;br&gt;&#160;&#160;│    └─ middleware/   # types.py + 内置件&lt;br&gt;&#160;&#160;├─ libs/partners/*   # 厂商驱动，只依赖 core&lt;br&gt;&#160;&#160;└─ libs/langchain   # classic 0.x 兼容壳（别读错）&lt;br&gt;&lt;br&gt;langchain-ai/deepagents/libs/deepagents/deepagents/&lt;br&gt;&#160;&#160;├─ graph.py   # create_deep_agent 装配清单&lt;br&gt;&#160;&#160;├─ middleware/   # filesystem / subagents / skills&lt;br&gt;&#160;&#160;│    # memory / summarization / _blob_offload&lt;br&gt;&#160;&#160;├─ backends/   # state / filesystem / store / sandbox&lt;br&gt;&#160;&#160;│    # composite / local_shell / protocol&lt;br&gt;&#160;&#160;└─ profiles/harness/   # 模型能力差异适配" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#F3F4F6;strokeColor=#9CA3AF;fontColor=#111827;fontFamily=Courier New;fontSize=12;align=left;verticalAlign=top;spacingLeft=14;spacingTop=10;" vertex="1" parent="1">
+          <mxGeometry x="60" y="140" width="800" height="660" as="geometry"/>
+        </mxCell>
+        <mxCell id="p8-read-t" value="自底向上的读码顺序" style="text;html=1;align=left;verticalAlign=middle;fontSize=17;fontStyle=1;fontColor=#1F3864;" vertex="1" parent="1">
+          <mxGeometry x="890" y="142" width="660" height="36" as="geometry"/>
+        </mxCell>
+        <mxCell id="p8-rn0" value="1" style="ellipse;html=1;fillColor=#1F3864;strokeColor=none;fontColor=#FFFFFF;fontSize=15;fontStyle=1;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="892" y="200" width="38" height="38" as="geometry"/>
+        </mxCell>
+        <mxCell id="p8-rr0" value="&lt;b&gt;LangGraph StateGraph&lt;/b&gt;&lt;br&gt;node / edge / channel / reducer / checkpoint；不先懂这些，后面全是黑话" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#DAE8FC;strokeColor=#6C8EBF;fontColor=#1F3864;fontSize=13;align=left;verticalAlign=middle;spacingLeft=12;spacingRight=10;spacingTop=4;spacingBottom=4;arcSize=10;" vertex="1" parent="1">
+          <mxGeometry x="942" y="190" width="608" height="100" as="geometry"/>
+        </mxCell>
+        <mxCell id="p8-rn1" value="2" style="ellipse;html=1;fillColor=#1F3864;strokeColor=none;fontColor=#FFFFFF;fontSize=15;fontStyle=1;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="892" y="316" width="38" height="38" as="geometry"/>
+        </mxCell>
+        <mxCell id="p8-rr1" value="&lt;b&gt;factory.py 建图段 1242~1909&lt;/b&gt;&lt;br&gt;看入参怎么变成节点和边，建立「入参决定拓扑」" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#DAE8FC;strokeColor=#6C8EBF;fontColor=#1F3864;fontSize=13;align=left;verticalAlign=middle;spacingLeft=12;spacingRight=10;spacingTop=4;spacingBottom=4;arcSize=10;" vertex="1" parent="1">
+          <mxGeometry x="942" y="306" width="608" height="100" as="geometry"/>
+        </mxCell>
+        <mxCell id="p8-rn2" value="3" style="ellipse;html=1;fillColor=#1F3864;strokeColor=none;fontColor=#FFFFFF;fontSize=15;fontStyle=1;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="892" y="432" width="38" height="38" as="geometry"/>
+        </mxCell>
+        <mxCell id="p8-rr2" value="&lt;b&gt;model_to_tools ≈1997&lt;/b&gt;&lt;br&gt;把「Agent 循环」的心智模型换成「条件边路由」" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#DAE8FC;strokeColor=#6C8EBF;fontColor=#1F3864;fontSize=13;align=left;verticalAlign=middle;spacingLeft=12;spacingRight=10;spacingTop=4;spacingBottom=4;arcSize=10;" vertex="1" parent="1">
+          <mxGeometry x="942" y="422" width="608" height="100" as="geometry"/>
+        </mxCell>
+        <mxCell id="p8-rn3" value="4" style="ellipse;html=1;fillColor=#1F3864;strokeColor=none;fontColor=#FFFFFF;fontSize=15;fontStyle=1;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="892" y="548" width="38" height="38" as="geometry"/>
+        </mxCell>
+        <mxCell id="p8-rr3" value="&lt;b&gt;middleware 契约与钩子&lt;/b&gt;&lt;br&gt;6 个钩子 + 洋葱顺序（before_* 正序、after_* 倒序）" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#DAE8FC;strokeColor=#6C8EBF;fontColor=#1F3864;fontSize=13;align=left;verticalAlign=middle;spacingLeft=12;spacingRight=10;spacingTop=4;spacingBottom=4;arcSize=10;" vertex="1" parent="1">
+          <mxGeometry x="942" y="538" width="608" height="100" as="geometry"/>
+        </mxCell>
+        <mxCell id="p8-rn4" value="5" style="ellipse;html=1;fillColor=#1F3864;strokeColor=none;fontColor=#FFFFFF;fontSize=15;fontStyle=1;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="892" y="664" width="38" height="38" as="geometry"/>
+        </mxCell>
+        <mxCell id="p8-rr4" value="&lt;b&gt;deepagents/graph.py&lt;/b&gt;&lt;br&gt;此时再看，它只是几十行装配清单" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#D5E8D4;strokeColor=#82B366;fontColor=#2D5016;fontSize=13;align=left;verticalAlign=middle;spacingLeft=12;spacingRight=10;arcSize=10;" vertex="1" parent="1">
+          <mxGeometry x="942" y="654" width="608" height="100" as="geometry"/>
+        </mxCell>
+        <mxCell id="p8-verify" value="&lt;b&gt;三行自验证（比读十篇博客管用）&lt;/b&gt;&lt;br&gt;print(type(agent).__name__)              # CompiledStateGraph&lt;br&gt;print(agent.get_graph().draw_mermaid()) # 亲眼看节点与边&lt;br&gt;for chunk in agent.stream({&quot;messages&quot;: [...]}, stream_mode=&quot;updates&quot;):&lt;br&gt;    print(chunk)                        # 看 state 累加、jump_to 何时写入/清空" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#F3F4F6;strokeColor=#9CA3AF;fontColor=#111827;fontFamily=Courier New;fontSize=12;align=left;verticalAlign=top;spacingLeft=14;spacingTop=10;" vertex="1" parent="1">
+          <mxGeometry x="890" y="780" width="660" height="180" as="geometry"/>
+        </mxCell>
+        <mxCell id="p8-final" value="&lt;b&gt;最后一句话&lt;/b&gt;　深入理解的入口不是多记 API 参数，而是从 StateGraph 往上读：谁建图、谁调度、谁真正发出那一次 HTTP 请求。" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFF2CC;strokeColor=#D6B656;fontColor=#7F6000;fontSize=12;align=left;verticalAlign=middle;spacingLeft=12;spacingRight=10;arcSize=10;" vertex="1" parent="1">
+          <mxGeometry x="60" y="826" width="800" height="134" as="geometry"/>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

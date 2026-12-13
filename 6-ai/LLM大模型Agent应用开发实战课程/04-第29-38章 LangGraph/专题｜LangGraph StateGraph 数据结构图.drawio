@@ -1,0 +1,221 @@
+<mxfile host="embed.diagrams.net" agent="codebuddy" pages="3">
+  <diagram id="sg-struct-1" name="① 构建期：对象里存了什么">
+    <mxGraphModel dx="1607" dy="1183" grid="0" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="0" pageScale="1" pageWidth="1400" pageHeight="740" background="light-dark(#000000,#121212)" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="p1_t1" parent="1" style="text;html=1;align=left;verticalAlign=middle;fontSize=21;fontStyle=1;fontColor=#1F3864;" value="① StateGraph 的数据结构 · 构建期" vertex="1">
+          <mxGeometry height="38" width="1200" x="40" y="18" as="geometry" />
+        </mxCell>
+        <mxCell id="p1_t2" parent="1" style="text;html=1;align=left;verticalAlign=middle;fontSize=12;fontColor=#666666;" value="一句话：它不是一张画出来的图，而是一个 Builder 对象，里面是 4 张表；compile() 之前没有任何执行能力" vertex="1">
+          <mxGeometry height="24" width="1300" x="40" y="58" as="geometry" />
+        </mxCell>
+        <mxCell id="p1_box" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F7F8F9;strokeColor=#B4BCC4;dashed=1;" value="" vertex="1">
+          <mxGeometry height="560" width="1320" x="40" y="96" as="geometry" />
+        </mxCell>
+        <mxCell id="p1_boxtitle" parent="1" style="text;html=1;align=left;verticalAlign=middle;fontSize=13;fontStyle=1;fontColor=#1F3864;" value="StateGraph 实例　·　compiled = false　·　不能直接 invoke / stream" vertex="1">
+          <mxGeometry height="30" width="1000" x="140" y="102" as="geometry" />
+        </mxCell>
+        <mxCell id="p1_a_bg" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#D8DEE4;verticalAlign=top;align=left;fontSize=14;fontStyle=1;fontColor=#1F3864;spacingLeft=12;spacingTop=6;" value="A. schema 区 · 4 个类型声明（构造参数）" vertex="1">
+          <mxGeometry height="154" width="1280" x="60" y="146" as="geometry" />
+        </mxCell>
+        <mxCell id="p1_a1" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#E8F4FF;strokeColor=#4A90D9;fontSize=12;fontStyle=1;align=center;verticalAlign=middle;" value="state_schema&#xa;type[StateT] · 你写的 TypedDict" vertex="1">
+          <mxGeometry height="84" width="290" x="80" y="196" as="geometry" />
+        </mxCell>
+        <mxCell id="p1_a2" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#E8F4FF;strokeColor=#4A90D9;fontSize=12;align=center;verticalAlign=middle;" value="input_schema&#xa;默认 = state_schema" vertex="1">
+          <mxGeometry height="84" width="290" x="390" y="196" as="geometry" />
+        </mxCell>
+        <mxCell id="p1_a3" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#E8F4FF;strokeColor=#4A90D9;fontSize=12;align=center;verticalAlign=middle;" value="output_schema&#xa;默认 = state_schema" vertex="1">
+          <mxGeometry height="84" width="290" x="700" y="196" as="geometry" />
+        </mxCell>
+        <mxCell id="p1_a4" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#E8F4FF;strokeColor=#4A90D9;fontSize=12;align=center;verticalAlign=middle;" value="context_schema&#xa;只读运行时上下文（Runtime.context）" vertex="1">
+          <mxGeometry height="84" width="310" x="1010" y="196" as="geometry" />
+        </mxCell>
+        <mxCell id="p1_b_bg" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#D8DEE4;verticalAlign=top;align=left;fontSize=14;fontStyle=1;fontColor=#1F3864;spacingLeft=12;spacingTop=6;" value="B. 通道表 · 由 A 的 schema 自动生成（__init__ → _add_schema），不是你手动填的" vertex="1">
+          <mxGeometry height="154" width="1280" x="60" y="312" as="geometry" />
+        </mxCell>
+        <mxCell id="p1_b1" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F0E9FA;strokeColor=#9B6BC7;fontSize=12;fontStyle=1;align=center;verticalAlign=middle;" value="channels&#xa;dict[str, BaseChannel]&#xa;每个 State 字段 = 一个通道" vertex="1">
+          <mxGeometry height="84" width="390" x="80" y="362" as="geometry" />
+        </mxCell>
+        <mxCell id="p1_b2" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F0E9FA;strokeColor=#9B6BC7;fontSize=12;align=center;verticalAlign=middle;" value="schemas&#xa;dict[type, dict[str, Channel]]&#xa;类型 → 字段通道的解析结果" vertex="1">
+          <mxGeometry height="84" width="390" x="490" y="362" as="geometry" />
+        </mxCell>
+        <mxCell id="p1_b3" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F0E9FA;strokeColor=#9B6BC7;fontSize=12;align=center;verticalAlign=middle;" value="managed&#xa;dict[str, ManagedValueSpec]&#xa;托管值，日常少用" vertex="1">
+          <mxGeometry height="84" width="420" x="900" y="362" as="geometry" />
+        </mxCell>
+        <mxCell id="p1_c_bg" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#D8DEE4;verticalAlign=top;align=left;fontSize=14;fontStyle=1;fontColor=#1F3864;spacingLeft=12;spacingTop=6;" value="C. 拓扑表 · add_node / add_edge / add_conditional_edges 写入" vertex="1">
+          <mxGeometry height="166" width="1280" x="60" y="478" as="geometry" />
+        </mxCell>
+        <mxCell id="p1_c1" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#EAF7EA;strokeColor=#5AA469;fontSize=12;align=center;verticalAlign=middle;" value="nodes&#xa;dict[str, StateNodeSpec]&#xa;name → runnable / metadata / 策略" vertex="1">
+          <mxGeometry height="96" width="290" x="80" y="528" as="geometry" />
+        </mxCell>
+        <mxCell id="p1_c2" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#EAF7EA;strokeColor=#5AA469;fontSize=12;align=center;verticalAlign=middle;" value="edges&#xa;set[tuple[str, str]]&#xa;静态边（START / END 也是字符串）" vertex="1">
+          <mxGeometry height="96" width="290" x="390" y="528" as="geometry" />
+        </mxCell>
+        <mxCell id="p1_c3" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#EAF7EA;strokeColor=#5AA469;fontSize=12;align=center;verticalAlign=middle;" value="branches&#xa;源节点 → 分支名 → BranchSpec&#xa;(path 函数, ends 映射)" vertex="1">
+          <mxGeometry height="96" width="290" x="700" y="528" as="geometry" />
+        </mxCell>
+        <mxCell id="p1_c4" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#EAF7EA;strokeColor=#5AA469;fontSize=12;align=center;verticalAlign=middle;" value="waiting_edges&#xa;set[(多源元组, 目标)]&#xa;多个节点都完成才触发的 join 边" vertex="1">
+          <mxGeometry height="96" width="310" x="1010" y="528" as="geometry" />
+        </mxCell>
+        <mxCell id="p1_note" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F2F3F5;strokeColor=#5A6B7B;fontSize=12;align=left;verticalAlign=middle;spacingLeft=12;" value="Java 类比：字段元数据 + HashMap（name → NodeSpec）+ Set（Edge）邻接表；节点和边在这里都只是数据，不是执行逻辑" vertex="1">
+          <mxGeometry height="44" width="1320" x="40" y="668" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="sg-struct-2" name="② State 字段 → Channel 合并规则">
+    <mxGraphModel dx="1607" dy="1183" grid="0" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="0" pageScale="1" pageWidth="1400" pageHeight="690" background="light-dark(#000000,#121212)" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="p2_t1" parent="1" style="text;html=1;align=left;verticalAlign=middle;fontSize=21;fontStyle=1;fontColor=#1F3864;" value="② State 字段 → Channel：State 不是对象，是一组带合并规则的通道" vertex="1">
+          <mxGeometry height="38" width="1300" x="40" y="18" as="geometry" />
+        </mxCell>
+        <mxCell id="p2_t2" parent="1" style="text;html=1;align=left;verticalAlign=middle;fontSize=12;fontColor=#666666;" value="节点 return {&quot;messages&quot;: [...]} 不是改对象属性，而是往通道投一次更新；怎么合并由通道自己决定" vertex="1">
+          <mxGeometry height="24" width="1300" x="40" y="58" as="geometry" />
+        </mxCell>
+        <mxCell id="p2_h1" parent="1" style="text;html=1;align=left;verticalAlign=middle;fontSize=14;fontStyle=1;fontColor=#1F3864;" value="你写的 State 声明" vertex="1">
+          <mxGeometry height="28" width="340" x="60" y="96" as="geometry" />
+        </mxCell>
+        <mxCell id="p2_h2" parent="1" style="text;html=1;align=left;verticalAlign=middle;fontSize=14;fontStyle=1;fontColor=#1F3864;" value="框架生成的 Channel" vertex="1">
+          <mxGeometry height="28" width="280" x="430" y="96" as="geometry" />
+        </mxCell>
+        <mxCell id="p2_h3" parent="1" style="text;html=1;align=left;verticalAlign=middle;fontSize=14;fontStyle=1;fontColor=#1F3864;" value="写入行为" vertex="1">
+          <mxGeometry height="28" width="210" x="740" y="96" as="geometry" />
+        </mxCell>
+        <mxCell id="p2_h4" parent="1" style="text;html=1;align=left;verticalAlign=middle;fontSize=14;fontStyle=1;fontColor=#1F3864;" value="实际效果" vertex="1">
+          <mxGeometry height="28" width="360" x="980" y="96" as="geometry" />
+        </mxCell>
+        <mxCell id="p2_r1a" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#E8F4FF;strokeColor=#4A90D9;fontSize=12;align=center;verticalAlign=middle;" value="question: str&#xa;普通字段，无 Annotated" vertex="1">
+          <mxGeometry height="92" width="340" x="60" y="136" as="geometry" />
+        </mxCell>
+        <mxCell id="p2_r1b" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F0E9FA;strokeColor=#9B6BC7;fontSize=12;align=center;verticalAlign=middle;" value="LastValue&#xa;默认通道类型" vertex="1">
+          <mxGeometry height="92" width="280" x="430" y="136" as="geometry" />
+        </mxCell>
+        <mxCell id="p2_r1c" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#EAF7EA;strokeColor=#5AA469;fontSize=12;fontStyle=1;align=center;verticalAlign=middle;" value="覆盖写" vertex="1">
+          <mxGeometry height="92" width="210" x="740" y="136" as="geometry" />
+        </mxCell>
+        <mxCell id="p2_r1d" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#B4BCC4;fontSize=12;align=center;verticalAlign=middle;" value="两个节点都写这个字段 → 只保留最后一次的值" vertex="1">
+          <mxGeometry height="92" width="360" x="980" y="136" as="geometry" />
+        </mxCell>
+        <mxCell id="p2_e1" edge="1" parent="1" source="p2_r1a" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeColor=#5A6B7B;strokeWidth=1.2;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" target="p2_r1b" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="p2_e2" edge="1" parent="1" source="p2_r1b" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeColor=#5A6B7B;strokeWidth=1.2;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" target="p2_r1c" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="p2_r2a" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#E8F4FF;strokeColor=#4A90D9;fontSize=12;align=center;verticalAlign=middle;" value="messages: list&#xa;Annotated[list, add_messages]" vertex="1">
+          <mxGeometry height="92" width="340" x="60" y="246" as="geometry" />
+        </mxCell>
+        <mxCell id="p2_r2b" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F0E9FA;strokeColor=#9B6BC7;fontSize=12;align=center;verticalAlign=middle;" value="BinaryOperatorAggregate&#xa;保存 reducer 函数" vertex="1">
+          <mxGeometry height="92" width="280" x="430" y="246" as="geometry" />
+        </mxCell>
+        <mxCell id="p2_r2c" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#EAF7EA;strokeColor=#5AA469;fontSize=12;fontStyle=1;align=center;verticalAlign=middle;" value="reducer 归并" vertex="1">
+          <mxGeometry height="92" width="210" x="740" y="246" as="geometry" />
+        </mxCell>
+        <mxCell id="p2_r2d" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#B4BCC4;fontSize=12;align=center;verticalAlign=middle;" value="追加消息；同 ID 则更新历史&#xa;（operator.add 只追加，做不到按 ID 改）" vertex="1">
+          <mxGeometry height="92" width="360" x="980" y="246" as="geometry" />
+        </mxCell>
+        <mxCell id="p2_e3" edge="1" parent="1" source="p2_r2a" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeColor=#5A6B7B;strokeWidth=1.2;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" target="p2_r2b" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="p2_e4" edge="1" parent="1" source="p2_r2b" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeColor=#5A6B7B;strokeWidth=1.2;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" target="p2_r2c" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="p2_r3a" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#E8F4FF;strokeColor=#4A90D9;fontSize=12;align=center;verticalAlign=middle;" value="START&#xa;编译期注入，不在你的 State 里" vertex="1">
+          <mxGeometry height="92" width="340" x="60" y="356" as="geometry" />
+        </mxCell>
+        <mxCell id="p2_r3b" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F0E9FA;strokeColor=#9B6BC7;fontSize=12;align=center;verticalAlign=middle;" value="EphemeralValue&#xa;临时通道" vertex="1">
+          <mxGeometry height="92" width="280" x="430" y="356" as="geometry" />
+        </mxCell>
+        <mxCell id="p2_r3c" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#EAF7EA;strokeColor=#5AA469;fontSize=12;fontStyle=1;align=center;verticalAlign=middle;" value="一次性输入" vertex="1">
+          <mxGeometry height="92" width="210" x="740" y="356" as="geometry" />
+        </mxCell>
+        <mxCell id="p2_r3d" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#B4BCC4;fontSize=12;align=center;verticalAlign=middle;" value="invoke(input) 的参数从这里进入，读完即清空" vertex="1">
+          <mxGeometry height="92" width="360" x="980" y="356" as="geometry" />
+        </mxCell>
+        <mxCell id="p2_e5" edge="1" parent="1" source="p2_r3a" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeColor=#5A6B7B;strokeWidth=1.2;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" target="p2_r3b" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="p2_e6" edge="1" parent="1" source="p2_r3b" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeColor=#5A6B7B;strokeWidth=1.2;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" target="p2_r3c" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="p2_note1" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F2F3F5;strokeColor=#5A6B7B;fontSize=12;align=left;verticalAlign=middle;spacingLeft=12;" value="节点返回的是「部分 State 更新」（Partial）：框架拆成 (channel_name, value) 写入对应通道；同一 super-step 内多个节点写同一通道时，由该通道的 reducer 决定合并结果" vertex="1">
+          <mxGeometry height="70" width="1280" x="60" y="470" as="geometry" />
+        </mxCell>
+        <mxCell id="p2_note2" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FDECEC;strokeColor=#D06060;fontSize=13;fontStyle=1;align=left;verticalAlign=middle;spacingLeft=12;" value="最常踩的坑：字段不写 Annotated reducer，默认就是 LastValue 覆盖，不是追加。所以 messages 必须挂 add_messages" vertex="1">
+          <mxGeometry height="62" width="1280" x="60" y="556" as="geometry" />
+        </mxCell>
+        <mxCell id="p2_note3" parent="1" style="text;html=1;align=left;verticalAlign=middle;fontSize=12;fontColor=#666666;" value="对照源码：StateGraph._add_schema → _get_channels → _get_channel；普通注解 fallback 到 LastValue(annotation)，带 reducer 的注解走 BinaryOperatorAggregate" vertex="1">
+          <mxGeometry height="30" width="1280" x="60" y="628" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="sg-struct-3" name="③ 编译 → 运行：Checkpoint 链">
+    <mxGraphModel dx="1420" dy="760" grid="0" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="0" pageScale="1" pageWidth="1400" pageHeight="710" background="light-dark(#000000,#121212)" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="p3_t1" parent="1" style="text;html=1;align=left;verticalAlign=middle;fontSize=21;fontStyle=1;fontColor=#1F3864;" value="③ 编译 → 运行：三张表怎么变成可执行的图" vertex="1">
+          <mxGeometry x="40" y="18" width="1300" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="p3_t2" parent="1" style="text;html=1;align=left;verticalAlign=middle;fontSize=12;fontColor=#666666;" value="compile() 先 validate()，再由 attach_node / attach_edge / attach_branch 把节点表与边表翻译成 triggers / writers，构造 CompiledStateGraph（继承 Pregel、实现 Runnable）" vertex="1">
+          <mxGeometry x="40" y="58" width="1300" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="p3_p1" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#E8F4FF;strokeColor=#4A90D9;fontSize=13;fontStyle=1;align=center;verticalAlign=middle;" value="StateGraph（Builder）&#xa;4 张表 · compiled = false&#xa;不可 invoke" vertex="1">
+          <mxGeometry x="60" y="104" width="380" height="126" as="geometry" />
+        </mxCell>
+        <mxCell id="p3_p2" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F2F3F5;strokeColor=#5A6B7B;fontSize=13;fontStyle=1;align=center;verticalAlign=middle;" value="compile()&#xa;validate() → 构造 CompiledStateGraph&#xa;checkpointer / store / interrupt_*" vertex="1">
+          <mxGeometry x="510" y="104" width="280" height="126" as="geometry" />
+        </mxCell>
+        <mxCell id="p3_p3" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#EAF7EA;strokeColor=#5AA469;fontSize=13;fontStyle=1;align=center;verticalAlign=middle;" value="CompiledStateGraph（继承 Pregel）&#xa;builder · nodes: dict[str, PregelNode] · channels&#xa;实现 Runnable → invoke / stream / batch" vertex="1">
+          <mxGeometry x="850" y="104" width="490" height="126" as="geometry" />
+        </mxCell>
+        <mxCell id="p3_e1" parent="1" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeColor=#5A6B7B;strokeWidth=1.2;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" value="" edge="1" source="p3_p1" target="p3_p2">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="p3_e2" parent="1" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeColor=#5A6B7B;strokeWidth=1.2;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" value="" edge="1" source="p3_p2" target="p3_p3">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="p3_h1" parent="1" style="text;html=1;align=left;verticalAlign=middle;fontSize=15;fontStyle=1;fontColor=#1F3864;" value="运行期：Pregel super-step + Checkpoint 链（同 thread_id 才会串起来）" vertex="1">
+          <mxGeometry x="60" y="256" width="1280" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="p3_k1" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#4A90D9;fontSize=12;align=center;verticalAlign=middle;" value="step -1 · 初始&#xa;channel_values {}&#xa;versions_seen {}" vertex="1">
+          <mxGeometry x="60" y="300" width="280" height="104" as="geometry" />
+        </mxCell>
+        <mxCell id="p3_k2" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#4A90D9;fontSize=12;align=center;verticalAlign=middle;" value="step 0 · 入口&#xa;channel_values：输入&#xa;versions_seen 记录版本" vertex="1">
+          <mxGeometry x="380" y="300" width="280" height="104" as="geometry" />
+        </mxCell>
+        <mxCell id="p3_k3" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#4A90D9;fontSize=12;align=center;verticalAlign=middle;" value="step 1 · 节点执行&#xa;节点返回部分更新 → 写通道&#xa;reducer 合并出新 State" vertex="1">
+          <mxGeometry x="700" y="300" width="280" height="104" as="geometry" />
+        </mxCell>
+        <mxCell id="p3_k4" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F4FBF4;strokeColor=#5AA469;fontSize=12;fontStyle=1;align=center;verticalAlign=middle;" value="step 2 · END&#xa;无待执行节点&#xa;invoke 返回 output_channels 的投影" vertex="1">
+          <mxGeometry x="1020" y="300" width="320" height="104" as="geometry" />
+        </mxCell>
+        <mxCell id="p3_e3" parent="1" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeColor=#5A6B7B;strokeWidth=1.2;exitX=1;exitY=0.5;entryX=0;entryY=0.5;fontSize=10;labelBackgroundColor=#FFFFFF;" value="parent_config" edge="1" source="p3_k1" target="p3_k2">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="p3_e4" parent="1" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeColor=#5A6B7B;strokeWidth=1.2;exitX=1;exitY=0.5;entryX=0;entryY=0.5;fontSize=10;labelBackgroundColor=#FFFFFF;" value="parent_config" edge="1" source="p3_k2" target="p3_k3">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="p3_e5" parent="1" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;strokeColor=#5A6B7B;strokeWidth=1.2;exitX=1;exitY=0.5;entryX=0;entryY=0.5;fontSize=10;labelBackgroundColor=#FFFFFF;" value="parent_config" edge="1" source="p3_k3" target="p3_k4">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="p3_d1" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F0E9FA;strokeColor=#9B6BC7;fontSize=12;align=left;verticalAlign=middle;spacingLeft=12;" value="Checkpoint（TypedDict）&#xa;v / id / ts / channel_values&#xa;channel_versions / versions_seen&#xa;pending_sends / updated_channels" vertex="1">
+          <mxGeometry x="60" y="428" width="620" height="118" as="geometry" />
+        </mxCell>
+        <mxCell id="p3_d2" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F0E9FA;strokeColor=#9B6BC7;fontSize=12;align=left;verticalAlign=middle;spacingLeft=12;" value="StateSnapshot（get_state 返回）&#xa;values / next / config / metadata&#xa;created_at / parent_config&#xa;tasks / interrupts" vertex="1">
+          <mxGeometry x="700" y="428" width="640" height="118" as="geometry" />
+        </mxCell>
+        <mxCell id="p3_note" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#EAF7EA;strokeColor=#5AA469;fontSize=12;align=left;verticalAlign=middle;spacingLeft=12;" value="重点：边在运行期不是指针。attach_edge 给目标节点挂一个触发通道，源节点完成后往通道写信号，订阅者在下一 super-step 被唤醒（BSP / Pregel 模型）。没有 checkpointer 就没有 thread_id 链，也就没有多轮记忆与 interrupt 恢复。" vertex="1">
+          <mxGeometry x="60" y="566" width="1280" height="86" as="geometry" />
+        </mxCell>
+        <mxCell id="p3_src" parent="1" style="text;html=1;align=left;verticalAlign=middle;fontSize=12;fontColor=#666666;" value="源码依据：langgraph/graph/state.py（StateGraph / CompiledStateGraph / compile）、graph/_node.py（StateNodeSpec）、graph/_branch.py（BranchSpec）、checkpoint/base/__init__.py（Checkpoint / CheckpointTuple）、types.py（StateSnapshot）" vertex="1">
+          <mxGeometry x="60" y="662" width="1280" height="30" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

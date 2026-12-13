@@ -1,0 +1,53 @@
+---
+path: 18-LangChain/00-LangChain V1.0 学习总览.smm.md
+tags:
+  - simplemindmap
+  - langchain
+  - llm
+  - rag
+  - agent
+  - python
+  - 索引
+title: LangChain V1.0 学习总览 · 笔记集索引
+created: 2026-11-08
+source: L2阶段 / 04-day01 + 05-day02 + 06-day03 资料（讲义PDF + 四份课件PPTX + FastAPI / LangServe 两份教程）
+version: LangChain 1.0
+---
+> 请勿修改除YAML外的任何信息
+# metadata
+```metadata
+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
+```
+# svgdata
+```svgData
+
+```
+# linkdata
+# textdata
+LangChain V1.0 学习总览 · 笔记集索引 ^33a1efda-bb5f-402f-bf75-9e83fb935acc
+
+一、课程资料与各自的定位 ^38e15bcf-a8a8-4e5b-9733-71664b9d6eba
+
+LangChain 1.0 = 建在 LangGraph 之上的 Agent 工程化框架。主线是：Model I/O → LCEL 链 → RAG 数据连接 → Agent / 中间件 → FastAPI + LangServe 部署。前四步解决"应用怎么搭"，最后一步解决"应用怎么给别的系统用"。 ^30829252-84b5-4a42-aa7e-00f04d433d16
+
+二、知识地图 ^b4870338-8972-42a1-945e-d2817bab634a
+
+三、系列笔记索引 ^da6a2c0a-4094-41fe-afbf-6db8b367d67b
+
+四、建议的学习路径 ^5eb77cfd-a842-450f-8849-854a58b53cb0
+
+五、V0.3 → V1.0 速查表 ^940db112-44dc-4c1c-8783-f1e8b9a09e01
+
+六、环境与约定 ^65304fe0-5390-451c-aef4-26b8e2157894
+
+三条约定 ^8cc08284-9ae3-4629-8241-287ffc1dfa1c
+
+只要是 OpenAI 兼容 的模型（阿里百炼 / DeepSeek / 腾讯混元等），都可以用 ChatOpenAI 包装器；非兼容模型用 init_chat_model。
+ ^34f300cf-3c49-4ab0-97a2-80cd8e392536
+
+讲义把上面这段封装成了 models.py::get_lc_model_client()，后续示例一律用 client = get_lc_model_client()，笔记沿用这个约定。
+ ^3044bee4-50dc-41ab-8dfa-cece31705ca8
+
+嵌入模型用 DashScopeEmbeddings，与对话模型不是同一个客户端， ^60088e48-6b76-4e0c-8ee6-2c744544e8f1
+
+七、一句提醒 ^d10f6beb-3c10-46ea-97c5-a38beb6f2d2f

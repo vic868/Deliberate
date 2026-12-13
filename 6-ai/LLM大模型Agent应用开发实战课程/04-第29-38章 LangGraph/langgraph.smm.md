@@ -1,0 +1,421 @@
+---
+path: 6-ai/LLM大模型Agent应用开发实战课程/04-第29-38章 LangGraph/langgraph.smm.md
+tags:
+  - simplemindmap
+---
+> 请勿修改除YAML外的任何信息
+# metadata
+```metadata
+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
+```
+# svgdata
+![[.smm-embed-image-files/langgraph.svg]]
+> updateAt: 2026-11-25 22:26:59
+# linkdata
+# textdata
+langgrap ^c16dcfac-9c1b-4d4d-9a27-be988bc48b32
+
+引入 ^4610869e-cf72-40a4-beaf-bf27d09958df
+
+1. 为什么 LangChain Agent 不够 ^292f992b-4639-4a9a-8611-f6b7c53ab886
+
+当业务流程复杂时，自由 Agent 不够可控。 ^bb11cfbc-a60a-4d54-9d68-fa93d2e43fa5
+
+LangChain Agent 适合快速构建 Agent，LangGraph 适合构建复杂、可控、可恢复、可观察的企业级 Agent 流程。 ^26639268-8616-4b32-be2a-3037d51d585a
+
+2. 为什么复杂 Agent 需要显式状态 ^fb3f90db-8f3c-4d51-9d4a-4a28933cc5b9
+
+3. LangGraph 到底解决什么问题 ^8b671b2a-3dba-4cea-b2e9-341455aa1b5f
+
+关注 Agent 编排中的底层能力，比如 durable execution、streaming、human-in-the-loop、memory 等，并且可以和 LangChain 组件一起使用，但不强制依赖 LangChain。 ^d3f0f44e-7e65-4ea6-b1d8-1c2958a27d37
+
+LangGraph 解决的是：
+复杂 Agent 的状态编排问题。 ^c1c39dd0-2ce0-4302-8a23-be362cd254bd
+
+4. LangGraph 和 LangChain 是什么关系 ^01687f43-d0e7-4a69-b377-b9f1683a8f49
+
+LangChain 更像组件库和 Agent 快速入口。
+ ^4262e520-0b47-4d47-a17d-94a72c78c9bb
+
+LangGraph 更像复杂 Agent 的状态编排框架。 ^b295f631-1dec-43ea-91f5-bddaea391af1
+
+5. State 是什么 ^4e2fb3ea-ccd2-4146-9df3-b2e838de2e07
+
+State
+=
+整个 Agent 执行过程中共享的数据 ^f5638efd-2d1d-4c3f-97b5-a21af1736663
+
+可以把它理解成： 
+Agent 执行过程中的共享上下文。 
+不用 LangGraph 时，这些状态散落在函数变量里。 
+用了 LangGraph 后，这些状态统一放在 State 里。 
+每个节点读取 State，返回 State 的一部分更新。 ^4ebf0b3d-5096-4d57-93f4-dc0554c59cde
+
+6. Node 是什么 ^601b7c3b-5ef3-4dc3-8e64-110db6e48b95
+
+Node
+=
+图里的一个处理步骤
+=
+一个 Python 函数 ^d034e4e7-4f9b-4e6e-8400-2021d40bc4cc
+
+Node 就是节点。
+
+在 LangGraph 里，一个节点通常就是一个 Python 函数。
+
+它接收 State，返回 State 更新。 ^bfbb6ae2-ffc3-4379-9d08-e1b5aaf54c2b
+
+7. Edge 是什么 ^0edff762-8d4d-460d-bf28-afe8278ffcc7
+
+Edge
+=
+节点之间的连线
+=
+执行顺序 ^df56707f-c369-48b6-9d65-742e569cf78c
+
+8. Conditional Routing 是什么 ^caebee14-9848-49a7-b7e0-f0773951b2ad
+
+Conditional Routing
+=
+根据 State 决定下一步走哪条边 ^8395e8e9-6d2a-42a0-b8f9-ed1fcb8579fc
+
+LangGraph 的使用文档也展示了通过 conditional edge 决定循环继续还是停止的模式。
+
+ ^64ce3a47-07c6-47ea-9d30-9eb3939cc0af
+
+9. Checkpoint 是什么 ^d3fafd94-cd04-4d51-a79c-6397369037fe
+
+Checkpoint
+=
+图执行过程中的状态快照 ^397e84bb-4af1-40e4-b698-4764d97ec11e
+
+LangGraph checkpoint 参考文档说明，使用 checkpointer 时，图会在每个 superstep 保存 graph state 的 checkpoint，从而支持 human-in-the-loop、交互之间的 memory 等能力；checkpoint 本身是某个时间点 graph state 的快照。
+
+ ^d2399c8c-2645-4814-b51d-850dc1dd1a78
+
+Checkpoint 是企业级 Agent 非常重要的能力。
+
+ ^66333bca-4196-41c6-a4d1-479de2c06276
+
+10. Human-in-the-loop 为什么需要图 ^1bdd805d-ec6b-42ea-b002-1c8422e15d71
+
+Human-in-the-loop
+=
+Agent 执行到高风险步骤时暂停
+等待人类确认
+再继续执行 ^d7048122-1020-4988-8def-f76b90a4c0c5
+
+LangGraph 的 interrupt 能在节点中暂停图执行，并把需要人工输入或确认的信息暴露给客户端；恢复执行时，客户端使用 Command 提供恢复值继续执行。
+
+ ^dcf1b359-0eb8-4d9f-9108-bee91a002334
+
+Human-in-the-loop 是企业 Agent 必须掌握的能力。
+
+ ^df26ecb8-128d-4158-bc3a-c1090a1d0fed
+
+11. Multi-Agent 为什么适合图编排 ^53712ec7-c4bd-4c8a-98d5-ea4f69a94a32
+
+Multi-Agent 就是多个 Agent 协作。
+
+ ^ec90b681-3300-4e05-82f6-54b79e624fa0
+
+如果让一个 Agent 自由完成所有事，可能会乱。
+
+用 LangGraph 可以把每个 Agent 变成一个节点。
+
+然后通过边控制它们的协作流程。
+
+这就是后面 Multi-Agent 阶段的基础。 ^17f4203e-c8d6-4bdf-90eb-5c89ef0490e4
+
+12. LangGraph 和工作流引擎有什么区别 ^74c48c83-32dd-46df-96e9-febf1a67385c
+
+13. LangGraph 和普通 if/else 有什么区别 ^e5696b70-382d-46e9-b744-72d6816fb352
+
+普通 if/else： 
+逻辑散落 
+状态散落 
+难观察 
+难恢复 
+难中断 
+难复用 ^4f83aa79-7775-484b-9629-5dc22f98608a
+
+LangGraph： 
+状态统一 
+节点清晰 
+边显式 
+分支可视 
+可 streaming 
+可 checkpoint 
+可 interrupt 可组合 ^8a3664e2-da0a-4942-821e-755eecf2327f
+
+14. LangGraph 在企业级 AI Agent 平台中的位置 ^cf9e6005-6197-4838-8ed0-ed38710cae2d
+
+15. 什么时候用 LangChain Agent ^8ee9d292-99ef-45dd-be7b-c0c5a12ddb95
+
+16. 什么时候用 LangGraph ^51f9c305-4f59-4525-a442-baaa6fe1e372
+
+17. 如何写第一个最小 StateGraph ^0b7225fb-8ba3-411a-9607-81dd1788a286
+
+18. 如何把第 28 章 Agent + RAG 思路迁移到 LangGraph ^40c84a57-70fb-413e-8ee9-682b8e9fcd0f
+
+19. LangGraph 阶段的后续学习路线 ^56c98c55-a27b-40a1-a301-9098865ee8ae
+
+20. 面试中怎么回答“为什么需要 LangGraph” ^87fc3605-e0e0-4c93-a31c-e3c3aa8b8991
+
+LangChain Agent 适合快速构建 Agent，LangGraph 适合构建复杂、可控、可恢复、可观察的企业级 Agent 流程。
+
+ ^9814999d-f03b-4296-afd0-000e3b298d65
+
+Streaming ^cb7625e4-59db-43a7-82e0-031b332cd7dc
+
+LangGraph 支持多种 stream mode，
+比如： values 
+updates 
+messages 
+custom 
+checkpoints 
+tasks 
+debug ^b186ab79-3152-4000-b6de-13e6bf93a480
+
+LangGraph 协议参考文档列出了这些 stream mode：
+values 可以输出每一步后的完整 state，
+updates 可以输出节点更新，
+messages 可以输出节点或任务里的 LLM token 流，
+checkpoints 可以在 checkpoint 创建时发出事件。 ^8ea6c427-d6ba-4071-b206-aa54a7c25b55
+
+LangGraph 的 Streaming 更强。
+
+因为它可以流式输出：
+
+每个节点的状态变化
+每个任务的开始和结束
+LLM token
+自定义进度
+checkpoint 信息 ^d4e0257a-148d-4f93-9f12-5357a59dfa82
+
+StateGraph 是 LangGraph 最常用的图构建入口。 ^8fff5a05-b1ee-4cdc-9169-1299ff7478c7
+
+compile 以后，才得到真正可以执行的图。 ^5bdaad82-1eb1-45f7-a40e-4a2ac300f7c2
+
+声明 ^5956d2d9-3642-42f5-9aca-5b5e2e2bd5b6
+
+State ^051e2b3e-a916-42d4-b758-dda35f3074ec
+
+class HelloState(TypedDict):
+    user_name: str
+    greeting: str ^f5039347-b91a-42a5-87ff-e3c11ef8cb2f
+
+state 表示：图运行时共享的数据结构
+可以理解成整个流程的上下文对象。
+
+每个节点都可以读取 State。
+每个节点也可以返回一部分 State 更新。
+ ^56440757-5c4b-4e19-a61a-c78f9ede0fcf
+
+State 局部更新 ^b90b3f88-2e9f-4991-81bd-b3fd0b93ce11
+
+LangGraph 的执行方式 ^6d6d71ef-e5ec-4fab-891f-2293220c73ae
+
+节点读取当前 State 
+返回部分字段更新 
+LangGraph 合并到 State 下一个节点继续读取最新 State ^751cb05f-ebb2-49ef-bf85-2fc2cb4fe51b
+
+Node ^31fd35a8-68ea-4679-b628-b4c65f7b83bf
+
+def node_name(state: State) -> dict:
+    return {
+        "some_field": "new value"
+    } ^85ce3a21-008c-4995-b7a2-718d455bcdf5
+
+Node 是：
+接收 State，返回 State 更新的函数。
+ ^9ef34b11-c7b4-4e11-9ab1-5ce8c4ae5a1d
+
+Node 最好遵循一个原则：
+
+一个节点只做一件事。
+不要一个节点里又识别意图、又查订单、又查知识库、又生成回答。
+ ^6d544772-d3ea-4134-996e-6851a1cc2bdf
+
+Edge ^d761c25f-a500-43b2-825d-8c8fb45c550d
+
+graph.add_edge("node_a", "node_b") ^57788b42-92d0-46e8-b763-9e669ee7e1e3
+
+Edge 表示：
+从 node_a 执行完以后，接着执行 node_b
+Edge 就是节点之间的连线。
+
+ ^6ff6aff2-e226-47a3-b94b-fb050f56960c
+
+还有特殊边：
+graph.add_edge(START, "fill_role")
+graph.add_edge("generate_intro", END)
+START 表示图入口。
+END 表示图结束。
+ ^f36af330-5c39-4fd6-b331-cfdb2ff6d41b
+
+最简单的是普通边：graph.add_edge("fill_role", "generate_intro") 
+表示 fill_role 执行完以后，继续 generate_intro。 ^1cbb1b8c-b3d9-4a5a-9b5b-3ab0073ad358
+
+顺序图 Sequence Graph
+ ^06a325bf-34ff-49e0-8301-2ad256429259
+
+这种流程用普通 Edge 就够了。
+ ^be81f16a-be17-4c0d-a635-a959bac969a0
+
+Conditional Edges
+条件边 ^071b65f6-84b8-4cbf-9cfa-dd1dabd38d9b
+
+graph.add_conditional_edges(
+    "classify_intent",
+    route_by_intent,
+    {
+        "general": "general_answer",
+        "refund": "refund_answer",
+    },
+) ^39181d38-97ac-4096-af77-ad52835672e5
+
+Conditional Edge 表示：
+根据 State 的内容，决定下一步走哪里。 ^a928471d-e1ce-4bcc-8712-adff0c9f0127
+
+条件边是复杂 Agent 的核心。 ^570e976d-6a3c-47be-8bb7-2e87363c0751
+
+stream
+ ^03df0880-5c39-43db-b431-d0dac16c5f5a
+
+LangGraph 的 stream 很适合观察执行过程。 ^09ccffbb-1aad-4048-9dbf-ed810cb20b7e
+
+invoke 是一次性拿最终结果。
+stream 可以看到中间过程。
+对于 Agent 来说，这很重要。
+ ^1018eb1c-7a9b-4a4b-81d3-0cf048dc0c9f
+
+for chunk in app.stream(input_state, stream_mode="updates"):
+    print(chunk) ^86846a85-f0f9-4f90-9339-74b660c96467
+
+updates 输出的是每个节点的更新。 ^090ed244-dd1e-4256-94ee-40f1792e2e16
+
+values 输出的是每一步后的完整 State。 ^8bd26dbe-6d33-4fc8-9f8f-ef6fb494b0c7
+
+调试时，updates 更轻量。 ^fdf78e54-f089-4c46-8ac5-2f2b11dd96a0
+
+排查状态时，values 更直观。 ^cc68a790-8e98-4f37-8022-62bd412b9605
+
+Checkpointer
+ ^ec78acb4-a718-4315-9cc4-53280caa8b92
+
+from langgraph.checkpoint.memory import InMemorySaver
+checkpointer = InMemorySaver()
+app = graph.compile(checkpointer=checkpointer)
+
+
+
+
+# 调用时传：
+config = {
+    "configurable": {
+        "thread_id": "user_10001_session_001"
+    }
+} ^73674f6e-c47d-40e3-8fc7-b157c6a5b9c7
+
+LangGraph 的 Persistence 文档说明，checkpointer 会把某个 thread 的 graph state 保存成 checkpoints，适合短期、线程级记忆，比如对话连续性、human-in-the-loop、time travel 和故障恢复；调用图时通常通过 config 传入 thread_id。
+ ^4db5dd4a-da7a-456c-9bc5-334860a3cc34
+
+Checkpointer 是 LangGraph 企业级能力的基础。
+如果没有 Checkpointer，图执行完就结束了。
+ ^e53d42c9-c082-488c-b29a-a59c0b384739
+
+生产环境要换成 PostgresSaver 或其他持久化方案。
+官方文档也提醒，MemorySaver / InMemorySaver 是内存存储，进程重启后 checkpoint 会丢失，生产环境应该使用持久化 checkpointer。 ^4a8b6d54-f81e-4820-8b83-0659bfb553ee
+
+二级节点 ^9a5b8914-3e11-46a5-a1a0-79fdbc066bab
+
+Command
+ ^19a4f31b-2d24-45a3-8970-055554ff0554
+
+return Command(
+    update={"intent": "refund"},
+    goto="refund_node",
+) ^e96c4b47-b62e-4e1f-96a8-ce22469e258e
+
+Command 可以同时做两件事：
+
+1. 更新 State
+2. 指定下一步去哪个节点
+ ^90cf1c42-83b5-46eb-b38e-81b51d68f129
+
+LangGraph 文档说明，如果想在同一个函数里同时做状态更新和路由跳转，可以使用 Command；它可以作为 conditional edges 的替代方案。
+
+ ^761f9d93-22e2-4810-be95-774fe056afc2
+
+一般情况下，我们用：
+节点返回 State 更新
+条件边负责路由
+但有时候你想在一个节点里同时决定：
+我要更新什么状态
+下一步要去哪里
+这时就可以用 Command。
+不过建议初学者先用 conditional edges。
+Command 等你熟悉以后再用。
+ ^6ded9e48-8b7b-4a9e-97dc-25808d234ddb
+
+compile
+ ^b5c15ac6-40e6-47ff-8855-bbe6e5eb99af
+
+compiled_graph = graph.compile()
+
+compile 之后图才可以执行。
+常见执行方法：
+invoke
+ainvoke
+stream
+astream
+batch
+ ^66aa4374-2db1-4dc7-a398-902c4624e828
+
+StateGraph 本身只是构建器。
+你加节点、加边，都是在搭图。
+真正要运行，需要 compile。
+compile 会把图变成一个可执行对象。
+这个对象可以像 LangChain Runnable 一样调用。 ^89666846-1023-4d38-9546-3898b3317b78
+
+所以后面我们常看到：
+app = build_graph()
+result = app.invoke(...)
+这里的 app 就是 compile 后的图。
+ ^98a852e7-5784-40a8-a497-72bd4fee70b4
+
+MessagesState 和 add_messages ^e72e9caf-875b-4923-9e41-73558d881454
+
+AI Agent 最常见的状态字段是：messages
+但是 messages 不是普通 list。
+因为它需要支持：
+追加消息
+更新已有消息
+OpenAI message 格式兼容
+序列化和反序列化 ^fd079069-1ec3-47cc-b309-eaf81ea64573
+
+所以 LangGraph 提供了内置的 add_messages reducer。官方文档建议在消息列表状态里使用 add_messages，它可以处理消息追加、消息格式兼容以及更新已有消息等问题。
+
+ ^bd56f43c-5aa8-47e7-82d3-44ca361e5d04
+
+如果你的 State 里有 messages，不建议简单写：
+messages: list
+更推荐写：
+messages: Annotated[list[AnyMessage], add_messages]
+这样每个节点返回新的消息时，LangGraph 会帮你追加到 messages 中。
+这对聊天 Agent 非常重要。
+ ^369b9bfc-b5da-4931-acac-62f176f054ec
+
+Reducer ^921c12d3-9114-4154-b982-4c19a2230dcd
+
+默认情况下，State 字段更新是覆盖。
+但 list 有时候不想覆盖，而是想追加。 ^f6ba4c60-1255-4083-8d8e-01739e3d7570
+
+LangGraph 文档里也展示了使用 Annotated 和 reducer 控制 list 类型状态如何合并；消息列表则常用内置的 add_messages reducer。 ^eda182cc-8c02-4fa4-bbf3-c42adaee691e
+
+logs: Annotated[list[str], operator.add]
+这表示 logs 字段每次更新时，不是覆盖，而是用 operator.add 累加。
+所以三个节点分别返回日志，最终 logs 会保留三条。
+后面我们做 Agent 执行记录时，这个能力很常用。
+ ^16e2e3e2-c207-48d7-af68-5513df1508f5
