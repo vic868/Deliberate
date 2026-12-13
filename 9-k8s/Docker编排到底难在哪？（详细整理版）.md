@@ -840,6 +840,191 @@ kubectl describe hpa <name>
 
 ---
 
+## 附录 F：超出视频的编排主题补全（覆盖度审计）
+
+> [!abstract] 结论先给
+> **对视频本身：主线已 100% 覆盖**（517 行字幕的每个知识点 + 约 70 条 ASR 勘误 + 5 段配置/命令骨架 + 8 行 106 环境落地对照）。
+> **对「Docker 编排」这个主题：约七成。** 缺的不是叙事，而是四类东西：==标准栈与接口分层==、==底层实现细节==、==被跳过的 Swarm 这一级==、==八项检查与 106 环境的落地手法==。本附录把这些缺口集中补齐，不改正文结构。
+>
+> 标注口径：✅ = 本轮按官方文档核实；🧩 = 工程常识/延伸检查项，落地前按本机发行版与版本复核；↗ = 已在同系列前三篇，不重复展开。
+
+### F.1 覆盖度自评表
+
+| 维度 | 状态 | 还缺什么 |
+|---|---|---|
+| 视频 22 分镜全部知识点 | ✅ 全覆盖 | 无 |
+| 容器隔离三机制 | ⚠️ 概念讲了，机制没拆 | namespace 细分、`user namespace`/rootless、cgroups v1→v2、`overlay2` 与 `copy_up`（F.3、§三） |
+| 镜像与构建 | ⚠️ 视频只给两招 | OCI 规范、digest 固定、BuildKit cache mount、distroless、镜像扫描/SBOM（F.2、F.5） |
+| 网络 | ⚠️ 三种模式讲了，底层没讲 | veth / docker0 / iptables DNAT、端口发布与防火墙、内嵌 DNS 口径（F.4、§七） |
+| 存储 | ⚠️ 三种挂载够了 | 与 `overlay2` CoW 的关系已补；PX/StorageClass ↗ 前三篇 |
+| 单机编排 | ✅ Compose 边界清楚 | 缺 **Compose → Swarm → K8s** 三级阶梯（F.6） |
+| 编排职责 | ⚠️ 只有「五大核心问题」 | 调度装箱、配置/密钥分发、存储编排、批处理、发布策略、故障域（F.7） |
+| K8s 落地 | ↗ 分工给前三篇 | 缺 **CRI / CNI / CSI / OCI** 标准栈（F.2） |
+| 生产护栏 | ⚠️ 八项是「别犯」清单 | 缺「怎么防」的具体配置（F.8） |
+| 106 环境 | ⚠️ 只说镜像能用 | 缺镜像从 Docker 进 k3s containerd 的路径（F.9） |
+
+### F.2 ✅ 标准栈：OCI / CRI / CNI / CSI 到底各管哪一段
+
+```mermaid
+flowchart TB
+  IMG["Dockerfile → docker build"] -->|"OCI Image Spec 镜像格式"| REG["Registry 分发 / OCI Distribution Spec"]
+  REG -->|"pull 同一份 OCI 镜像"| CRI["CRI 接口 kubelet ↔ 运行时"]
+  CRI --> RT["containerd / CRI-O"]
+  RT -->|"OCI Runtime Spec"| RUNC["runc 真正起进程 namespace + cgroups"]
+  RUNC --> CNI["CNI 接口 配网络 flannel / Calico"]
+  RUNC --> CSI["CSI 接口 挂存储 PV / PVC"]
+  CNI --> POD["Pod"]
+  CSI --> POD
+```
+
+| 接口 / 规范 | 管什么 | 代表实现 | 对应本篇 |
+|---|---|---|---|
+| **OCI Image / Runtime Spec** | 镜像长什么样、容器怎么被拉起 | `runc`、镜像 digest `sha256:...` | §四、[[#十一、K8s 全景：智能城市、声明式与层层抽象]] 的 1.24 校正 |
+| **OCI Distribution Spec** | 镜像怎么推拉 | Registry（Harbor / Docker Hub） | §四「仓库」 |
+| **CRI** | kubelet ↔ 容器运行时 | containerd、CRI-O | §十一、[[K8s避坑指南：从入门到生产实战（详细整理版）]] 的 dockershim |
+| **CNI** | Pod 网络怎么配 | flannel（你 106 用的是 vxlan）、Calico、Cilium | [[#七、Docker 网络：bridge / host / overlay 与容器间通信]] 的 overlay |
+| **CSI** | 存储卷怎么挂 | 各类云盘 / 本地卷插件 | [[#八、数据持久化：volume / bind mount / tmpfs]] |
+
+> [!important] ⭐ 这才是「Docker 构建的镜像能在 containerd 里跑」的真正原因
+> 抹掉 dockershim 只是换了**调用链**，镜像格式由 **OCI** 统一，节点上的 runc 依旧按同一套 namespace/cgroups 起进程。这也解释了 §十一 那句「概念一样」。
+
+### F.3 🧩 namespace 细分、rootless 与 cgroups 版本
+
+| namespace | 隔离什么 | 视频对应 |
+|---|---|---|
+| `pid` | 进程号（容器内自认 PID 1） | 「以为自己就是 PID 1」 |
+| `net` | 网卡、端口、路由、iptables | 「独立的网络」、`bridge` |
+| `mnt` | 挂载点 / 文件系统视图 | 镜像分层、volume |
+| `uts` | 主机名与域名 | 「主机名各自独立」 |
+| `ipc` | 信号量 / 共享内存 | 未提 |
+| `user` | UID/GID 映射 | 「别以 root 运行」的**正解** |
+| `cgroup` / `time` | cgroup 视图 / 时钟 | 未提 |
+
+> [!tip] 💡 一句补上视频没说的
+> **「别以 root 运行」有两层**：应用进程别用 root（`USER node` / `runAsNonRoot`），以及 `user namespace` 把容器内 root 映射到宿主机普通用户（rootless 容器 / `userns-remap`）。容器共享宿主内核决定了**隔离弱于 VM**，多租户强隔离仍要 VM 或 Kata / gVisor（[[#二、容器 vs 虚拟机：整租与合租]]）。
+>
+> 🧩 **cgroups v1 → v2**：新内核/新发行版普遍是 v2（统一层级），kubelet 与容器运行时的 `cgroupDriver` 需一致（常见 `systemd`），不一致时 kubelet 起不来 —— 属于环境检查项，本轮未核实到具体版本对应表，落地前按本机内核与 k3s 版本查文档，别照抄。
+
+### F.4 🧩 网络底层：`-p` 到底做了什么
+
+| 组件 | 作用 | 关联 |
+|---|---|---|
+| `veth pair` | 一头在容器内（`eth0`）、一头插到宿主机网桥，像一根虚拟网线 | `net` namespace 与外界的通道 |
+| `docker0` / 自定义网桥 | 二层交换，同一网桥内容器互访 | 默认 bridge vs user-defined bridge |
+| **iptables DNAT** | `-p 8080:3000` 本质是宿主机 8080 → 容器 IP:3000 的目标地址转换；出向还要 MASQUERADE | [[#六、实操两步：build 与 run，以及端口映射]] |
+| **内嵌 DNS `127.0.0.11`** | 只在 user-defined 网络提供容器名/别名解析 | [[#七、Docker 网络：bridge / host / overlay 与容器间通信]] 的口径精修 |
+| `overlay` / VXLAN | 跨主机把二层帧封进 UDP 隧道 | flannel vxlan、`KUBE-SVC-*` 规则见 [[0-K8s网络请求全过程]] |
+
+> [!warning] 顺手补一个生产坑
+> 发布端口靠 iptables 规则，**容易绕过云主机/宿主防火墙策略**（`-p 0.0.0.0:...` 等于对所有人开门）；要限制来源就显式绑 `127.0.0.1:8080:3000` 或加防火墙规则。视频「生产分前端/后端/db 网」是同一思路的 Compose 版。
+
+### F.5 🧩 镜像与构建的「视频之外四件事」
+
+1. **固定 digest 而非 tag**：`myapp:v1` 可复现但 tag 可被覆盖；生产用 `image@sha256:...` 才是不可变引用（呼应八项①「别用 `:latest`」）。
+2. **BuildKit 缓存挂载**：`RUN --mount=type=cache,target=/root/.npm npm ci`，比「靠层顺序命中缓存」更进一步，缓存不进镜像层。
+3. **更小的终点**：`node:20-alpine` → `distroless` / `scratch`（无 shell、攻击面更小，但调试与 `HEALTHCHECK` 要换 TCP/自包含探针）。
+4. **供应链**：`docker history` 看层、`docker system df` 看磁盘、`docker image inspect` 看 digest；`trivy image` / SBOM 做漏洞与成分盘点。
+
+### F.6 🧩 被跳过的中间一级：Compose → Swarm → K8s
+
+> 视频只在 `overlay` 那句提了「Swarm 和 K8S 多主机容器互联的基础」，**没讲 Swarm 本身**；可标题叫「Docker 编排」，这一级值得补上，否则「为什么最后是 K8s」缺一环。
+
+| 级别 | 范围 | 入口 | 能力 | 现状 |
+|---|---|---|---|---|
+| **Docker Compose** | 单机 | `docker compose up -d` | 应用栈声明、依赖顺序、健康检查 | 开发 / 单机够用（[[#九、健康检查与 Compose 单机编排]]） |
+| **Docker Swarm** | 多主机（Docker 原生） | `docker swarm init`、`docker stack deploy -c compose.yml` | service / replica / routing mesh / overlay 网络 / secrets | 内置、轻量，但生态与功能已被 K8s 拉开差距 |
+| **Kubernetes** | 集群（事实标准） | `kubectl apply -f` | 声明式控制器、CRI/CNI/CSI 插件生态、HPA / Operator / Helm | 本系列后三篇主场 |
+
+> [!tip] 💡 大白话
+> **Compose 管一个码头，Swarm 让几个码头联成小航线（同样用 Compose 文件写），K8s 则是整套智能港口体系。** 视频从「单机」直接跳到「智能城市」，中间这级是它真正的省略号。
+
+### F.7 🧩 编排职责全景：五大核心问题之外
+
+```mermaid
+flowchart TB
+  FIVE["视频版五大 服务发现 / 负载均衡 / 自愈 / 水平伸缩 / 滚动更新"] --> MORE["完整职责清单"]
+  MORE --> M1["调度与装箱 哪个节点放得下 亲和 / 反亲和 / 污点容忍"]
+  MORE --> M2["配置与密钥分发 ConfigMap / Secret / RBAC"]
+  MORE --> M3["存储编排 PV / PVC / StorageClass / CSI"]
+  MORE --> M4["批处理与定时任务 Job / CronJob"]
+  MORE --> M5["发布策略 蓝绿 / 金丝雀 / 灰度 与可逆性"]
+  MORE --> M6["故障域与可观测 拓扑分布 / PDB / 日志指标追踪"]
+  M1 --> OBJ["对应 K8s 对象 Scheduler / Deployment / StatefulSet / HPA / PDB ↗ 港口隐喻全解"]
+  M2 --> OBJ
+  M3 --> OBJ
+  M4 --> OBJ
+  M5 --> OBJ
+  M6 --> OBJ
+```
+
+> [!important] 别把「五大」当穷举
+> 视频的五大是**入门视角的能力清单**，用来解释「为什么需要编排」很到位；真做生产，[[#十、⭐ 百箱之乱与编排五大核心问题]] 里没有的**调度、配置分发、存储编排、发布策略**才是日常工作量所在。这几项 ↗ [[K8s从入门到精通：港口隐喻全解（详细整理版）]] 已展开，本附录只补「它们属于编排职责」这个框架。
+
+### F.8 八项检查的落地补强
+
+| 八项 | 视频给的 | ⭐ 落地手法（本轮补） |
+|---|---|---|
+| ① 别 `:latest` | 版本失控 | 固定 tag → 更进一步用 **digest**；CI 打 `git sha` |
+| ② 别 root | 安全风险 | `USER` / `runAsNonRoot` + `readOnlyRootFilesystem` + 去掉多余 capabilities（seccomp / AppArmor）+ `userns-remap` |
+| ③ `HEALTHCHECK` | 假活 | Docker 用 `HEALTHCHECK`；K8s 用三探针，且 **liveness 别去查数据库**（依赖挂了会误杀，交给 readiness） |
+| ④ `.dockerignore` | 上下文爆炸 | 见 [[#五、镜像瘦身：构建缓存与多阶段构建]] 补的片段 |
+| ⑤ 资源限制 | 吃光主机 | Docker `--memory` / `--cpus`；K8s `requests/limits`；注意 cgroups v2 与 driver 一致 |
+| ⑥ 日志吃光磁盘（推测） | 无 | `daemon.json` 配 `log-driver` / `log-opts`，或集中日志 + 轮转 |
+| ⑦ 别在可写层写文件（推测） | 数据丢失 | volume + `readOnlyRootFilesystem`；临时文件走 `tmpfs` |
+| ⑧ `SIGTERM` 优雅退出 | 无 | **exec form CMD 让应用成为 PID 1**；应用内注册 SIGTERM handler；K8s 配 `preStop` + `terminationGracePeriodSeconds`；需要收僵尸进程用 `tini` / `dumb-init` |
+
+```json
+// /etc/docker/daemon.json —— ⑥ 日志轮转的一种落法
+{
+  "log-driver": "json-file",
+  "log-opts": { "max-size": "10m", "max-file": "3" }
+}
+```
+
+> [!danger] ⭐ ⑧ 是八项里最容易「以为做了其实没做」的一条
+> 应用收到 `SIGTERM` 只是开始：还要**先摘流量**（K8s 靠 readiness 失败 + Endpoints 摘除）、**停止接新请求**、**等存量请求处理完**，再退出。shell form 的 `CMD`、nginx/PHP-FPM 这类 master-worker 模型、以及 `terminationGracePeriodSeconds`（默认 30s）超时被 `SIGKILL`，是三个高频翻车点 —— 正好把 [[#十三、HPA：自动扩缩与优雅退出]] 和 [[#十四、三探针、配置密钥分离与八条血泪教训]] 串起来。
+
+### F.9 106 环境补一条：把 Docker 构建的镜像送进 k3s
+
+> 依据 k3s 官方 *Air-Gap Install* 文档，节点使用 **k3s 内置 containerd**，官方给了三种预置镜像方式：**Private Registry Method / Manually Deploy Images / Embedded Registry Mirror**。所以 §十一 那句「Docker 构建的镜像照常能跑」要补一个前提：**镜像得先进到节点看得见的地方**。
+
+```bash
+# 方式 A（官方 Private Registry Method）：本机加载 → 打 tag → push，节点侧配 registries.yaml
+# 官方示例是 docker image load k3s-airgap-images-amd64.tar.zst（k3s 官方镜像包，换成自己的 tar 同理）
+docker tag myapp:v1 <private-registry>/myapp:v1
+docker push <private-registry>/myapp:v1
+# 节点侧：/etc/rancher/k3s/registries.yaml 指向私服，见 k3s「Private Registry Configuration」
+
+# 方式 B（官方 Manually Deploy Images）：把镜像 tar 放到节点目录，k3s 启动时自动导入
+docker save myapp:v1 -o myapp-v1.tar
+# 拷到节点：/var/lib/rancher/k3s/agent/images/myapp-v1.tar，然后重启 k3s
+```
+
+> [!note] 口径与边界
+> `/var/lib/rancher/k3s/agent/images/`、`registries.yaml`、`docker image load` / `docker save` 均为官方文档或 Docker 标准命令；**社区常用的 `k3s ctr images import` 未出现在本轮核实的官方页面正文里，故不写成"官方做法"**。你 106 是单机 k3s v1.36.2，业务镜像如果一直靠本机 Docker build，最省事的是方式 B 或直接搭个私服（呼应 [[#十六、落地对照：106 k3s 与已有三篇]] 的「国内镜像」坑）。
+
+### F.10 补充面试 / 复盘追问
+
+| 追问 | 答题要点 |
+|---|---|
+| 「K8s 不用 Docker 了」到底不用什么？ | 去的是 **dockershim**（CRI 适配层），不是 Docker 镜像；镜像按 **OCI** 格式由 containerd/CRI-O → runc 拉起；Docker 与 k3s containerd 不共享本地层，需 registry 或导入 |
+| 默认 bridge 为什么连不上隔壁容器名？ | 默认 bridge 只能按 IP 互访（`--link` 已过时），**user-defined bridge 才有容器名自动 DNS 解析**；`localhost` 在容器内永远指自己 |
+| `-p` 背后是什么？ | veth pair + 网桥 + **iptables DNAT/MASQUERADE**；发布端口可能绕过防火墙，需显式绑定或加规则 |
+| 「别以 root 运行」只有一句 `USER` 够吗？ | 还要 `user namespace`/rootless 映射、`runAsNonRoot`、只读根文件系统、capabilities/seccomp 收敛 |
+| 处理了 SIGTERM 就算优雅退出吗？ | 还要 PID 1 是应用（exec form）、先摘流量（readiness/Endpoints）、等存量请求、必要时 `preStop` 与 `tini` |
+| 编排只有「五大核心问题」吗？ | 那是入门视角；完整职责还含调度装箱、配置密钥分发、存储编排、批处理、发布策略、故障域与可观测 |
+
+### F.11 边界：本附录**不补**什么
+
+- `kubectl apply` 全链路、网络三层、调度三步、StatefulSet、PDB、可观测性三支柱、Helm chart 结构 → ↗ [[K8s从入门到精通：港口隐喻全解（详细整理版）]]
+- 五大故障分诊、六步排障法、QoS/RBAC → ↗ [[K8s避坑指南：从入门到生产实战（详细整理版）]]；22 张概念卡与症状反查 → ↗ [[K8s从入门到实战：22个核心概念一次讲透（详细整理版）]]
+- 具体内核版本 / 发行版默认值、CNI 插件参数、Registry 部署细节 → 属「按本机环境核实」类，不写死进笔记，避免把 🧩 项记成定论
+
+> [!tip] 💡 大白话
+> **视频把「集装箱 → 单机码头 → 智能港口」这条主线讲全了；本附录补的是水面下的桩：标准接口、内核机制、被跳过的一级台阶，以及八项检查到底怎么落地。**
+
+---
+
 > [!quote] 视频收尾
 > **别贪多，先把今天的 22 个分镜打扎实；部署顺利，有坑再来找我。**
 >
