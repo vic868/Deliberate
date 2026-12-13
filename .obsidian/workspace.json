@@ -11,10 +11,14 @@
             "id": "e7a7b303c61786dc",
             "type": "leaf",
             "state": {
-              "type": "empty",
-              "state": {},
+              "type": "markdown",
+              "state": {
+                "file": "11-高并发高可用/从告警到百万QPS！Java性能调优实战，这12分钟全是干货🔥（详细整理版）.md",
+                "mode": "source",
+                "source": true
+              },
               "icon": "lucide-file",
-              "title": "新标签页"
+              "title": "从告警到百万QPS！Java性能调优实战，这12分钟全是干货🔥（详细整理版）"
             }
           }
         ]
@@ -307,6 +311,7 @@
   },
   "active": "e7a7b303c61786dc",
   "lastOpenFiles": [
+    "11-高并发高可用/从告警到百万QPS！Java性能调优实战，这12分钟全是干货🔥.md",
     "19-PostgreSQL 与 pgvector/postgreSQL.excalidraw.md",
     "19-PostgreSQL 与 pgvector/02-pgvector 向量数据库操作教程.md",
     "19-PostgreSQL 与 pgvector/01-PostgreSQL 基础教程.md",
@@ -343,7 +348,6 @@
     "6-ai/LLM大模型Agent应用开发实战课程/01-第01-12章 Python与FastAPI基础/第 06 章｜FastAPI 快速入门 -FastAPI 和 Express ｜ NestJS ｜Spring Boot 对比-obisidian.md",
     "6-ai/LLM大模型Agent应用开发实战课程/01-第01-12章 Python与FastAPI基础/第 02 章｜Python AI 开发环境搭建-obisidian.md",
     "17-FastAPI/00-FastApiAdmin-项目总览.md",
-    "17-FastAPI/02-五层架构与请求全链路.md",
     "6-ai/4-大模型相关协议",
     "6-ai/LLM大模型Agent应用开发实战课程/05-第39章起 RAG企业知识库/RAG.drawio",
     "6-ai/LLM大模型Agent应用开发实战课程/电商服务-V2-LangChain聊天入口.drawio.png",
