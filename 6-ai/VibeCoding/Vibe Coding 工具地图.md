@@ -17,7 +17,7 @@ snapshot: 2026-09-10
 > 整理自 VibeCoding 技能包内置公开快照 `assets/repos.json`：==283 个项目、12 个分类、累计 8,426,726 Star==，快照日期 **2026-09-10**。源头为 [Awesome-VibeCoding](https://github.com/itgoyo/Awesome-VibeCoding) 通过 GitHub 公开接口汇总，收录门槛 Star ≥ 100 且与氛围编程强相关。
 > Star 数为快照值，实时状态以各仓库为准。本页只做整理与选型参考。
 
-> [!tip]- 大白话
+> [!tip] 大白话
 > 这不是要你全装一遍，而是先看清赛道有哪些层，再从自己缺的那一层挑 1–2 个。写法与规范见 [[Vibe Coding 上下文工程三层规范]]。
 
 ## 一、12 个分类总览

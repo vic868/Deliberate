@@ -17,7 +17,7 @@ source: 官方文档 + 2026 年社区实践整理
 > **AGENTS.md 是给所有 AI 工具看的「项目新人手册」，CLAUDE.md 是 Claude Code 专属的补充便签，SKILL.md 是只在任务需要时才抽出来的一页「操作手册」。** 三者叠加使用，而不是三选一。
 > 2026 年的核心共识不是「多写规则」，而是 ==渐进式披露（Progressive Disclosure）==：在对的时间、用对的量、为对的任务加载信息。
 
-> [!tip]- 大白话
+> [!tip] 大白话
 > 上下文窗口就像工作台桌面，摊开的文件越多，越找不到真正要用的那张。常驻桌面只放最关键的几页（AGENTS.md + CLAUDE.md），专业手册放抽屉（skills/），干哪件活才抽哪本。
 
 ## 导航
@@ -51,7 +51,7 @@ source: 官方文档 + 2026 年社区实践整理
 > [!important] 关键区别
 > `CLAUDE.md` 和 `AGENTS.md` 做的是**同一件事**（持久项目 context），区别只在工具兼容性；`SKILL.md` 是**另一种东西**——条件式加载。这也是「不该把所有东西塞进 CLAUDE.md」的根本原因。
 
-> [!tip]- 大白话
+> [!tip] 大白话
 > 前两个文件是「每天上班都带着的工牌」，SKILL.md 是「工具箱抽屉里的维修手册」，平时只露出抽屉标签（name + description）。
 
 ---
@@ -71,7 +71,7 @@ source: 官方文档 + 2026 年社区实践整理
 
 社区常用的 **5% 法则**：常驻 context（AGENTS.md + CLAUDE.md）应低于有效窗口的 5%；超过 500 行是明确警讯。
 
-> [!tip]- 大白话
+> [!tip] 大白话
 > 把整栋楼的图纸背在身上不会让人更会修水管，只会让人走不动。给「不能碰的红线 + 常用命令」就够了。
 
 ---
@@ -123,7 +123,7 @@ source: 官方文档 + 2026 年社区实践整理
 > [!info] 嵌套与优先级
 > monorepo 可在每个 `packages/<x>/` 下再放一份 `AGENTS.md`；agent 读取**目录树中最近的一份**，就近的优先。官方举例：OpenAI 主仓库有 88 个 AGENTS.md。Claude Code 的 `CLAUDE.md` 也支持目录层级，父目录→工作目录依次拼接（不是覆盖）。
 
-> [!tip]- 大白话
+> [!tip] 大白话
 > 写一个「新人第一天会踩的坑」清单就够了，别写成项目百科全书；不同子项目有不同规矩，就在子目录各放一份。
 
 ---
@@ -176,7 +176,7 @@ See @README.md for project overview and @package.json for npm commands.
 - `/context all`：确认哪些 memory 文件真的被加载
 - `/doctor prompt-audit`：**审计**过期、冲突、指向不存在文件的指令（需 v2.1.283+），默认覆盖 CLAUDE.md、AGENTS.md、rules、skills、commands
 
-> [!tip]- 大白话
+> [!tip] 大白话
 > CLAUDE.md 只写「Claude Code 特有的习惯」，通用规矩写 `@AGENTS.md` 一行引用过去，避免两边各写一遍最后对不上。
 
 ---
@@ -290,7 +290,7 @@ allowed-tools: Read, Grep, Glob
 - For rollback procedures, see [references/rollback.md](references/rollback.md)
 ```
 
-> [!tip]- 大白话
+> [!tip] 大白话
 > description 就是抽屉上的标签，写含糊了 agent 永远想不起打开；正文是手册正文，写太啰嗦等于每次干活都背着一本厚书。
 
 ### 5.5 与 CLAUDE.md 的协同
