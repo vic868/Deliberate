@@ -311,6 +311,7 @@
   },
   "active": "e7a7b303c61786dc",
   "lastOpenFiles": [
+    "6-ai/VibeCoding/Vibe Coding 工具地图.md",
     "6-ai/VibeCoding/Vibe Coding 上下文工程三层规范.md",
     "6-ai/VibeCoding",
     "9-k8s/4-状态型中间件上不上K8s.md",
@@ -340,7 +341,6 @@
     "6-ai/LLM大模型Agent应用开发实战课程/05-第39章起 RAG企业知识库/大模型总幻觉？RAG 一次讲透.md",
     "18-LangChain/LangChain-ChatOpenAI-调用链路.drawio",
     "19-PostgreSQL 与 pgvector/Markdown 图像_0.md",
-    "19-PostgreSQL 与 pgvector/Markdown 图像.md",
     "2-redis/Redis-架构与面试.drawio",
     "2-redis/Redis-架构与面试-总览.png",
     "18-LangChain/code/langsmith_demo.py",
