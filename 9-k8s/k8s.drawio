@@ -78,6 +78,9 @@
             <mxPoint x="89" y="567" as="targetPoint" />
           </mxGeometry>
         </mxCell>
+        <mxCell id="kPdpKVg4H_s5j-9SuJd6-26" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;" value="&lt;span style=&quot;color: rgb(34, 34, 34); font-family: &amp;quot;??&amp;quot;, &amp;quot;??&amp;quot;, ui-sans-serif, -apple-system, &amp;quot;system-ui&amp;quot;, system-ui, &amp;quot;Segoe UI&amp;quot;, &amp;quot;Google Sans Flex&amp;quot;, Roboto, &amp;quot;Inter Variable&amp;quot;, Inter, &amp;quot;Apple Color Emoji&amp;quot;, &amp;quot;Segoe UI Emoji&amp;quot;, &amp;quot;Segoe UI Symbol&amp;quot;, sans-serif; font-size: 16px; text-align: start; caret-color: rgb(34, 34, 34); background-color: rgb(255, 255, 255);&quot;&gt;K8S的原则是每个pod有自己的IP&lt;/span&gt;" vertex="1">
+          <mxGeometry height="64" width="348" x="903" y="-277" as="geometry" />
+        </mxCell>
       </root>
     </mxGraphModel>
   </diagram>
