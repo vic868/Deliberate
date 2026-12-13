@@ -13,10 +13,10 @@
             "state": {
               "type": "smm",
               "state": {
-                "file": "6-ai/01-python/13-基础课10-11-模块与文件IO.smm.md"
+                "file": "6-ai/01-python/12-基础课08-10-函数与函数式.smm.md"
               },
               "icon": "smm-icon",
-              "title": "13-基础课10-11-模块与文件IO.smm"
+              "title": "12-基础课08-10-函数与函数式.smm"
             }
           }
         ]
@@ -159,7 +159,7 @@
             "state": {
               "type": "outline",
               "state": {
-                "file": "6-ai/01-python/13-基础课10-11-模块与文件IO.smm.md",
+                "file": "6-ai/01-python/12-基础课08-10-函数与函数式.smm.md",
                 "followCursor": false,
                 "showSearch": false,
                 "searchQuery": ""
@@ -307,8 +307,9 @@
       }
     ]
   },
-  "active": "69b72e3490e469f5",
+  "active": "e7a7b303c61786dc",
   "lastOpenFiles": [
+    "6-ai/01-python/13-基础课10-11-模块与文件IO.smm.md",
     "6-ai/VibeCoding/Vibe Coding 上下文工程三层规范.md",
     "6-ai/VibeCoding/Vibe Coding 工具地图.md",
     "9-k8s/Docker编排到底难在哪？（详细整理版）.md",
@@ -338,7 +339,6 @@
     "6-ai/LLM大模型Agent应用开发实战课程/05-第39章起 RAG企业知识库/大模型总幻觉？RAG 一次讲透（详细整理版）.md",
     "6-ai/LLM大模型Agent应用开发实战课程/05-第39章起 RAG企业知识库/大模型总幻觉？RAG 一次讲透.md",
     "18-LangChain/LangChain-ChatOpenAI-调用链路.drawio",
-    "19-PostgreSQL 与 pgvector/Markdown 图像_0.md",
     "2-redis/Redis-架构与面试.drawio",
     "2-redis/Redis-架构与面试-总览.png",
     "18-LangChain/code/langsmith_demo.py",
