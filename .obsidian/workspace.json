@@ -13,12 +13,12 @@
             "state": {
               "type": "markdown",
               "state": {
-                "file": "9-k8s/K8s避坑指南：从入门到生产实战.md",
+                "file": "9-k8s/K8s避坑指南：从入门到生产实战（详细整理版）.md",
                 "mode": "preview",
                 "source": true
               },
               "icon": "lucide-file",
-              "title": "K8s避坑指南：从入门到生产实战"
+              "title": "K8s避坑指南：从入门到生产实战（详细整理版）"
             }
           }
         ]
@@ -309,13 +309,14 @@
       }
     ]
   },
-  "active": "e7a7b303c61786dc",
+  "active": "69b72e3490e469f5",
   "lastOpenFiles": [
+    "9-k8s/K8s从入门到实战：22个核心概念一次讲透.md",
+    "9-k8s/K8s避坑指南：从入门到生产实战.md",
     "9-k8s/K8s避坑指南：从入门到生产实战（详细整理版）.md",
     "9-k8s/0-K8s网络请求全过程.md",
     "9-k8s/1-SpringBoot上K8s与入口证书管理.md",
     "9-k8s/6-实战-业务上k3s与对接Docker中间件.md",
-    "9-k8s/K8s避坑指南：从入门到生产实战.md",
     "9-k8s/4-状态型中间件上不上K8s.md",
     "9-k8s/5-106服务梳理与K8s迁移规划.md",
     "9-k8s/3-入口层-Nginx-Ingress-Gateway.md",
@@ -340,7 +341,6 @@
     "4-db/MySQL深度优化与MGR高可用面试题.md",
     "2-redis/Redis-架构与面试.drawio",
     "2-redis/Redis-架构与面试-总览.png",
-    "18-LangChain/00-LangChain V1.0 学习总览.md",
     "18-LangChain/code/langsmith_demo.py",
     "18-LangChain/code/inspect_langchain_api.py",
     "18-LangChain/code",
