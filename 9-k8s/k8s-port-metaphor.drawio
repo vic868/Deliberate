@@ -1,0 +1,143 @@
+<mxfile host="app.diagrams.net" modified="2026-12-13T15:22:00.000Z" agent="Gemini" version="24.7.8">
+  <diagram id="k8s-port-full" name="K8s港口隐喻全解">
+    <mxGraphModel dx="1600" dy="950" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="2200" pageHeight="1400" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+
+        <!-- 1. 演进与隐喻区 -->
+        <mxCell id="lane-1" value="1. 演进与港口隐喻（字幕：手工码头 → K8s港口管理系统）" style="swimlane;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="40" y="40" width="640" height="240" as="geometry" />
+        </mxCell>
+        <mxCell id="n-docker" value="手工 docker run&#xa;[字幕：几箱子尚可，20个扩容崩溃]" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;" vertex="1" parent="lane-1">
+          <mxGeometry x="30" y="55" width="170" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="n-compose" value="Compose / Swarm&#xa;[字幕：跨机编排百级规模力不从心]" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;" vertex="1" parent="lane-1">
+          <mxGeometry x="235" y="55" width="170" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="n-k8s" value="K8s 港口管理系统&#xa;[字幕：源自Google Borg，2014开源&#xa;指挥调度与状态维持，不直接搬箱子]" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontStyle=1;" vertex="1" parent="lane-1">
+          <mxGeometry x="440" y="50" width="175" height="85" as="geometry" />
+        </mxCell>
+        <mxCell id="n-note1" value="字幕关键点：声明式管理——你声明要多少个/什么状态，K8s负责达到并维持。" style="shape=note;whiteSpace=wrap;html=1;backgroundOutline=1;darkOpacity=0.05;fillColor=#f5f5f5;strokeColor=#666666;align=left;" vertex="1" parent="lane-1">
+          <mxGeometry x="30" y="150" width="585" height="65" as="geometry" />
+        </mxCell>
+        <mxCell id="e-1-1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" edge="1" parent="lane-1" source="n-docker" target="n-compose">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e-1-2" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;" edge="1" parent="lane-1" source="n-compose" target="n-k8s">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- 2. 控制面与节点区 -->
+        <mxCell id="lane-2" value="2. 控制面（调度塔）与节点（泊位）架构" style="swimlane;whiteSpace=wrap;html=1;fillColor=#e1d5e7;strokeColor=#9673a6;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="710" y="40" width="720" height="240" as="geometry" />
+        </mxCell>
+        <mxCell id="n-apiserver" value="API Server（唯一入口）&#xa;[字幕：验身份、查权限、校YAML、存etcd]" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#9673a6;fontStyle=1;" vertex="1" parent="lane-2">
+          <mxGeometry x="30" y="50" width="190" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="n-etcd" value="etcd（档案室/记忆）&#xa;[字幕：存期望状态与集群实时状态]" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#9673a6;" vertex="1" parent="lane-2">
+          <mxGeometry x="250" y="50" width="190" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="n-sched" value="Scheduler（调度员）&#xa;[字幕：评估资源/标签/亲和性选Node]" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#9673a6;" vertex="1" parent="lane-2">
+          <mxGeometry x="470" y="50" width="220" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="n-cm" value="Controller Manager（巡检员）&#xa;[字幕：持续对比实际与期望，偏差即修正]" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#9673a6;" vertex="1" parent="lane-2">
+          <mxGeometry x="30" y="145" width="210" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="n-kubelet" value="kubelet（泊位管家/大脑）&#xa;[字幕：Watch指令、启停容器、健康检查、汇报]" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;" vertex="1" parent="lane-2">
+          <mxGeometry x="265" y="145" width="215" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="n-kproxy" value="kube-proxy（神经）+ Runtime（手脚）&#xa;[字幕：维护网络规则；拉镜像/建进程/管生命周期]" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;" vertex="1" parent="lane-2">
+          <mxGeometry x="495" y="145" width="205" height="70" as="geometry" />
+        </mxCell>
+
+        <!-- 3. kubectl apply 光球全链路 -->
+        <mxCell id="lane-3" value="3. kubectl apply 光球执行链路（字幕核心流程）" style="swimlane;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="1460" y="40" width="700" height="240" as="geometry" />
+        </mxCell>
+        <mxCell id="n-step1" value="① 客户端提交&#xa;kubectl apply -f deploy.yaml" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#d6b656;" vertex="1" parent="lane-3">
+          <mxGeometry x="25" y="55" width="160" height="65" as="geometry" />
+        </mxCell>
+        <mxCell id="n-step2" value="② API Server + etcd&#xa;认证/鉴权/校验 → 写入期望状态" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#d6b656;" vertex="1" parent="lane-3">
+          <mxGeometry x="210" y="55" width="190" height="65" as="geometry" />
+        </mxCell>
+        <mxCell id="n-step3" value="③ Scheduler 选节点&#xa;评估资源/标签/亲和性 → 回写绑定" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#d6b656;" vertex="1" parent="lane-3">
+          <mxGeometry x="425" y="55" width="245" height="65" as="geometry" />
+        </mxCell>
+        <mxCell id="n-step4" value="④ kubelet 拉起 Pod&#xa;Watch到任务 → 拉镜像/起容器/健康检查/上报" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;" vertex="1" parent="lane-3">
+          <mxGeometry x="210" y="145" width="460" height="65" as="geometry" />
+        </mxCell>
+        <mxCell id="e-3-1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;" edge="1" parent="lane-3" source="n-step1" target="n-step2">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e-3-2" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;" edge="1" parent="lane-3" source="n-step2" target="n-step3">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e-3-3" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;" edge="1" parent="lane-3" source="n-step3" target="n-step4">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- 4. 核心资源与流量网络 -->
+        <mxCell id="lane-4" value="4. 核心资源、配置隔离与三层网络（Pod / Deployment / Service / Namespace / Ingress / NetworkPolicy）" style="swimlane;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="40" y="320" width="1040" height="270" as="geometry" />
+        </mxCell>
+        <mxCell id="n-pod" value="Pod（最小调度单元）&#xa;[字幕：可含多容器，共享Network Namespace与Volume&#xa;同IP/localhost通信，独立启停与升级]" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#82b366;" vertex="1" parent="lane-4">
+          <mxGeometry x="30" y="50" width="230" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="n-deploy" value="Deployment &amp; ReplicaSet&#xa;[字幕：Deployment管版本/滚动更新/回滚&#xa;ReplicaSet维持副本数并自动补齐故障Pod]" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#82b366;" vertex="1" parent="lane-4">
+          <mxGeometry x="290" y="50" width="240" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="n-svc" value="Service &amp; Ingress&#xa;[字幕：Label Selector匹配Pod并动态更新Endpoints&#xa;ClusterIP / NodePort / LoadBalancer；Ingress做7层路由]" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#82b366;" vertex="1" parent="lane-4">
+          <mxGeometry x="560" y="50" width="245" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="n-ns" value="Namespace / ConfigMap / Secret / NetworkPolicy&#xa;[字幕：dev/staging/prod逻辑隔离；配置与敏感信息解耦&#xa;默认网络互通，NetworkPolicy实现微隔离]" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#82b366;" vertex="1" parent="lane-4">
+          <mxGeometry x="825" y="50" width="195" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="n-net3" value="三层网络字幕总结：&#xa;1) Pod网络：扁平网络，各Pod独立IP直连，由CNI（Calico / Flannel / Cilium）铺设&#xa;2) Service网络：ClusterIP虚拟IP，靠iptables或IPVS规则转发&#xa;3) 外部访问：NodePort / LoadBalancer / Ingress" style="shape=note;whiteSpace=wrap;html=1;backgroundOutline=1;darkOpacity=0.05;fillColor=#f5f5f5;strokeColor=#666666;align=left;" vertex="1" parent="lane-4">
+          <mxGeometry x="30" y="160" width="990" height="85" as="geometry" />
+        </mxCell>
+
+        <!-- 5. 存储、调度策略与 RBAC -->
+        <mxCell id="lane-5" value="5. 持久化存储、调度策略与 RBAC 安全" style="swimlane;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="1110" y="320" width="1050" height="270" as="geometry" />
+        </mxCell>
+        <mxCell id="n-storage" value="PV / PVC / StorageClass / StatefulSet&#xa;[字幕：PV实际存储，PVC声明需求，StorageClass动态供应&#xa;有状态应用如MySQL主从用StatefulSet保稳定名与独立存储]" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#b85450;" vertex="1" parent="lane-5">
+          <mxGeometry x="30" y="50" width="320" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="n-sched-rule" value="调度过滤、打分与资源配额&#xa;[字幕：过滤→打分→绑定；requests保底线、limits卡上限&#xa;Taint排斥（Toleration放行）与Affinity偏好互补]" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#b85450;" vertex="1" parent="lane-5">
+          <mxGeometry x="375" y="50" width="325" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="n-rbac" value="RBAC 权限控制&#xa;[字幕：默认拒绝；Role/RoleBinding限命名空间&#xa;ClusterRole/ClusterRoleBinding全集群；遵循最小权限]" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#b85450;" vertex="1" parent="lane-5">
+          <mxGeometry x="725" y="50" width="295" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="n-note5" value="字幕提示：生产环境避免直接绑定 cluster-admin；Java等慢启动应用需配合探针避免误杀。" style="shape=note;whiteSpace=wrap;html=1;backgroundOutline=1;darkOpacity=0.05;fillColor=#f5f5f5;strokeColor=#666666;align=left;" vertex="1" parent="lane-5">
+          <mxGeometry x="30" y="165" width="990" height="75" as="geometry" />
+        </mxCell>
+
+        <!-- 6. 探针、避坑、排障、可观测与进阶 -->
+        <mxCell id="lane-6" value="6. 健康探针、生产避坑、排障命令、可观测性与进阶生态" style="swimlane;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="40" y="630" width="2120" height="300" as="geometry" />
+        </mxCell>
+        <mxCell id="n-probe" value="三大探针&#xa;• Startup：慢启动保护&#xa;• Liveness：存活检查，失败重启容器&#xa;• Readiness：就绪检查，失败摘除Endpoints" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#6c8ebf;align=left;" vertex="1" parent="lane-6">
+          <mxGeometry x="30" y="50" width="310" height="105" as="geometry" />
+        </mxCell>
+        <mxCell id="n-debug" value="排障公式与高频命令&#xa;• 万能三步：describe pod / logs / logs --previous&#xa;• 常用命令：logs -f --tail=100 -c / top / get -o wide / port-forward / edit" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#6c8ebf;align=left;" vertex="1" parent="lane-6">
+          <mxGeometry x="365" y="50" width="445" height="105" as="geometry" />
+        </mxCell>
+        <mxCell id="n-pitfall" value="生产避坑与部署演练&#xa;• 避坑：不设资源限制、Liveness过敏感、缺PDB、缺ResourceQuota/LimitRange&#xa;• 部署：拆YAML → --dry-run=client校验 → apply → get pods/logs/port-forward验证" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#6c8ebf;align=left;" vertex="1" parent="lane-6">
+          <mxGeometry x="835" y="50" width="560" height="105" as="geometry" />
+        </mxCell>
+        <mxCell id="n-obs" value="可观测三大支柱&#xa;• Metrics：Prometheus + Grafana&#xa;• Logs：ELK 或 Loki + Promtail + Grafana&#xa;• Tracing：Jaeger / Zipkin（Grafana关联联动）" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#6c8ebf;align=left;" vertex="1" parent="lane-6">
+          <mxGeometry x="1420" y="50" width="335" height="105" as="geometry" />
+        </mxCell>
+        <mxCell id="n-adv" value="进阶工具与学习建议&#xa;• Helm（Chart.yaml / values.yaml / templates）&#xa;• 进阶：ArgoCD/Flux（GitOps）、HPA、Istio（流量治理/mTLS）&#xa;• 学习：动手实验平台 + CKA + 官方文档" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#6c8ebf;align=left;" vertex="1" parent="lane-6">
+          <mxGeometry x="1780" y="50" width="310" height="105" as="geometry" />
+        </mxCell>
+        <mxCell id="n-final" value="全片收尾字幕：从手工码头到智能港口——K8s不是目的，解决实际问题、边用边学才是关键。" style="shape=note;whiteSpace=wrap;html=1;backgroundOutline=1;darkOpacity=0.05;fillColor=#fff2cc;strokeColor=#d6b656;align=left;fontStyle=1;" vertex="1" parent="lane-6">
+          <mxGeometry x="30" y="180" width="2060" height="80" as="geometry" />
+        </mxCell>
+
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
