@@ -13,10 +13,10 @@
             "state": {
               "type": "drawio-file-view",
               "state": {
-                "file": "9-k8s/k8s-by-topic.drawio"
+                "file": "9-k8s/k8s-port-metaphor-detailed.drawio"
               },
               "icon": "pencil-ruler",
-              "title": "k8s-by-topic"
+              "title": "k8s-port-metaphor-detailed"
             }
           }
         ]
@@ -159,7 +159,7 @@
             "state": {
               "type": "outline",
               "state": {
-                "file": "9-k8s/k8s-by-topic.drawio",
+                "file": "9-k8s/k8s-port-metaphor-detailed.drawio",
                 "followCursor": false,
                 "showSearch": false,
                 "searchQuery": ""
@@ -308,10 +308,11 @@
       }
     ]
   },
-  "active": "69b72e3490e469f5",
+  "active": "e7a7b303c61786dc",
   "lastOpenFiles": [
-    "9-k8s/k8s-port-metaphor.drawio",
     "9-k8s/k8s-by-topic.drawio",
+    "9-k8s/k8s-port-metaphor-detailed.drawio",
+    "9-k8s/k8s-port-metaphor.drawio",
     "9-k8s/K8s避坑指南：从入门到生产实战.md",
     "9-k8s/K8s从入门到精通：港口隐喻全解（详细整理版）.md",
     "9-k8s/K8s从入门到精通：港口隐喻全解.md",
@@ -346,7 +347,6 @@
     "2-redis/Redis-架构与面试-总览.png",
     "18-LangChain/code/langsmith_demo.py",
     "18-LangChain/code/inspect_langchain_api.py",
-    "18-LangChain/code",
     "6-ai/LLM大模型Agent应用开发实战课程/03-第20-28章 LangChain/StateGraph数据结构-P1构建期.drawio.svg",
     "6-ai/LLM大模型Agent应用开发实战课程/03-第20-28章 LangChain/StateGraph数据结构-P1构建期.drawio.png",
     "6-ai/LLM大模型Agent应用开发实战课程/电商服务-V2-LangChain聊天入口.drawio.png",
