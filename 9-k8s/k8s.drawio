@@ -1,4 +1,4 @@
-<mxfile host="Electron">
+<mxfile host="Electron" pages="3">
   <diagram name="第 1 页" id="4Xa9B-rHqy8aKu_lslbx">
     <mxGraphModel dx="1637" dy="930" grid="0" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="0" pageScale="1" pageWidth="827" pageHeight="1169" math="0" shadow="0">
       <root>
@@ -7,6 +7,28 @@
         <mxCell id="m1barVbjy-f1xtZWpWQ7-1" parent="1" style="rounded=0;whiteSpace=wrap;html=1;" value="" vertex="1">
           <mxGeometry height="60" width="120" x="-118" y="122" as="geometry" />
         </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="6gxKkkYwZcKwXzfui_s2" name="k8s 网络模型">
+    <mxGraphModel dx="1637" dy="1330" grid="0" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="0" pageScale="1" pageWidth="827" pageHeight="1169" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="kPdpKVg4H_s5j-9SuJd6-1" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;" value="K8S 网络模型 ·&amp;nbsp; 三层架构" vertex="1">
+          <mxGeometry height="30" width="363" x="18" y="-206" as="geometry" />
+        </mxCell>
+        <mxCell id="kPdpKVg4H_s5j-9SuJd6-2" parent="1" style="rounded=0;whiteSpace=wrap;html=1;" value="" vertex="1">
+          <mxGeometry height="61" width="716" x="-146" y="-83" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram name="第 2 页 的副本" id="rKx4ypfUox2DsEjDssDM">
+    <mxGraphModel dx="1237" dy="930" grid="0" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="0" pageScale="1" pageWidth="827" pageHeight="1169" math="0" shadow="0">
+      <root>
+        <mxCell id="xI0lKaJxfRxegYLIbKL6-0" />
+        <mxCell id="xI0lKaJxfRxegYLIbKL6-1" parent="xI0lKaJxfRxegYLIbKL6-0" />
       </root>
     </mxGraphModel>
   </diagram>
