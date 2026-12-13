@@ -11,12 +11,14 @@
             "id": "e7a7b303c61786dc",
             "type": "leaf",
             "state": {
-              "type": "smm",
+              "type": "markdown",
               "state": {
-                "file": "6-ai/01-python/12-基础课08-10-函数与函数式.smm.md"
+                "file": "9-k8s/K8s从入门到精通：港口隐喻全解.md",
+                "mode": "preview",
+                "source": true
               },
-              "icon": "smm-icon",
-              "title": "12-基础课08-10-函数与函数式.smm"
+              "icon": "lucide-file",
+              "title": "K8s从入门到精通：港口隐喻全解"
             }
           }
         ]
@@ -159,7 +161,7 @@
             "state": {
               "type": "outline",
               "state": {
-                "file": "6-ai/01-python/12-基础课08-10-函数与函数式.smm.md",
+                "file": "9-k8s/K8s从入门到精通：港口隐喻全解.md",
                 "followCursor": false,
                 "showSearch": false,
                 "searchQuery": ""
@@ -307,8 +309,11 @@
       }
     ]
   },
-  "active": "69b72e3490e469f5",
+  "active": "e7a7b303c61786dc",
   "lastOpenFiles": [
+    "9-k8s/K8s从入门到精通：港口隐喻全解（详细整理版）.md",
+    "9-k8s/K8s从入门到精通：港口隐喻全解.md",
+    "6-ai/01-python/12-基础课08-10-函数与函数式.smm.md",
     "9-k8s/k8s.drawio",
     "6-ai/01-python/13-基础课10-11-模块与文件IO.smm.md",
     "6-ai/VibeCoding/Vibe Coding 上下文工程三层规范.md",
@@ -319,11 +324,9 @@
     "9-k8s/Docker编排到底难在哪？ (1).md",
     "9-k8s/Docker编排到底难在哪？ (1).md.crdownload",
     "9-k8s/K8s避坑指南：从入门到生产实战（详细整理版）.md",
-    "9-k8s/K8s从入门到精通：港口隐喻全解（详细整理版）.md",
     "4-db/Docker编排到底难在哪？.md",
     "9-k8s/K8s从入门到实战：22个核心概念一次讲透（详细整理版）.md",
     "4-db/Mysql 事务.md",
-    "9-k8s/K8s从入门到精通：港口隐喻全解.md",
     "9-k8s/K8s从入门到实战：22个核心概念一次讲透.md",
     "9-k8s/K8s避坑指南：从入门到生产实战.md",
     "9-k8s/0-K8s网络请求全过程.md",
@@ -347,7 +350,6 @@
     "17-FastAPI/FastApiAdmin-架构图集.drawio",
     "6-ai/LLM大模型Agent应用开发实战课程/03-第20-28章 LangChain/StateGraph数据结构-P1构建期.drawio.svg",
     "6-ai/LLM大模型Agent应用开发实战课程/03-第20-28章 LangChain/StateGraph数据结构-P1构建期.drawio.png",
-    "6-ai/LLM大模型Agent应用开发实战课程/01-第01-12章 Python与FastAPI基础/未命名绘图.drawio",
     "6-ai/LLM大模型Agent应用开发实战课程/电商服务-V2-LangChain聊天入口.drawio.png",
     "Pasted image 20261209132943.png",
     "Pasted image 20261209132631.png",

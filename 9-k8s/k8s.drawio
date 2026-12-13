@@ -24,6 +24,24 @@
         <mxCell id="kPdpKVg4H_s5j-9SuJd6-3" parent="1" style="rounded=0;whiteSpace=wrap;html=1;" value="Ingress Controller" vertex="1">
           <mxGeometry height="60" width="120" x="145" y="-51" as="geometry" />
         </mxCell>
+        <mxCell id="kPdpKVg4H_s5j-9SuJd6-4" parent="1" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;" value="Service Network 虚拟 ClusterIP (iptables/IPVS)" vertex="1">
+          <mxGeometry height="136" width="716" x="-153" y="247" as="geometry" />
+        </mxCell>
+        <mxCell id="kPdpKVg4H_s5j-9SuJd6-5" parent="1" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;" value="Ingress Layer 七层 HTTP 入口" vertex="1">
+          <mxGeometry height="136" width="716" x="-161" y="551" as="geometry" />
+        </mxCell>
+        <mxCell id="kPdpKVg4H_s5j-9SuJd6-6" parent="1" style="ellipse;whiteSpace=wrap;html=1;shapeInside=1;aspect=fixed;" value="svc-a&lt;div&gt;10.96.0.1&lt;/div&gt;" vertex="1">
+          <mxGeometry height="80" width="80" x="-20" y="294" as="geometry" />
+        </mxCell>
+        <mxCell id="kPdpKVg4H_s5j-9SuJd6-7" parent="1" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;" value="Service Network 虚拟 ClusterIP (iptables/IPVS)" vertex="1">
+          <mxGeometry height="136" width="716" x="-153" y="247" as="geometry" />
+        </mxCell>
+        <mxCell id="kPdpKVg4H_s5j-9SuJd6-8" parent="1" style="ellipse;whiteSpace=wrap;html=1;shapeInside=1;aspect=fixed;" value="svc-a&lt;div&gt;10.96.0.1&lt;/div&gt;" vertex="1">
+          <mxGeometry height="80" width="80" x="-20" y="294" as="geometry" />
+        </mxCell>
+        <mxCell id="kPdpKVg4H_s5j-9SuJd6-9" parent="1" style="ellipse;whiteSpace=wrap;html=1;shapeInside=1;aspect=fixed;" value="svc-b&lt;div&gt;10.96.0.2&lt;/div&gt;" vertex="1">
+          <mxGeometry height="80" width="80" x="237" y="294" as="geometry" />
+        </mxCell>
       </root>
     </mxGraphModel>
   </diagram>
