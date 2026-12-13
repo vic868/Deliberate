@@ -13,12 +13,12 @@
             "state": {
               "type": "markdown",
               "state": {
-                "file": "9-k8s/4-状态型中间件上不上K8s.md",
+                "file": "9-k8s/Docker编排到底难在哪？（详细整理版）.md",
                 "mode": "preview",
                 "source": true
               },
               "icon": "lucide-file",
-              "title": "4-状态型中间件上不上K8s"
+              "title": "Docker编排到底难在哪？（详细整理版）"
             }
           }
         ]
@@ -161,7 +161,7 @@
             "state": {
               "type": "outline",
               "state": {
-                "file": "19-PostgreSQL 与 pgvector/postgreSQL.excalidraw.md",
+                "file": "9-k8s/Docker编排到底难在哪？（详细整理版）.md",
                 "followCursor": false,
                 "showSearch": false,
                 "searchQuery": ""
@@ -243,7 +243,7 @@
             }
           }
         ],
-        "currentTab": 11
+        "currentTab": 4
       }
     ],
     "direction": "horizontal",
@@ -309,8 +309,9 @@
       }
     ]
   },
-  "active": "69b72e3490e469f5",
+  "active": "ecf36b4732fa4f93",
   "lastOpenFiles": [
+    "9-k8s/4-状态型中间件上不上K8s.md",
     "9-k8s/Docker编排到底难在哪？（详细整理版）.md",
     "9-k8s/Docker编排到底难在哪？ (1).md",
     "9-k8s/Docker编排到底难在哪？ (1).md.crdownload",
@@ -325,7 +326,6 @@
     "9-k8s/0-K8s网络请求全过程.md",
     "9-k8s/1-SpringBoot上K8s与入口证书管理.md",
     "9-k8s/6-实战-业务上k3s与对接Docker中间件.md",
-    "9-k8s/4-状态型中间件上不上K8s.md",
     "9-k8s/5-106服务梳理与K8s迁移规划.md",
     "9-k8s/3-入口层-Nginx-Ingress-Gateway.md",
     "19-PostgreSQL 与 pgvector/postgreSQL.excalidraw.md",

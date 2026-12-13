@@ -57,6 +57,7 @@ tags:
 > - **同系列三篇**：[[K8s避坑指南：从入门到生产实战（详细整理版）]]（叙事主线 + 五大故障分诊）、[[K8s从入门到实战：22个核心概念一次讲透（详细整理版）]]（概念字典）、[[K8s从入门到精通：港口隐喻全解（详细整理版）]]（架构进阶 + 生产化）
 > - **本目录实测笔记**：[[2-系统架构总览]]、[[0-K8s网络请求全过程]]、[[3-入口层-Nginx-Ingress-Gateway]]、[[1-SpringBoot上K8s与入口证书管理]]、[[4-状态型中间件上不上K8s]]、[[5-106服务梳理与K8s迁移规划]]、[[6-实战-业务上k3s与对接Docker中间件]]
 > - **定位**：==Docker 基础与容器编排前传==，负责「容器为什么能隔离、镜像为什么小、单机怎么编、为什么必须上编排」；K8s 细节以同系列三篇为准。
+> - ⭐ **全面性审计**：[[#附录 F：超出视频的编排主题补全（覆盖度审计）]] —— 视频内容已全覆盖，但「Docker 编排」这个主题本身还有若干重要缺口，集中补在附录 F。
 
 ## 本篇导航
 
@@ -83,6 +84,7 @@ tags:
 - [[#附录 C：30 秒速查与起飞前八项检查]]
 - [[#附录 D：术语中英对照]]
 - [[#附录 E：与三篇 K8s 笔记的分工与阅读顺序]]
+- [[#附录 F：超出视频的编排主题补全（覆盖度审计）]]
 
 ---
 
@@ -188,6 +190,9 @@ flowchart TB
 > [!tip] 💡 大白话
 > **namespace 管「看不见别人」，cgroups 管「吃不过量」，UnionFS 管「相同的东西只存一份」。**
 
+> [!note] 🧩 口径精修：UnionFS 是统称，`overlay2` 才是现在的实现
+> 按 Docker 官方 `overlay2` 文档：镜像层是只读的 `lowerdir`，容器可写层是 `upperdir`，统一视图是 `merged`；首次改已有文件触发 `copy_up`（**文件级**复制，大文件改一小块也要整份拷），这正是「可写层一删就归零」的机制来源。前置条件：Linux 内核 ≥ 4.0（RHEL/CentOS 3.10.0-514+），xfs 需 `d_type=true`；`docker info` 看 `Storage Driver`。详见 [[#附录 F：超出视频的编排主题补全（覆盖度审计）]]。
+
 ---
 
 ## 四、Docker 三件套与 Dockerfile
@@ -257,6 +262,20 @@ CMD ["node", "dist/main.js"]
 > [!success] ⭐ 视频给的量化结果
 > **1.38G → 49MB，体积降 96%**；拉取快、**攻击面小**、部署嗖嗖的。（按 1024 换算 1.38G≈1413MB，49MB 约占 3.5%，与「降 96%」自洽。）
 
+> [!warning] 🧩 让上面这份骨架真能跑，还差两件
+> `COPY . .` 会把本机的 `node_modules` 覆盖掉已装好的依赖、也会把 `.git` 塞进构建上下文 —— 八项检查里的 `.dockerignore` 必须配套：
+>
+> ```text
+> # .dockerignore
+> node_modules
+> .git
+> dist
+> *.log
+> .env
+> ```
+>
+> `USER node` 之后的 `COPY` 产物属主是 root（可读但不可写），需要写目录时用 `COPY --chown=node:node`。另外 `CMD ["node", ...]` 这种 **exec form** 才让 node 成为 PID 1、能直接收到 `SIGTERM`；写成 `CMD node dist/main.js` 的 shell form 会多一层 sh，信号转发是坑（见 [[#F.8 八项检查的落地补强]]）。
+
 > [!tip] 💡 大白话
 > **厨房里和面、烤制、切配的工具全留下太占地方；只把做好的成品端上桌，餐厅自然又小又干净。**
 
@@ -304,6 +323,10 @@ flowchart TB
 > [!danger] 「直接用 localhost 行不？」—— 经典坑
 > **默认 bridge 网络里没有 DNS，`localhost` 在容器里指的是我自己，你连不到隔壁。**
 > 解法：用**自定义网络**，Docker 自带 DNS，**服务名就是域名**，直接 `db:5432` 一发即中。
+
+> [!warning] 🧩 口径精修：「没有 DNS」是视频的简化说法
+> 按 Docker 官方 *Bridge network driver* 文档，准确表述是 **user-defined bridge 提供容器名自动 DNS 解析**；默认 bridge 上的容器**只能按 IP 互访**，除非用已过时的 `--link` 或手改 `/etc/hosts`。Docker 有内嵌 DNS（`127.0.0.11`），但它对默认 bridge 不提供名字解析；且自动服务发现**只解析自定义容器名，不解析自动生成的随机名**。
+> 另外官方文档补了三条自定义网络的好处：**隔离性更好**（未指定 `--network` 的容器全挤在默认 bridge 上，不同业务栈能互相通信，是风险）、**运行中可 `docker network connect/disconnect` 动态接入**、**每个自定义网可单独配 MTU / iptables 规则**。`localhost` 那句依然成立：容器里 `localhost` 永远指自己（Pod 内多容器共享 network namespace 是另一回事）。
 
 > [!note] 🧩 与 K8s 的呼应
 > 这正是 K8s 里 **Service + CoreDNS / label selector** 要解决的问题：Pod IP 会漂移，靠服务名与稳定入口找后端。见 [[K8s从入门到精通：港口隐喻全解（详细整理版）]] 的网络三层模型；`db:5432` 是 PostgreSQL 默认端口（视频未指明数据库类型）。
@@ -461,6 +484,7 @@ flowchart TB
 > - 移除的是 **dockershim**（Docker Engine 与 kubelet 之间的 CRI 适配层），不是「Docker 不能用了」；
 > - **Docker 构建的镜像完全可用**（OCI 标准兼容），开发机照常用 Docker / Compose；
 > - 集群节点上的运行时走 **containerd / CRI-O** 等 CRI 实现。与 [[K8s避坑指南：从入门到生产实战（详细整理版）]] 的「Dockershim 1.20 弃用、1.24 移除」一致。
+> - ⚠️ 但「能跑」≠「自动可见」：Docker 与 k3s 自带的 containerd **不共享本地镜像层**，镜像要经 registry 或手工导入才能被节点使用，落地做法见 [[#F.9 106 环境补一条：把 Docker 构建的镜像送进 k3s]]。
 
 **声明式与层层抽象**
 
@@ -607,7 +631,7 @@ flowchart LR
 | 本篇知识点 | 你的 106 现状 | 可对照检查 |
 |---|---|---|
 | **Docker 基础 / 镜像分层** | 中间件仍在宿主机 Docker、实战笔记提到「国内镜像」坑 | ⭐ 视频的「多阶段构建瘦身 + 别用 latest + .dockerignore」正好是补镜像规范 |
-| **1.24 移除 dockershim** | k3s v1.36.2 用 containerd | 开发机 Docker 构建的镜像照常能跑，别误以为要弃用 Docker |
+| **1.24 移除 dockershim** | k3s v1.36.2 用 containerd | 开发机 Docker 构建的镜像 OCI 兼容、照常能跑，但**本机镜像层不与 k3s containerd 共享**，需 push 到 registry 或手工导入（[[#F.9 106 环境补一条：把 Docker 构建的镜像送进 k3s]]） |
 | **bridge / overlay / VXLAN** | flannel **vxlan**，[[0-K8s网络请求全过程]] 抓过包级流转 | ⭐ 视频「overlay 走 VXLAN 隧道，是 K8s 多主机互联基础」直接解释你笔记里的 flannel |
 | **容器间 DNS / 服务名即域名** | [[6-实战-业务上k3s与对接Docker中间件]] 有 Service 排障 | 自定义网络 `db:5432` ↔ K8s `Service + CoreDNS` 是同一问题的两级解法 |
 | **数据外挂 volume** | [[4-状态型中间件上不上K8s]] 结论单机先不上有状态 | 宿主机 Docker 的中间件数据是否已用 volume 而非可写层 |
