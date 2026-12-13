@@ -311,6 +311,7 @@
   },
   "active": "69b72e3490e469f5",
   "lastOpenFiles": [
+    "9-k8s/Docker编排到底难在哪？（详细整理版）.md",
     "9-k8s/Docker编排到底难在哪？ (1).md",
     "9-k8s/Docker编排到底难在哪？ (1).md.crdownload",
     "9-k8s/K8s避坑指南：从入门到生产实战（详细整理版）.md",
@@ -339,7 +340,6 @@
     "19-PostgreSQL 与 pgvector/Markdown 图像_0.md",
     "19-PostgreSQL 与 pgvector/Markdown 图像.md",
     "18-LangChain/03.4-RunnableWithMessageHistory.md",
-    "11-高并发高可用/高并发系统设计（详细整理版）.smm.md",
     "2-redis/Redis-架构与面试.drawio",
     "2-redis/Redis-架构与面试-总览.png",
     "18-LangChain/code/langsmith_demo.py",
