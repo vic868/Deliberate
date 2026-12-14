@@ -1,0 +1,23 @@
+mindmap
+  root((如何理解“范式” Paradigm))
+    1. 工程直觉（标准解题套路）
+      传统后端分层
+        Controller -> Service -> Mapper -> DB
+      编程范式（世界观差异）
+        面向对象 OOP（封装/继承/多态）
+        函数式编程 FP（纯函数/数据流）
+      AI 工程三大范式
+        Prompt 范式（写死规则与 Few-shot）
+        RAG 范式（外挂知识库检索增强）
+        Agent 范式（大脑规划 + 工具循环执行）
+    2. 核心特征（骨架 vs 血肉）
+      不变的骨架（抽象数据流）
+        切分 -> 向量化 -> 检索 -> 重排 -> 生成
+      可替换的血肉（具体技术栈）
+        向量库: pgvector / Milvus / Chroma
+        编排框架: LangChain / LlamaIndex / 纯手写
+        模型: OpenAI / BGE / DeepSeek
+    3. 演进规律（范式转移 Shift）
+      阶段一: 规则与传统机器学习（人工特征工程）
+      阶段二: 预训练 + 微调（BERT 时代，改模型权重）
+      阶段三: 上下文与工具工程（LLM 时代，动态编排上下文）

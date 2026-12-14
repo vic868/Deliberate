@@ -11,12 +11,10 @@
             "id": "e7a7b303c61786dc",
             "type": "leaf",
             "state": {
-              "type": "drawio-file-view",
-              "state": {
-                "file": "9-k8s/k8s-port-metaphor-detailed.drawio"
-              },
-              "icon": "pencil-ruler",
-              "title": "k8s-port-metaphor-detailed"
+              "type": "empty",
+              "state": {},
+              "icon": "lucide-file",
+              "title": "新标签页"
             }
           }
         ]
@@ -310,8 +308,8 @@
   },
   "active": "e7a7b303c61786dc",
   "lastOpenFiles": [
-    "9-k8s/k8s-by-topic.drawio",
     "9-k8s/k8s-port-metaphor-detailed.drawio",
+    "9-k8s/k8s-by-topic.drawio",
     "9-k8s/k8s-port-metaphor.drawio",
     "9-k8s/K8s避坑指南：从入门到生产实战.md",
     "9-k8s/K8s从入门到精通：港口隐喻全解（详细整理版）.md",
