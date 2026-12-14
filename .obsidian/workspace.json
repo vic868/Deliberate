@@ -11,12 +11,12 @@
             "id": "e7a7b303c61786dc",
             "type": "leaf",
             "state": {
-              "type": "excalidraw",
+              "type": "drawio-file-view",
               "state": {
-                "file": "19-PostgreSQL 与 pgvector/postgreSQL.excalidraw.md"
+                "file": "18-LangChain/LangChain-ChatOpenAI-调用链路.drawio"
               },
-              "icon": "excalidraw-icon",
-              "title": "postgreSQL.excalidraw"
+              "icon": "pencil-ruler",
+              "title": "LangChain-ChatOpenAI-调用链路"
             }
           }
         ]
@@ -310,6 +310,8 @@
   },
   "active": "e7a7b303c61786dc",
   "lastOpenFiles": [
+    "19-PostgreSQL 与 pgvector/postgreSQL.excalidraw.md",
+    "11-高并发高可用/从告警到百万QPS！Java性能调优实战，这12分钟全是干货🔥（详细整理版）.md",
     "19-PostgreSQL 与 pgvector/postgresql.drawio",
     "9-k8s/k8s-port-metaphor-detailed.drawio",
     "9-k8s/k8s-by-topic.drawio",
@@ -317,7 +319,6 @@
     "9-k8s/K8s避坑指南：从入门到生产实战.md",
     "9-k8s/K8s从入门到精通：港口隐喻全解（详细整理版）.md",
     "9-k8s/K8s从入门到精通：港口隐喻全解.md",
-    "11-高并发高可用/从告警到百万QPS！Java性能调优实战，这12分钟全是干货🔥（详细整理版）.md",
     "6-ai/01-python/12-基础课08-10-函数与函数式.smm.md",
     "9-k8s/k8s.drawio",
     "6-ai/01-python/13-基础课10-11-模块与文件IO.smm.md",
@@ -338,7 +339,6 @@
     "9-k8s/6-实战-业务上k3s与对接Docker中间件.md",
     "9-k8s/5-106服务梳理与K8s迁移规划.md",
     "9-k8s/3-入口层-Nginx-Ingress-Gateway.md",
-    "19-PostgreSQL 与 pgvector/postgreSQL.excalidraw.md",
     "11-高并发高可用/从告警到百万QPS！Java性能调优实战，这12分钟全是干货🔥.md",
     "19-PostgreSQL 与 pgvector/02-pgvector 向量数据库操作教程.md",
     "19-PostgreSQL 与 pgvector/01-PostgreSQL 基础教程.md",
@@ -346,7 +346,6 @@
     "18-LangChain/LangChain-ChatOpenAI-调用链路.drawio",
     "2-redis/Redis-架构与面试.drawio",
     "2-redis/Redis-架构与面试-总览.png",
-    "18-LangChain/code/langsmith_demo.py",
     "6-ai/LLM大模型Agent应用开发实战课程/03-第20-28章 LangChain/StateGraph数据结构-P1构建期.drawio.svg",
     "6-ai/LLM大模型Agent应用开发实战课程/03-第20-28章 LangChain/StateGraph数据结构-P1构建期.drawio.png",
     "6-ai/LLM大模型Agent应用开发实战课程/电商服务-V2-LangChain聊天入口.drawio.png",
