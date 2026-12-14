@@ -374,6 +374,133 @@ chain2 = create_retrieval_chain(retriever, chain1)
 resp = chain2.invoke({"input": "张成刚是谁？"})
 print(resp["answer"])
 ```
+# langchian-rag-class
+
+```mermaid
+classDiagram
+    direction TB
+
+    %% ================= 核心数据模型 =================
+    class Document {
+        +str page_content
+        +dict metadata
+        +str id
+    }
+
+    %% ================= langchain_core 抽象基类 =================
+    class BaseLoader {
+        <<abstract>>
+        +load() List~Document~
+        +lazy_load()* Iterator~Document~
+        +aload() List~Document~
+        +alazy_load() AsyncIterator~Document~
+        +load_and_split(text_splitter) List~Document~
+    }
+
+    class BaseBlobParser {
+        <<abstract>>
+        +parse(blob: Blob) List~Document~
+        +lazy_parse(blob: Blob)* Iterator~Document~
+    }
+
+    class Blob {
+        +bytes | str data
+        +str mimetype
+        +str encoding
+        +str path
+        +as_string() str
+        +as_bytes() bytes
+        +from_path(path) Blob
+    }
+
+    class BlobLoader {
+        <<abstract>>
+        +yield_blobs()* Iterable~Blob~
+    }
+
+    %% ================= 组合桥接器 =================
+    class GenericLoader {
+        +BlobLoader blob_loader
+        +BaseBlobParser blob_parser
+        +from_filesystem(path, glob, parser) GenericLoader
+        +lazy_load() Iterator~Document~
+    }
+
+    %% ================= 常见具体 Loader（直接继承 BaseLoader） =================
+    class TextLoader {
+        +str file_path
+        +str encoding
+        +lazy_load() Iterator~Document~
+    }
+
+    class WebBaseLoader {
+        +Sequence~str~ web_paths
+        +dict bs_kwargs
+        +lazy_load() Iterator~Document~
+    }
+
+    class UnstructuredFileLoader {
+        +str file_path
+        +str mode
+        +lazy_load() Iterator~Document~
+    }
+
+    class Docx2txtLoader {
+        +str file_path
+        +lazy_load() Iterator~Document~
+    }
+
+    %% ================= 常见具体 Parser（继承 BaseBlobParser，解耦文件IO与解析） =================
+    class PyMuPDFParser {
+        +bool extract_images
+        +lazy_parse(blob: Blob) Iterator~Document~
+    }
+
+    class PDFPlumberParser {
+        +dict text_kwargs
+        +lazy_parse(blob: Blob) Iterator~Document~
+    }
+
+    class RapidOCRBlobParser {
+        +lazy_parse(blob: Blob) Iterator~Document~
+    }
+
+    %% ================= 组合了 Parser 的 PDF Loader =================
+    class PyMuPDFLoader {
+        +str file_path
+        +PyMuPDFParser parser
+        +lazy_load() Iterator~Document~
+    }
+
+    class PDFPlumberLoader {
+        +str file_path
+        +PDFPlumberParser parser
+        +lazy_load() Iterator~Document~
+    }
+
+    %% ================= 继承与依赖关系 =================
+    BaseLoader ..> Document : produces
+    BaseBlobParser ..> Document : produces
+    BaseBlobParser ..> Blob : parses
+    BlobLoader ..> Blob : yields
+
+    BaseLoader <|-- GenericLoader
+    BaseLoader <|-- TextLoader
+    BaseLoader <|-- WebBaseLoader
+    BaseLoader <|-- UnstructuredFileLoader
+    BaseLoader <|-- Docx2txtLoader
+    BaseLoader <|-- PyMuPDFLoader
+    BaseLoader <|-- PDFPlumberLoader
+
+    BaseBlobParser <|-- PyMuPDFParser
+    BaseBlobParser <|-- PDFPlumberParser
+    BaseBlobParser <|-- RapidOCRBlobParser
+
+    GenericLoader o-- BlobLoader : aggregates
+    GenericLoader o-- BaseBlobParser : aggregates
+    PyMuPDFLoader *-- PyMuPDFParser : delegates
+    PDFPlumberLoader *-- PDFPlumberParser : delegates
+```
 
 # Excalidraw Data
 
@@ -947,6 +1074,8 @@ XG3pufgT: [[18-LangChain/00-LangChain-V1.0.excalidraw.md#embeddings]]
 umq7dum7: [[18-LangChain/00-LangChain-V1.0.excalidraw.md#vectorstore]]
 
 LMAhjJ7B: [[18-LangChain/00-LangChain-V1.0.excalidraw.md#基于在线的网页的 RAG]]
+
+eFsYXtL1: [[18-LangChain/00-LangChain-V1.0.excalidraw.md#langchian-rag-class]]
 
 %%
 ## Drawing
@@ -2459,14 +2588,16 @@ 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
 
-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
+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
 
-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
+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
 
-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
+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
 
-hSKYnGfPIeRSQ9q1BAiKWAoehg9TQsoBClAMQKqkFIpMAAOwBjgA5KUKU+kAIpT0inclMcYHSDNeqzJTz5SwhyOKWUU3RAHJTdIbq/SOKTKIKeA0YBXVJVmgYYIiU5c00cR6XDLmgY9Muaax4oEMh3Rzjlp9kwANsAaqBlzRWlJxAJNefw85iJ/il2AEDEL0ADvAwGA4ADwlOdKS8ITyA4E59/COHHg0DtMMIAwQATfo58FKKpsU2iAWUieCAGAD
+0ZKQjpZdUzmxWSnpAH7gOKUYIAQoAPcCclLhKQ33OjAApT5wB1JKICAKU7BgRUBP7KsaGJKRiU2kpfxSOPRcehqoLDAOqABIBEAiS2hd4Hc0M5Kjgh1HIt4FVKWKAekIweJ0RBf2C34G6kGzwgwJNQzWHD6cCQYAyGU28wIanCARwDGQAUpnHoUWIOtBeKYyAEgArzsp9CelLHAFAgZdh2CgSAA3sFFKQweKFQ3pSZthtQEwcPgAaSAOVRaQD6fF
 
-rwGGU+EY9XUjbiKTkDKQSAOUpjgB2DxizBBQa7ABRYYYA/Sl2HFNwB/NVy27yh9SlizBkkAbCS2MxABn9AlpwrQP4ofoACJSyynXSgBUD9UNIAJv15io71WCKffVEcAZgABsDW2SwgDhAUQSqYBfIA5gCAAA
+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
 ```
 %%
