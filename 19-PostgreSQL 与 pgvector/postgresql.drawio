@@ -7,6 +7,9 @@
         <mxCell id="3t5jhg0M78y5VKSs-wGE-3" edge="1" parent="1" source="3t5jhg0M78y5VKSs-wGE-1" style="rounded=0;orthogonalLoop=1;jettySize=auto;html=1;defaultLabelBackgroundColor=page;labelPadding=0 4;" target="3t5jhg0M78y5VKSs-wGE-2" value="">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
+        <mxCell id="3t5jhg0M78y5VKSs-wGE-15" edge="1" parent="1" source="3t5jhg0M78y5VKSs-wGE-1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;defaultLabelBackgroundColor=page;labelPadding=0 4;" target="3t5jhg0M78y5VKSs-wGE-14" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
         <mxCell id="3t5jhg0M78y5VKSs-wGE-1" parent="1" style="rounded=0;whiteSpace=wrap;html=1;" value="pg 安装方式" vertex="1">
           <mxGeometry height="60" width="120" x="90" y="240" as="geometry" />
         </mxCell>
@@ -26,6 +29,15 @@
         </mxCell>
         <mxCell id="3t5jhg0M78y5VKSs-wGE-13" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;" value="postgresql18-devel:C 客户端面库与头文件，编译第三方扩展时需要，例如编译 PostGIS/pgvector(开发、扩展时使用&lt;div&gt;postgresql18-dock:安装 HTML 格式的官方文档&lt;/div&gt;" vertex="1">
           <mxGeometry height="40" width="470" x="670" y="80" as="geometry" />
+        </mxCell>
+        <mxCell id="3t5jhg0M78y5VKSs-wGE-17" edge="1" parent="1" source="3t5jhg0M78y5VKSs-wGE-14" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;defaultLabelBackgroundColor=page;labelPadding=0 4;" target="3t5jhg0M78y5VKSs-wGE-16" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="3t5jhg0M78y5VKSs-wGE-14" parent="1" style="rounded=0;whiteSpace=wrap;html=1;" value="数据库环境搭建&lt;div&gt;性能参数配置与调优&lt;/div&gt;" vertex="1">
+          <mxGeometry height="60" width="120" x="290" y="240" as="geometry" />
+        </mxCell>
+        <mxCell id="3t5jhg0M78y5VKSs-wGE-16" parent="1" style="rounded=0;whiteSpace=wrap;html=1;" value="二八法则" vertex="1">
+          <mxGeometry height="60" width="120" x="490" y="240" as="geometry" />
         </mxCell>
       </root>
     </mxGraphModel>
