@@ -7,6 +7,9 @@
         <mxCell id="sPgrSyrVcHouvBBYgHeE-1" parent="1" style="whiteSpace=wrap;html=1;" value="langchain" vertex="1">
           <mxGeometry height="60" width="120" y="70" as="geometry" />
         </mxCell>
+        <mxCell id="sPgrSyrVcHouvBBYgHeE-48" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;" value="&lt;div&gt;uv add &quot;langchain&amp;gt;=1.3,&amp;lt;1.4&quot; \&lt;/div&gt;&lt;div&gt;&amp;nbsp; &amp;nbsp; &amp;nbsp; &amp;nbsp;&quot;langchain-core&amp;gt;=1.5,&amp;lt;1.6&quot; \&lt;/div&gt;&lt;div&gt;&amp;nbsp; &amp;nbsp; &amp;nbsp; &amp;nbsp;&quot;langchain-openai&amp;gt;=1.5,&amp;lt;1.6&quot; \&lt;/div&gt;&lt;div&gt;&amp;nbsp; &amp;nbsp; &amp;nbsp; &amp;nbsp;&quot;langgraph&amp;gt;=1.2,&amp;lt;1.3&quot;&lt;/div&gt;" vertex="1">
+          <mxGeometry height="120" width="370" x="80" y="230" as="geometry" />
+        </mxCell>
       </root>
     </mxGraphModel>
   </diagram>
