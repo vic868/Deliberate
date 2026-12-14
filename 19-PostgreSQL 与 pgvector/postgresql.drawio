@@ -4,11 +4,11 @@
       <root>
         <mxCell id="0" />
         <mxCell id="1" parent="0" />
-        <mxCell id="3t5jhg0M78y5VKSs-wGE-3" edge="1" parent="1" source="3t5jhg0M78y5VKSs-wGE-1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;defaultLabelBackgroundColor=page;labelPadding=0 4;" target="3t5jhg0M78y5VKSs-wGE-2" value="">
+        <mxCell id="3t5jhg0M78y5VKSs-wGE-3" edge="1" parent="1" source="3t5jhg0M78y5VKSs-wGE-1" style="rounded=0;orthogonalLoop=1;jettySize=auto;html=1;defaultLabelBackgroundColor=page;labelPadding=0 4;" target="3t5jhg0M78y5VKSs-wGE-2" value="">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
         <mxCell id="3t5jhg0M78y5VKSs-wGE-1" parent="1" style="rounded=0;whiteSpace=wrap;html=1;" value="pg 安装方式" vertex="1">
-          <mxGeometry height="60" width="120" x="110" y="130" as="geometry" />
+          <mxGeometry height="60" width="120" x="90" y="240" as="geometry" />
         </mxCell>
         <mxCell id="3t5jhg0M78y5VKSs-wGE-7" edge="1" parent="1" source="3t5jhg0M78y5VKSs-wGE-2" style="rounded=0;orthogonalLoop=1;jettySize=auto;html=1;defaultLabelBackgroundColor=page;labelPadding=0 4;" target="3t5jhg0M78y5VKSs-wGE-4" value="">
           <mxGeometry relative="1" as="geometry" />
@@ -19,13 +19,13 @@
           </mxGeometry>
         </mxCell>
         <mxCell id="3t5jhg0M78y5VKSs-wGE-2" parent="1" style="rounded=0;whiteSpace=wrap;html=1;" value="rpm 离线安装" vertex="1">
-          <mxGeometry height="60" width="121" x="321" y="50" as="geometry" />
+          <mxGeometry height="60" width="121" x="330" y="50" as="geometry" />
         </mxCell>
         <mxCell id="3t5jhg0M78y5VKSs-wGE-4" parent="1" style="rounded=0;whiteSpace=wrap;html=1;" value="&lt;div&gt;postgresql18-libs:客户端共享库，通常被自动依赖安装:&lt;/div&gt;&lt;div&gt;postgresql18:客户端工具、基础库文件，不包含服务端&lt;/div&gt;&lt;div&gt;postgresql18-server:服务器端二进制、初始化数据库集群&lt;/div&gt;&lt;div&gt;(initdb)、systemd启动脚本&lt;/div&gt;&lt;div&gt;postgresql18-contrib:额外的官方扩展模块&lt;/div&gt;" vertex="1">
           <mxGeometry height="70" width="370" x="580" y="-90" as="geometry" />
         </mxCell>
-        <mxCell id="3t5jhg0M78y5VKSs-wGE-13" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;" value="postgresql18-devel:C 客户端面库与头文件，编译第三方扩展时需要，&lt;div&gt;postgresql18-dock:安装 HTML 格式的官方文档&lt;/div&gt;" vertex="1">
-          <mxGeometry height="30" width="310" x="670" y="80" as="geometry" />
+        <mxCell id="3t5jhg0M78y5VKSs-wGE-13" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;" value="postgresql18-devel:C 客户端面库与头文件，编译第三方扩展时需要，例如编译 PostGIS/pgvector(开发、扩展时使用&lt;div&gt;postgresql18-dock:安装 HTML 格式的官方文档&lt;/div&gt;" vertex="1">
+          <mxGeometry height="40" width="470" x="670" y="80" as="geometry" />
         </mxCell>
       </root>
     </mxGraphModel>
