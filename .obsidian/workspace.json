@@ -11,12 +11,14 @@
             "id": "e7a7b303c61786dc",
             "type": "leaf",
             "state": {
-              "type": "excalidraw",
+              "type": "markdown",
               "state": {
-                "file": "18-LangChain/00-LangChain-V1.0.excalidraw.md"
+                "file": "6-ai/LLM大模型Agent应用开发实战课程/05-第39章起 RAG企业知识库/第 40 章｜企业文档解析-框架版本（Document Loader 实战）-obisidian.md",
+                "mode": "preview",
+                "source": true
               },
-              "icon": "excalidraw-icon",
-              "title": "00-LangChain-V1.0.excalidraw"
+              "icon": "lucide-file",
+              "title": "第 40 章｜企业文档解析-框架版本（Document Loader 实战）-obisidian"
             }
           }
         ]
@@ -77,8 +79,7 @@
               "title": "书签"
             }
           }
-        ],
-        "currentTab": 1
+        ]
       }
     ],
     "direction": "horizontal",
@@ -272,6 +273,9 @@
   },
   "active": "e7a7b303c61786dc",
   "lastOpenFiles": [
+    "6-ai/LLM大模型Agent应用开发实战课程/05-第39章起 RAG企业知识库/第 39 章｜RAG 原理-obisidian.md",
+    "6-ai/LLM大模型Agent应用开发实战课程/05-第39章起 RAG企业知识库/第 39 章｜RAG 原理  企业 RAG 数据表设计详解-obisidian.md",
+    "18-LangChain/00-LangChain-V1.0.excalidraw.md",
     "JavaTutorial/docs/Spring全家桶/SpringBoot源码解析/@SpringBootApplication注解.md",
     "18-LangChain/LangChain-ChatOpenAI-调用链路.drawio",
     "11-高并发高可用/从告警到百万QPS！Java性能调优实战，这12分钟全是干货🔥（详细整理版）.md",
@@ -303,9 +307,6 @@
     "9-k8s/6-实战-业务上k3s与对接Docker中间件.md",
     "9-k8s/5-106服务梳理与K8s迁移规划.md",
     "9-k8s/3-入口层-Nginx-Ingress-Gateway.md",
-    "11-高并发高可用/从告警到百万QPS！Java性能调优实战，这12分钟全是干货🔥.md",
-    "19-PostgreSQL 与 pgvector/02-pgvector 向量数据库操作教程.md",
-    "19-PostgreSQL 与 pgvector/01-PostgreSQL 基础教程.md",
     "11-高并发高可用/高并发系统设计.drawio",
     "2-redis/Redis-架构与面试.drawio",
     "2-redis/Redis-架构与面试-总览.png",
