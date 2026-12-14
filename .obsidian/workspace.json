@@ -11,10 +11,12 @@
             "id": "e7a7b303c61786dc",
             "type": "leaf",
             "state": {
-              "type": "empty",
-              "state": {},
-              "icon": "lucide-file",
-              "title": "新标签页"
+              "type": "excalidraw",
+              "state": {
+                "file": "18-LangChain/00-LangChain-V1.0.excalidraw.md"
+              },
+              "icon": "excalidraw-icon",
+              "title": "00-LangChain-V1.0.excalidraw"
             }
           }
         ]
@@ -51,7 +53,7 @@
             "state": {
               "type": "search",
               "state": {
-                "query": "66411e590bc24916be612fa190b5db24",
+                "query": "document",
                 "matchingCase": false,
                 "explainSearch": false,
                 "collapseAll": false,
@@ -75,7 +77,8 @@
               "title": "书签"
             }
           }
-        ]
+        ],
+        "currentTab": 1
       }
     ],
     "direction": "horizontal",
@@ -269,6 +272,7 @@
   },
   "active": "e7a7b303c61786dc",
   "lastOpenFiles": [
+    "JavaTutorial/docs/Spring全家桶/SpringBoot源码解析/@SpringBootApplication注解.md",
     "18-LangChain/LangChain-ChatOpenAI-调用链路.drawio",
     "11-高并发高可用/从告警到百万QPS！Java性能调优实战，这12分钟全是干货🔥（详细整理版）.md",
     "19-PostgreSQL 与 pgvector/postgreSQL.excalidraw.md",
