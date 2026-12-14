@@ -19,11 +19,17 @@
         <mxCell id="3t5jhg0M78y5VKSs-wGE-7" edge="1" parent="1" source="3t5jhg0M78y5VKSs-wGE-2" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;defaultLabelBackgroundColor=page;labelPadding=0 4;" target="3t5jhg0M78y5VKSs-wGE-4" value="">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
+        <mxCell id="3t5jhg0M78y5VKSs-wGE-10" edge="1" parent="1" source="3t5jhg0M78y5VKSs-wGE-2" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;defaultLabelBackgroundColor=page;labelPadding=0 4;" target="3t5jhg0M78y5VKSs-wGE-9" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
         <mxCell id="3t5jhg0M78y5VKSs-wGE-2" parent="1" style="rounded=0;whiteSpace=wrap;html=1;" value="rpm 离线安装" vertex="1">
           <mxGeometry height="60" width="121" x="321" y="50" as="geometry" />
         </mxCell>
         <mxCell id="3t5jhg0M78y5VKSs-wGE-4" parent="1" style="rounded=0;whiteSpace=wrap;html=1;" value="&lt;div&gt;postgresql18-libs:客户端共享库，通常被自动依赖安装:&lt;/div&gt;&lt;div&gt;postgresql18:客户端工具、基础库文件，不包含服务端&lt;/div&gt;&lt;div&gt;postgresql18-server:服务器端二进制、初始化数据库集群&lt;/div&gt;&lt;div&gt;(initdb)、systemd启动脚本&lt;/div&gt;&lt;div&gt;postgresql18-contrib:额外的官方扩展模块&lt;/div&gt;" vertex="1">
           <mxGeometry height="70" width="370" x="550" y="-20" as="geometry" />
+        </mxCell>
+        <mxCell id="3t5jhg0M78y5VKSs-wGE-9" parent="1" style="rounded=0;whiteSpace=wrap;html=1;" value="rpm 离线安装" vertex="1">
+          <mxGeometry height="60" width="121" x="630" y="110" as="geometry" />
         </mxCell>
       </root>
     </mxGraphModel>
