@@ -1,44 +1,17 @@
 <mxfile host="Electron" pages="2">
   <diagram name="第 1 页" id="bonVpk3hitzMvIgsnBQc">
-    <mxGraphModel grid="1" page="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" pageScale="1" pageWidth="827" pageHeight="1169" math="0" shadow="0">
+    <mxGraphModel dx="1554" dy="888" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="827" pageHeight="1169" math="0" shadow="0">
       <root>
         <mxCell id="0" />
         <mxCell id="1" parent="0" />
-        <mxCell id="jcEF_XrStEjOkS69hLIi-1" parent="1" style="whiteSpace=wrap;html=1;align=left;verticalAlign=top;" value="RAG（Retrieval-Augmented Generation，检索增强生成）范式" vertex="1">
-          <mxGeometry height="885" width="1760" x="-270" y="-5" as="geometry" />
-        </mxCell>
-        <mxCell id="jcEF_XrStEjOkS69hLIi-2" parent="1" style="whiteSpace=wrap;html=1;align=left;verticalAlign=top;" value="1. 基础范式：Naive RAG（朴素检索增强）" vertex="1">
-          <mxGeometry height="310" width="610" x="-260" y="50" as="geometry" />
-        </mxCell>
-        <mxCell id="jcEF_XrStEjOkS69hLIi-4" parent="1" style="whiteSpace=wrap;html=1;align=left;verticalAlign=top;" value="最经典的&lt;b style=&quot;color: rgb(255, 51, 51);&quot;&gt;线性流水线&lt;/b&gt;（Pipeline），分为离线索引（Indexing）&lt;b&gt;和&lt;/b&gt;在线检索生成（Retrieval &amp;amp; Generation）两个阶段。" vertex="1">
-          <mxGeometry height="220" width="510" x="-260" y="80" as="geometry" />
-        </mxCell>
-        <mxCell id="jcEF_XrStEjOkS69hLIi-6" parent="1" style="whiteSpace=wrap;html=1;align=left;verticalAlign=top;fontStyle=0" value="&lt;h3 dir=&quot;ltr&quot; style=&quot;&quot;&gt;&lt;span style=&quot;font-weight: normal;&quot;&gt;2. 进阶范式：Advanced RAG（高级检索增强）:&lt;/span&gt;&lt;span style=&quot;background-color: transparent; color: light-dark(#000000, var(--ge-light-color, #ffffff)); font-size: 12px; font-weight: normal;&quot;&gt;针对 Naive RAG 的痛点，在检索前（Pre-retrieval）&lt;/span&gt;&lt;b style=&quot;background-color: transparent; color: light-dark(#000000, var(--ge-light-color, #ffffff)); font-size: 12px;&quot;&gt;和&lt;/b&gt;&lt;span style=&quot;background-color: transparent; color: light-dark(#000000, var(--ge-light-color, #ffffff)); font-size: 12px; font-weight: normal;&quot;&gt;检索后（Post-retrieval）加入工程优化层，也是目前企业级知识库最常用的生产级范式。&lt;/span&gt;&lt;/h3&gt;&lt;div class=&quot;horizontal-scroll-wrapper md-has-block-component&quot;&gt;&lt;div class=&quot;table-block-component&quot;&gt;&lt;div class=&quot;table-block has-export-button new-table-style compact-tables is-at-scroll-start is-at-scroll-end&quot; style=&quot;--table-footer-inline-inset: 742px;&quot;&gt;&lt;div class=&quot;table-content-wrapper&quot;&gt;&lt;div class=&quot;table-content md-content&quot;&gt;&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;&lt;p dir=&quot;ltr&quot;&gt;&lt;/p&gt;" vertex="1">
-          <mxGeometry height="310" width="610" x="-250" y="530" as="geometry" />
-        </mxCell>
-        <mxCell id="jcEF_XrStEjOkS69hLIi-9" parent="1" style="rounded=0;whiteSpace=wrap;html=1;" value="&lt;b style=&quot;font-family: &amp;quot;Google Sans Text&amp;quot;, sans-serif !important; line-height: 1.15 !important; margin-top: 0px !important; margin-left: 0px !important; margin-right: 0px !important;&quot;&gt;离线链路&lt;/b&gt;：" vertex="1">
-          <mxGeometry height="40" width="80" x="-260" y="115" as="geometry" />
-        </mxCell>
-        <mxCell id="jcEF_XrStEjOkS69hLIi-10" parent="1" style="rounded=0;whiteSpace=wrap;html=1;" value="&lt;b style=&quot;font-family: &amp;quot;Google Sans Text&amp;quot;, sans-serif !important; line-height: 1.15 !important; margin-top: 0px !important; margin-left: 0px !important; margin-right: 0px !important;&quot;&gt;在线链路&lt;/b&gt;：" vertex="1">
-          <mxGeometry height="40" width="80" x="-260" y="175" as="geometry" />
-        </mxCell>
-        <mxCell id="jcEF_XrStEjOkS69hLIi-11" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;" value="&lt;b&gt;核心痛点&lt;/b&gt;：检索不准（切分破坏语义、关键词匹配弱）、生成幻觉（召回噪音太多，模型被带偏）、上下文窗口浪费。" vertex="1">
-          <mxGeometry height="45" width="430" x="-260" y="240" as="geometry" />
-        </mxCell>
-        <mxCell id="jcEF_XrStEjOkS69hLIi-12" parent="1" style="rounded=0;whiteSpace=wrap;html=1;" value="" vertex="1">
-          <mxGeometry height="60" width="120" x="-200" y="700" as="geometry" />
-        </mxCell>
-        <mxCell id="q62eu94-mM9BSdgOzmFv-1" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;" value="文档解析 &lt;font face=&quot;Google Sans Text, sans-serif&quot;&gt;-&amp;gt;&lt;/font&gt;文本切分（Chunking） &lt;font face=&quot;Google Sans Text, sans-serif&quot;&gt;-&amp;gt;&lt;/font&gt; 向量化（Embedding） &lt;font face=&quot;Google Sans Text, sans-serif&quot;&gt;-&amp;gt;&lt;/font&gt; 存入向量库（如 pgvector、Milvus）。" vertex="1">
-          <mxGeometry height="40" width="420" x="-180" y="115" as="geometry" />
-        </mxCell>
-        <mxCell id="q62eu94-mM9BSdgOzmFv-3" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;" value="用户提问向量化 &lt;font face=&quot;Google Sans Text, sans-serif&quot;&gt;-&amp;gt;&lt;/font&gt; 向量相似度检索（Top-K） &lt;font face=&quot;Google Sans Text, sans-serif&quot;&gt;-&amp;gt;&lt;/font&gt; 拼接 Prompt &lt;font face=&quot;Google Sans Text, sans-serif&quot;&gt;-&amp;gt;&lt;/font&gt; LLM 生成回答。" vertex="1">
-          <mxGeometry height="40" width="430" x="-180" y="175" as="geometry" />
+        <mxCell id="sPgrSyrVcHouvBBYgHeE-1" parent="1" style="whiteSpace=wrap;html=1;" value="langchain" vertex="1">
+          <mxGeometry height="60" width="120" y="70" as="geometry" />
         </mxCell>
       </root>
     </mxGraphModel>
   </diagram>
-  <diagram id="cwFj_8ScLFE8hVgn4-Wc" name="第 2 页">
-    <mxGraphModel dx="2720" dy="1481" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="827" pageHeight="1169" math="0" shadow="0">
+  <diagram id="cwFj_8ScLFE8hVgn4-Wc" name="rag 范式">
+    <mxGraphModel grid="1" page="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" pageScale="1" pageWidth="827" pageHeight="1169" math="0" shadow="0">
       <root>
         <mxCell id="0" />
         <mxCell id="1" parent="0" />
