@@ -38,7 +38,7 @@
     </mxGraphModel>
   </diagram>
   <diagram id="cwFj_8ScLFE8hVgn4-Wc" name="第 2 页">
-    <mxGraphModel dx="1222" dy="665" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="827" pageHeight="1169" math="0" shadow="0">
+    <mxGraphModel dx="2720" dy="1481" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="827" pageHeight="1169" math="0" shadow="0">
       <root>
         <mxCell id="0" />
         <mxCell id="1" parent="0" />
@@ -380,10 +380,10 @@
           </mxCell>
         </UserObject>
         <mxCell id="h_1pzLWACxCqz57qs_eE-54" parent="1" style="shape=table;startSize=0;container=1;collapsible=0;childLayout=tableLayout;fixedHeader=1;tableRender=collapsed;" value="" vertex="1">
-          <mxGeometry height="550" width="570" x="2160" y="540" as="geometry" />
+          <mxGeometry height="438" width="988" x="2170" y="542" as="geometry" />
         </mxCell>
         <mxCell id="h_1pzLWACxCqz57qs_eE-55" parent="h_1pzLWACxCqz57qs_eE-54" style="shape=tableRow;horizontal=0;startSize=0;swimlaneHead=0;swimlaneBody=0;strokeColor=inherit;collapsible=0;dropTarget=0;fillColor=none;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fixedHeader=1;" value="" vertex="1">
-          <mxGeometry height="110" width="570" as="geometry" />
+          <mxGeometry height="110" width="988" as="geometry" />
         </mxCell>
         <mxCell id="h_1pzLWACxCqz57qs_eE-56" parent="h_1pzLWACxCqz57qs_eE-55" style="shape=partialRectangle;html=1;whiteSpace=wrap;connectable=0;strokeColor=inherit;overflow=hidden;fillColor=none;pointerEvents=1;" value="范式阶段" vertex="1">
           <mxGeometry height="110" width="114" as="geometry">
@@ -396,130 +396,130 @@
           </mxGeometry>
         </mxCell>
         <mxCell id="h_1pzLWACxCqz57qs_eE-58" parent="h_1pzLWACxCqz57qs_eE-55" style="shape=partialRectangle;html=1;whiteSpace=wrap;connectable=0;strokeColor=inherit;overflow=hidden;fillColor=none;pointerEvents=1;" value="致命短板 / 工程代价" vertex="1">
-          <mxGeometry height="110" width="114" x="228" as="geometry">
-            <mxRectangle height="110" width="114" as="alternateBounds" />
+          <mxGeometry height="110" width="282" x="228" as="geometry">
+            <mxRectangle height="110" width="282" as="alternateBounds" />
           </mxGeometry>
         </mxCell>
         <mxCell id="h_1pzLWACxCqz57qs_eE-59" parent="h_1pzLWACxCqz57qs_eE-55" style="shape=partialRectangle;html=1;whiteSpace=wrap;connectable=0;strokeColor=inherit;overflow=hidden;fillColor=none;pointerEvents=1;" value="&lt;meta charset=&quot;utf-8&quot;&gt;真实生产定位" vertex="1">
-          <mxGeometry height="110" width="114" x="342" as="geometry">
-            <mxRectangle height="110" width="114" as="alternateBounds" />
+          <mxGeometry height="110" width="318" x="510" as="geometry">
+            <mxRectangle height="110" width="318" as="alternateBounds" />
           </mxGeometry>
         </mxCell>
         <mxCell id="h_1pzLWACxCqz57qs_eE-60" parent="h_1pzLWACxCqz57qs_eE-55" style="shape=partialRectangle;html=1;whiteSpace=wrap;connectable=0;strokeColor=inherit;overflow=hidden;fillColor=none;pointerEvents=1;" value="" vertex="1">
-          <mxGeometry height="110" width="114" x="456" as="geometry">
-            <mxRectangle height="110" width="114" as="alternateBounds" />
+          <mxGeometry height="110" width="160" x="828" as="geometry">
+            <mxRectangle height="110" width="160" as="alternateBounds" />
           </mxGeometry>
         </mxCell>
         <mxCell id="h_1pzLWACxCqz57qs_eE-61" parent="h_1pzLWACxCqz57qs_eE-54" style="shape=tableRow;horizontal=0;startSize=0;swimlaneHead=0;swimlaneBody=0;strokeColor=inherit;collapsible=0;dropTarget=0;fillColor=none;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fixedHeader=1;" value="" vertex="1">
-          <mxGeometry height="110" width="570" y="110" as="geometry" />
+          <mxGeometry height="78" width="988" y="110" as="geometry" />
         </mxCell>
         <mxCell id="h_1pzLWACxCqz57qs_eE-62" parent="h_1pzLWACxCqz57qs_eE-61" style="shape=partialRectangle;html=1;whiteSpace=wrap;connectable=0;strokeColor=inherit;overflow=hidden;fillColor=none;pointerEvents=1;" value="naive RAG" vertex="1">
-          <mxGeometry height="110" width="114" as="geometry">
-            <mxRectangle height="110" width="114" as="alternateBounds" />
+          <mxGeometry height="78" width="114" as="geometry">
+            <mxRectangle height="78" width="114" as="alternateBounds" />
           </mxGeometry>
         </mxCell>
         <mxCell id="h_1pzLWACxCqz57qs_eE-63" parent="h_1pzLWACxCqz57qs_eE-61" style="shape=partialRectangle;html=1;whiteSpace=wrap;connectable=0;strokeColor=inherit;overflow=hidden;fillColor=none;pointerEvents=1;" value="链路最短，几小时即可跑通 MVP" vertex="1">
-          <mxGeometry height="110" width="114" x="114" as="geometry">
-            <mxRectangle height="110" width="114" as="alternateBounds" />
+          <mxGeometry height="78" width="114" x="114" as="geometry">
+            <mxRectangle height="78" width="114" as="alternateBounds" />
           </mxGeometry>
         </mxCell>
         <mxCell id="h_1pzLWACxCqz57qs_eE-64" parent="h_1pzLWACxCqz57qs_eE-61" style="shape=partialRectangle;html=1;whiteSpace=wrap;connectable=0;strokeColor=inherit;overflow=hidden;fillColor=none;pointerEvents=1;" value="召回率与准确率天花板极低，搞噪音能力差" vertex="1">
-          <mxGeometry height="110" width="114" x="228" as="geometry">
-            <mxRectangle height="110" width="114" as="alternateBounds" />
+          <mxGeometry height="78" width="282" x="228" as="geometry">
+            <mxRectangle height="78" width="282" as="alternateBounds" />
           </mxGeometry>
         </mxCell>
         <mxCell id="h_1pzLWACxCqz57qs_eE-65" parent="h_1pzLWACxCqz57qs_eE-61" style="shape=partialRectangle;html=1;whiteSpace=wrap;connectable=0;strokeColor=inherit;overflow=hidden;fillColor=none;pointerEvents=1;" value="仅限原型验证与 demo，不宜直接上生产" vertex="1">
-          <mxGeometry height="110" width="114" x="342" as="geometry">
-            <mxRectangle height="110" width="114" as="alternateBounds" />
+          <mxGeometry height="78" width="318" x="510" as="geometry">
+            <mxRectangle height="78" width="318" as="alternateBounds" />
           </mxGeometry>
         </mxCell>
         <mxCell id="h_1pzLWACxCqz57qs_eE-66" parent="h_1pzLWACxCqz57qs_eE-61" style="shape=partialRectangle;html=1;whiteSpace=wrap;connectable=0;strokeColor=inherit;overflow=hidden;fillColor=none;pointerEvents=1;" value="" vertex="1">
-          <mxGeometry height="110" width="114" x="456" as="geometry">
-            <mxRectangle height="110" width="114" as="alternateBounds" />
+          <mxGeometry height="78" width="160" x="828" as="geometry">
+            <mxRectangle height="78" width="160" as="alternateBounds" />
           </mxGeometry>
         </mxCell>
         <mxCell id="h_1pzLWACxCqz57qs_eE-67" parent="h_1pzLWACxCqz57qs_eE-54" style="shape=tableRow;horizontal=0;startSize=0;swimlaneHead=0;swimlaneBody=0;strokeColor=inherit;collapsible=0;dropTarget=0;fillColor=none;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fixedHeader=1;" value="" vertex="1">
-          <mxGeometry height="110" width="570" y="220" as="geometry" />
+          <mxGeometry height="80" width="988" y="188" as="geometry" />
         </mxCell>
-        <mxCell id="h_1pzLWACxCqz57qs_eE-68" parent="h_1pzLWACxCqz57qs_eE-67" style="shape=partialRectangle;html=1;whiteSpace=wrap;connectable=0;strokeColor=inherit;overflow=hidden;fillColor=none;pointerEvents=1;" value="Advanced RAG" vertex="1">
-          <mxGeometry height="110" width="114" as="geometry">
-            <mxRectangle height="110" width="114" as="alternateBounds" />
+        <mxCell id="h_1pzLWACxCqz57qs_eE-68" parent="h_1pzLWACxCqz57qs_eE-67" style="shape=partialRectangle;html=1;whiteSpace=wrap;connectable=0;strokeColor=inherit;overflow=hidden;fillColor=none;pointerEvents=1;fontColor=#FF3333;" value="Advanced RAG" vertex="1">
+          <mxGeometry height="80" width="114" as="geometry">
+            <mxRectangle height="80" width="114" as="alternateBounds" />
           </mxGeometry>
         </mxCell>
         <mxCell id="h_1pzLWACxCqz57qs_eE-69" parent="h_1pzLWACxCqz57qs_eE-67" style="shape=partialRectangle;html=1;whiteSpace=wrap;connectable=0;strokeColor=inherit;overflow=hidden;fillColor=none;pointerEvents=1;" value="确定性强，延迟可控（通常 1～3 秒），成本低" vertex="1">
-          <mxGeometry height="110" width="114" x="114" as="geometry">
-            <mxRectangle height="110" width="114" as="alternateBounds" />
+          <mxGeometry height="80" width="114" x="114" as="geometry">
+            <mxRectangle height="80" width="114" as="alternateBounds" />
           </mxGeometry>
         </mxCell>
         <mxCell id="h_1pzLWACxCqz57qs_eE-70" parent="h_1pzLWACxCqz57qs_eE-67" style="shape=partialRectangle;html=1;whiteSpace=wrap;connectable=0;strokeColor=inherit;overflow=hidden;fillColor=none;pointerEvents=1;" value="无法解决跨文档全局总结与多跳复杂推理" vertex="1">
-          <mxGeometry height="110" width="114" x="228" as="geometry">
-            <mxRectangle height="110" width="114" as="alternateBounds" />
+          <mxGeometry height="80" width="282" x="228" as="geometry">
+            <mxRectangle height="80" width="282" as="alternateBounds" />
           </mxGeometry>
         </mxCell>
-        <mxCell id="h_1pzLWACxCqz57qs_eE-71" parent="h_1pzLWACxCqz57qs_eE-67" style="shape=partialRectangle;html=1;whiteSpace=wrap;connectable=0;strokeColor=inherit;overflow=hidden;fillColor=none;pointerEvents=1;" value="" vertex="1">
-          <mxGeometry height="110" width="114" x="342" as="geometry">
-            <mxRectangle height="110" width="114" as="alternateBounds" />
+        <mxCell id="h_1pzLWACxCqz57qs_eE-71" parent="h_1pzLWACxCqz57qs_eE-67" style="shape=partialRectangle;html=1;whiteSpace=wrap;connectable=0;strokeColor=inherit;overflow=hidden;fillColor=none;pointerEvents=1;fontColor=#FF3333;" value="当前企业级知识库的绝对主力（约占 70%+生产场景）" vertex="1">
+          <mxGeometry height="80" width="318" x="510" as="geometry">
+            <mxRectangle height="80" width="318" as="alternateBounds" />
           </mxGeometry>
         </mxCell>
         <mxCell id="h_1pzLWACxCqz57qs_eE-72" parent="h_1pzLWACxCqz57qs_eE-67" style="shape=partialRectangle;html=1;whiteSpace=wrap;connectable=0;strokeColor=inherit;overflow=hidden;fillColor=none;pointerEvents=1;" value="" vertex="1">
-          <mxGeometry height="110" width="114" x="456" as="geometry">
-            <mxRectangle height="110" width="114" as="alternateBounds" />
+          <mxGeometry height="80" width="160" x="828" as="geometry">
+            <mxRectangle height="80" width="160" as="alternateBounds" />
           </mxGeometry>
         </mxCell>
         <mxCell id="h_1pzLWACxCqz57qs_eE-93" parent="h_1pzLWACxCqz57qs_eE-54" style="shape=tableRow;horizontal=0;startSize=0;swimlaneHead=0;swimlaneBody=0;strokeColor=inherit;collapsible=0;dropTarget=0;fillColor=none;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fixedHeader=1;" vertex="1">
-          <mxGeometry height="110" width="570" y="330" as="geometry" />
+          <mxGeometry height="90" width="988" y="268" as="geometry" />
         </mxCell>
         <mxCell id="h_1pzLWACxCqz57qs_eE-94" parent="h_1pzLWACxCqz57qs_eE-93" style="shape=partialRectangle;html=1;whiteSpace=wrap;connectable=0;strokeColor=inherit;overflow=hidden;fillColor=none;pointerEvents=1;" value="Modular RAG" vertex="1">
-          <mxGeometry height="110" width="114" as="geometry">
-            <mxRectangle height="110" width="114" as="alternateBounds" />
+          <mxGeometry height="90" width="114" as="geometry">
+            <mxRectangle height="90" width="114" as="alternateBounds" />
           </mxGeometry>
         </mxCell>
-        <mxCell id="h_1pzLWACxCqz57qs_eE-95" parent="h_1pzLWACxCqz57qs_eE-93" style="shape=partialRectangle;html=1;whiteSpace=wrap;connectable=0;strokeColor=inherit;overflow=hidden;fillColor=none;pointerEvents=1;" vertex="1">
-          <mxGeometry height="110" width="114" x="114" as="geometry">
-            <mxRectangle height="110" width="114" as="alternateBounds" />
+        <mxCell id="h_1pzLWACxCqz57qs_eE-95" parent="h_1pzLWACxCqz57qs_eE-93" style="shape=partialRectangle;html=1;whiteSpace=wrap;connectable=0;strokeColor=inherit;overflow=hidden;fillColor=none;pointerEvents=1;" value="引入自省与兜底机制，显著降低幻觉率。" vertex="1">
+          <mxGeometry height="90" width="114" x="114" as="geometry">
+            <mxRectangle height="90" width="114" as="alternateBounds" />
           </mxGeometry>
         </mxCell>
-        <mxCell id="h_1pzLWACxCqz57qs_eE-96" parent="h_1pzLWACxCqz57qs_eE-93" style="shape=partialRectangle;html=1;whiteSpace=wrap;connectable=0;strokeColor=inherit;overflow=hidden;fillColor=none;pointerEvents=1;" vertex="1">
-          <mxGeometry height="110" width="114" x="228" as="geometry">
-            <mxRectangle height="110" width="114" as="alternateBounds" />
+        <mxCell id="h_1pzLWACxCqz57qs_eE-96" parent="h_1pzLWACxCqz57qs_eE-93" style="shape=partialRectangle;html=1;whiteSpace=wrap;connectable=0;strokeColor=inherit;overflow=hidden;fillColor=none;pointerEvents=1;" value="美式评估 （Eval）和重试都会增加 首字延迟 TTFT 与 token 消耗。" vertex="1">
+          <mxGeometry height="90" width="282" x="228" as="geometry">
+            <mxRectangle height="90" width="282" as="alternateBounds" />
           </mxGeometry>
         </mxCell>
-        <mxCell id="h_1pzLWACxCqz57qs_eE-97" parent="h_1pzLWACxCqz57qs_eE-93" style="shape=partialRectangle;html=1;whiteSpace=wrap;connectable=0;strokeColor=inherit;overflow=hidden;fillColor=none;pointerEvents=1;" vertex="1">
-          <mxGeometry height="110" width="114" x="342" as="geometry">
-            <mxRectangle height="110" width="114" as="alternateBounds" />
+        <mxCell id="h_1pzLWACxCqz57qs_eE-97" parent="h_1pzLWACxCqz57qs_eE-93" style="shape=partialRectangle;html=1;whiteSpace=wrap;connectable=0;strokeColor=inherit;overflow=hidden;fillColor=none;pointerEvents=1;" value="适合高准确率、要求容忍一定延迟的垂直问答，如法务、医疗辅助。" vertex="1">
+          <mxGeometry height="90" width="318" x="510" as="geometry">
+            <mxRectangle height="90" width="318" as="alternateBounds" />
           </mxGeometry>
         </mxCell>
         <mxCell id="h_1pzLWACxCqz57qs_eE-98" parent="h_1pzLWACxCqz57qs_eE-93" style="shape=partialRectangle;html=1;whiteSpace=wrap;connectable=0;strokeColor=inherit;overflow=hidden;fillColor=none;pointerEvents=1;" vertex="1">
-          <mxGeometry height="110" width="114" x="456" as="geometry">
-            <mxRectangle height="110" width="114" as="alternateBounds" />
+          <mxGeometry height="90" width="160" x="828" as="geometry">
+            <mxRectangle height="90" width="160" as="alternateBounds" />
           </mxGeometry>
         </mxCell>
         <mxCell id="h_1pzLWACxCqz57qs_eE-100" parent="h_1pzLWACxCqz57qs_eE-54" style="shape=tableRow;horizontal=0;startSize=0;swimlaneHead=0;swimlaneBody=0;strokeColor=inherit;collapsible=0;dropTarget=0;fillColor=none;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fixedHeader=1;" vertex="1">
-          <mxGeometry height="110" width="570" y="440" as="geometry" />
+          <mxGeometry height="80" width="988" y="358" as="geometry" />
         </mxCell>
         <mxCell id="h_1pzLWACxCqz57qs_eE-101" parent="h_1pzLWACxCqz57qs_eE-100" style="shape=partialRectangle;html=1;whiteSpace=wrap;connectable=0;strokeColor=inherit;overflow=hidden;fillColor=none;pointerEvents=1;" value="Agentic &amp;amp; Graph RAG" vertex="1">
-          <mxGeometry height="110" width="114" as="geometry">
-            <mxRectangle height="110" width="114" as="alternateBounds" />
+          <mxGeometry height="80" width="114" as="geometry">
+            <mxRectangle height="80" width="114" as="alternateBounds" />
           </mxGeometry>
         </mxCell>
-        <mxCell id="h_1pzLWACxCqz57qs_eE-102" parent="h_1pzLWACxCqz57qs_eE-100" style="shape=partialRectangle;html=1;whiteSpace=wrap;connectable=0;strokeColor=inherit;overflow=hidden;fillColor=none;pointerEvents=1;" vertex="1">
-          <mxGeometry height="110" width="114" x="114" as="geometry">
-            <mxRectangle height="110" width="114" as="alternateBounds" />
+        <mxCell id="h_1pzLWACxCqz57qs_eE-102" parent="h_1pzLWACxCqz57qs_eE-100" style="shape=partialRectangle;html=1;whiteSpace=wrap;connectable=0;strokeColor=inherit;overflow=hidden;fillColor=none;pointerEvents=1;" value="突破向量检索上限，具备全局视野与动态执行力。" vertex="1">
+          <mxGeometry height="80" width="114" x="114" as="geometry">
+            <mxRectangle height="80" width="114" as="alternateBounds" />
           </mxGeometry>
         </mxCell>
-        <mxCell id="h_1pzLWACxCqz57qs_eE-103" parent="h_1pzLWACxCqz57qs_eE-100" style="shape=partialRectangle;html=1;whiteSpace=wrap;connectable=0;strokeColor=inherit;overflow=hidden;fillColor=none;pointerEvents=1;" vertex="1">
-          <mxGeometry height="110" width="114" x="228" as="geometry">
-            <mxRectangle height="110" width="114" as="alternateBounds" />
+        <mxCell id="h_1pzLWACxCqz57qs_eE-103" parent="h_1pzLWACxCqz57qs_eE-100" style="shape=partialRectangle;html=1;whiteSpace=wrap;connectable=0;strokeColor=inherit;overflow=hidden;fillColor=none;pointerEvents=1;" value="延迟高，token 极贵，状态不可预测，GraphRAG 离线建图成本极其高。" vertex="1">
+          <mxGeometry height="80" width="282" x="228" as="geometry">
+            <mxRectangle height="80" width="282" as="alternateBounds" />
           </mxGeometry>
         </mxCell>
-        <mxCell id="h_1pzLWACxCqz57qs_eE-104" parent="h_1pzLWACxCqz57qs_eE-100" style="shape=partialRectangle;html=1;whiteSpace=wrap;connectable=0;strokeColor=inherit;overflow=hidden;fillColor=none;pointerEvents=1;" vertex="1">
-          <mxGeometry height="110" width="114" x="342" as="geometry">
-            <mxRectangle height="110" width="114" as="alternateBounds" />
+        <mxCell id="h_1pzLWACxCqz57qs_eE-104" parent="h_1pzLWACxCqz57qs_eE-100" style="shape=partialRectangle;html=1;whiteSpace=wrap;connectable=0;strokeColor=inherit;overflow=hidden;fillColor=none;pointerEvents=1;" value="适合复杂分析报告、深度研究、deep search 以及多系统联动业务助手。" vertex="1">
+          <mxGeometry height="80" width="318" x="510" as="geometry">
+            <mxRectangle height="80" width="318" as="alternateBounds" />
           </mxGeometry>
         </mxCell>
         <mxCell id="h_1pzLWACxCqz57qs_eE-105" parent="h_1pzLWACxCqz57qs_eE-100" style="shape=partialRectangle;html=1;whiteSpace=wrap;connectable=0;strokeColor=inherit;overflow=hidden;fillColor=none;pointerEvents=1;" vertex="1">
-          <mxGeometry height="110" width="114" x="456" as="geometry">
-            <mxRectangle height="110" width="114" as="alternateBounds" />
+          <mxGeometry height="80" width="160" x="828" as="geometry">
+            <mxRectangle height="80" width="160" as="alternateBounds" />
           </mxGeometry>
         </mxCell>
       </root>
