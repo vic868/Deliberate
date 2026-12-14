@@ -48,8 +48,8 @@
         <mxCell id="3t5jhg0M78y5VKSs-wGE-18" parent="1" style="rounded=0;whiteSpace=wrap;html=1;" value="调优&lt;div&gt;pg_tune:&lt;/div&gt;&lt;div&gt;pg Configurator&lt;/div&gt;" vertex="1">
           <mxGeometry height="70" width="140" x="480" y="290" as="geometry" />
         </mxCell>
-        <mxCell id="3t5jhg0M78y5VKSs-wGE-24" parent="1" style="rounded=0;whiteSpace=wrap;html=1;" value="调优&lt;div&gt;pg_tune:&lt;/div&gt;&lt;div&gt;pg Configurator&lt;/div&gt;" vertex="1">
-          <mxGeometry height="70" width="140" x="700" y="290" as="geometry" />
+        <mxCell id="3t5jhg0M78y5VKSs-wGE-24" parent="1" style="rounded=0;whiteSpace=wrap;html=1;" value="内存参数：&lt;div&gt;shared_buffers&lt;/div&gt;&lt;div&gt;work_mem/maintenance_work_mem/temp_buffers&lt;/div&gt;&lt;div&gt;effective_cache_size&lt;/div&gt;" vertex="1">
+          <mxGeometry height="70" width="290" x="700" y="290" as="geometry" />
         </mxCell>
       </root>
     </mxGraphModel>
