@@ -423,12 +423,12 @@
             <mxRectangle height="110" width="114" as="alternateBounds" />
           </mxGeometry>
         </mxCell>
-        <mxCell id="h_1pzLWACxCqz57qs_eE-64" parent="h_1pzLWACxCqz57qs_eE-61" style="shape=partialRectangle;html=1;whiteSpace=wrap;connectable=0;strokeColor=inherit;overflow=hidden;fillColor=none;pointerEvents=1;" value="" vertex="1">
+        <mxCell id="h_1pzLWACxCqz57qs_eE-64" parent="h_1pzLWACxCqz57qs_eE-61" style="shape=partialRectangle;html=1;whiteSpace=wrap;connectable=0;strokeColor=inherit;overflow=hidden;fillColor=none;pointerEvents=1;" value="召回率与准确率天花板极低，搞噪音能力差" vertex="1">
           <mxGeometry height="110" width="114" x="228" as="geometry">
             <mxRectangle height="110" width="114" as="alternateBounds" />
           </mxGeometry>
         </mxCell>
-        <mxCell id="h_1pzLWACxCqz57qs_eE-65" parent="h_1pzLWACxCqz57qs_eE-61" style="shape=partialRectangle;html=1;whiteSpace=wrap;connectable=0;strokeColor=inherit;overflow=hidden;fillColor=none;pointerEvents=1;" value="" vertex="1">
+        <mxCell id="h_1pzLWACxCqz57qs_eE-65" parent="h_1pzLWACxCqz57qs_eE-61" style="shape=partialRectangle;html=1;whiteSpace=wrap;connectable=0;strokeColor=inherit;overflow=hidden;fillColor=none;pointerEvents=1;" value="仅限原型验证与 demo，不宜直接上生产" vertex="1">
           <mxGeometry height="110" width="114" x="342" as="geometry">
             <mxRectangle height="110" width="114" as="alternateBounds" />
           </mxGeometry>
@@ -446,12 +446,12 @@
             <mxRectangle height="110" width="114" as="alternateBounds" />
           </mxGeometry>
         </mxCell>
-        <mxCell id="h_1pzLWACxCqz57qs_eE-69" parent="h_1pzLWACxCqz57qs_eE-67" style="shape=partialRectangle;html=1;whiteSpace=wrap;connectable=0;strokeColor=inherit;overflow=hidden;fillColor=none;pointerEvents=1;" value="" vertex="1">
+        <mxCell id="h_1pzLWACxCqz57qs_eE-69" parent="h_1pzLWACxCqz57qs_eE-67" style="shape=partialRectangle;html=1;whiteSpace=wrap;connectable=0;strokeColor=inherit;overflow=hidden;fillColor=none;pointerEvents=1;" value="确定性强，延迟可控（通常 1～3 秒），成本低" vertex="1">
           <mxGeometry height="110" width="114" x="114" as="geometry">
             <mxRectangle height="110" width="114" as="alternateBounds" />
           </mxGeometry>
         </mxCell>
-        <mxCell id="h_1pzLWACxCqz57qs_eE-70" parent="h_1pzLWACxCqz57qs_eE-67" style="shape=partialRectangle;html=1;whiteSpace=wrap;connectable=0;strokeColor=inherit;overflow=hidden;fillColor=none;pointerEvents=1;" value="" vertex="1">
+        <mxCell id="h_1pzLWACxCqz57qs_eE-70" parent="h_1pzLWACxCqz57qs_eE-67" style="shape=partialRectangle;html=1;whiteSpace=wrap;connectable=0;strokeColor=inherit;overflow=hidden;fillColor=none;pointerEvents=1;" value="无法解决跨文档全局总结与多跳复杂推理" vertex="1">
           <mxGeometry height="110" width="114" x="228" as="geometry">
             <mxRectangle height="110" width="114" as="alternateBounds" />
           </mxGeometry>
