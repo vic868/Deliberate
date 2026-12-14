@@ -51,6 +51,9 @@
         <mxCell id="3t5jhg0M78y5VKSs-wGE-29" edge="1" parent="1" source="3t5jhg0M78y5VKSs-wGE-18" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;defaultLabelBackgroundColor=page;labelPadding=0 4;" target="3t5jhg0M78y5VKSs-wGE-28" value="">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
+        <mxCell id="3t5jhg0M78y5VKSs-wGE-31" edge="1" parent="1" source="3t5jhg0M78y5VKSs-wGE-18" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;defaultLabelBackgroundColor=page;labelPadding=0 4;" target="3t5jhg0M78y5VKSs-wGE-30" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
         <mxCell id="3t5jhg0M78y5VKSs-wGE-18" parent="1" style="rounded=0;whiteSpace=wrap;html=1;" value="调优&lt;div&gt;pg_tune:&lt;/div&gt;&lt;div&gt;pg Configurator&lt;/div&gt;" vertex="1">
           <mxGeometry height="70" width="140" x="480" y="290" as="geometry" />
         </mxCell>
@@ -60,8 +63,11 @@
         <mxCell id="3t5jhg0M78y5VKSs-wGE-26" parent="1" style="rounded=0;whiteSpace=wrap;html=1;" value="checkpoint&lt;div&gt;check_point_timeout/checkpoint_completion_target&lt;/div&gt;&lt;div&gt;min_wal_size/max_wal_size&lt;/div&gt;&lt;div&gt;&lt;br&gt;&lt;/div&gt;" vertex="1">
           <mxGeometry height="70" width="230" x="710" y="350" as="geometry" />
         </mxCell>
-        <mxCell id="3t5jhg0M78y5VKSs-wGE-28" parent="1" style="rounded=0;whiteSpace=wrap;html=1;" value="调优&lt;div&gt;pg_tune:&lt;/div&gt;&lt;div&gt;pg Configurator&lt;/div&gt;" vertex="1">
+        <mxCell id="3t5jhg0M78y5VKSs-wGE-28" parent="1" style="rounded=0;whiteSpace=wrap;html=1;" value="vacuum&lt;div&gt;vaccumm_cost_limit/autovacuum_vacuum_cost_limit&lt;/div&gt;&lt;div&gt;autovacuum_max_workers&lt;/div&gt;&lt;div&gt;autovacuum_naptime&lt;/div&gt;" vertex="1">
           <mxGeometry height="70" width="140" x="710" y="460" as="geometry" />
+        </mxCell>
+        <mxCell id="3t5jhg0M78y5VKSs-wGE-30" parent="1" style="rounded=0;whiteSpace=wrap;html=1;" value="IO&lt;div&gt;random_page_cost&lt;/div&gt;&lt;div&gt;seq_page_cost&lt;/div&gt;" vertex="1">
+          <mxGeometry height="70" width="140" x="687" y="550" as="geometry" />
         </mxCell>
       </root>
     </mxGraphModel>
