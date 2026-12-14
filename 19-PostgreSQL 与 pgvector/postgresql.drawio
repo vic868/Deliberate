@@ -1,6 +1,6 @@
 <mxfile host="Electron">
   <diagram name="基础" id="ouy2X9yog_xbv2zusGFS">
-    <mxGraphModel dx="1417" dy="2046" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="827" pageHeight="1169" math="0" shadow="0">
+    <mxGraphModel dx="736" dy="1625" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="827" pageHeight="1169" math="0" shadow="0">
       <root>
         <mxCell id="0" />
         <mxCell id="1" parent="0" />
@@ -33,11 +33,20 @@
         <mxCell id="3t5jhg0M78y5VKSs-wGE-17" edge="1" parent="1" source="3t5jhg0M78y5VKSs-wGE-14" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;defaultLabelBackgroundColor=page;labelPadding=0 4;" target="3t5jhg0M78y5VKSs-wGE-16" value="">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
+        <mxCell id="3t5jhg0M78y5VKSs-wGE-19" edge="1" parent="1" source="3t5jhg0M78y5VKSs-wGE-14" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;defaultLabelBackgroundColor=page;labelPadding=0 4;" target="3t5jhg0M78y5VKSs-wGE-18" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
         <mxCell id="3t5jhg0M78y5VKSs-wGE-14" parent="1" style="rounded=0;whiteSpace=wrap;html=1;" value="数据库环境搭建&lt;div&gt;性能参数配置与调优&lt;/div&gt;" vertex="1">
           <mxGeometry height="60" width="120" x="290" y="240" as="geometry" />
         </mxCell>
         <mxCell id="3t5jhg0M78y5VKSs-wGE-16" parent="1" style="rounded=0;whiteSpace=wrap;html=1;" value="二八法则" vertex="1">
-          <mxGeometry height="60" width="120" x="490" y="240" as="geometry" />
+          <mxGeometry height="60" width="120" x="490" y="190" as="geometry" />
+        </mxCell>
+        <mxCell id="3t5jhg0M78y5VKSs-wGE-18" parent="1" style="rounded=0;whiteSpace=wrap;html=1;" value="调优" vertex="1">
+          <mxGeometry height="60" width="120" x="460" y="260" as="geometry" />
+        </mxCell>
+        <mxCell id="3t5jhg0M78y5VKSs-wGE-20" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;" value="Text" vertex="1">
+          <mxGeometry height="30" width="60" x="640" y="230" as="geometry" />
         </mxCell>
       </root>
     </mxGraphModel>
