@@ -4,19 +4,17 @@
     "type": "split",
     "children": [
       {
-        "id": "4509724f8bf84da7",
+        "id": "988a5cda797c88d6",
         "type": "tabs",
         "children": [
           {
-            "id": "e7a7b303c61786dc",
+            "id": "77f30a67fd55a77d",
             "type": "leaf",
             "state": {
-              "type": "excalidraw",
-              "state": {
-                "file": "6-ai/LLM大模型Agent应用开发实战课程/05-第39章起 RAG企业知识库/RAG 项目架构分层图.excalidraw.md"
-              },
-              "icon": "excalidraw-icon",
-              "title": "RAG 项目架构分层图.excalidraw"
+              "type": "empty",
+              "state": {},
+              "icon": "lucide-file",
+              "title": "新标签页"
             }
           }
         ]
@@ -305,22 +303,57 @@
         "height": 800,
         "maximize": true,
         "zoom": 0
+      },
+      {
+        "id": "04f61971e4b76572",
+        "type": "window",
+        "children": [
+          {
+            "id": "747890920d089f20",
+            "type": "tabs",
+            "children": [
+              {
+                "id": "262434755c009c62",
+                "type": "leaf",
+                "state": {
+                  "type": "markdown",
+                  "state": {
+                    "file": "6-ai/LLM大模型Agent应用开发实战课程/05-第39章起 RAG企业知识库/RAG 开发指南（uv + FastAPI 面向开发）.md",
+                    "mode": "preview",
+                    "source": true
+                  },
+                  "icon": "lucide-file",
+                  "title": "RAG 开发指南（uv + FastAPI 面向开发）"
+                }
+              }
+            ]
+          }
+        ],
+        "direction": "vertical",
+        "x": 1482,
+        "y": -1255,
+        "width": 1024,
+        "height": 800,
+        "maximize": true,
+        "zoom": 0
       }
     ]
   },
-  "active": "e7a7b303c61786dc",
+  "active": "77f30a67fd55a77d",
   "lastOpenFiles": [
-    "6-ai/LLM大模型Agent应用开发实战课程/05-第39章起 RAG企业知识库/RAG 全链路逻辑总览.excalidraw.md",
+    "6-ai/LLM大模型Agent应用开发实战课程/05-第39章起 RAG企业知识库/RAG.excalidraw.md",
     "6-ai/LLM大模型Agent应用开发实战课程/05-第39章起 RAG企业知识库/RAG 开发指南（uv + FastAPI 面向开发）.md",
     "6-ai/LLM大模型Agent应用开发实战课程/05-第39章起 RAG企业知识库/RAG 开发顺序路线图.excalidraw.md",
+    "6-ai/LLM大模型Agent应用开发实战课程/05-第39章起 RAG企业知识库/RAG.drawio",
+    "6-ai/LLM大模型Agent应用开发实战课程/05-第39章起 RAG企业知识库/RAG总结-obisidian.md",
+    "6-ai/LLM大模型Agent应用开发实战课程/05-第39章起 RAG企业知识库/第 44 章｜RAG Evaluation-obisidian.md",
     "6-ai/LLM大模型Agent应用开发实战课程/05-第39章起 RAG企业知识库/RAG 项目架构分层图.excalidraw.md",
+    "6-ai/LLM大模型Agent应用开发实战课程/05-第39章起 RAG企业知识库/RAG 全链路逻辑总览.excalidraw.md",
     "6-ai/LLM大模型Agent应用开发实战课程/05-第39章起 RAG企业知识库/AI胡说八道？RAG全链路深度拆解（详细整理版）.md",
     "6-ai/LLM大模型Agent应用开发实战课程/05-第39章起 RAG企业知识库/大模型总幻觉？RAG 一次讲透（详细整理版）.md",
     "6-ai/LLM大模型Agent应用开发实战课程/05-第39章起 RAG企业知识库/第 40 章｜企业文档解析-obisidian.md",
     "6-ai/4-大模型相关协议/SSE 协议全景（详细整理版）.md",
     "6-ai/VibeCoding/Vibe Coding 三层规范.excalidraw.md",
-    "6-ai/LLM大模型Agent应用开发实战课程/05-第39章起 RAG企业知识库/RAG.excalidraw.md",
-    "6-ai/LLM大模型Agent应用开发实战课程/05-第39章起 RAG企业知识库/RAG总结-obisidian.md",
     "6-ai/LLM大模型Agent应用开发实战课程/05-第39章起 RAG企业知识库/RAG总结.md",
     "6-ai/LLM大模型Agent应用开发实战课程/05-第39章起 RAG企业知识库/rag-1.drawio",
     "6-ai/2.2-高可用的服务架构/AI 架构.excalidraw.md",
@@ -335,9 +368,7 @@
     "6-ai/LLM大模型Agent应用开发实战课程/05-第39章起 RAG企业知识库/第 39 章｜RAG 原理-obisidian.md",
     "6-ai/LLM大模型Agent应用开发实战课程/05-第39章起 RAG企业知识库/第 39 章｜RAG 原理  企业 RAG 数据表设计详解-obisidian.md",
     "18-LangChain/00-LangChain-V1.0.excalidraw.md",
-    "JavaTutorial/docs/Spring全家桶/SpringBoot源码解析/@SpringBootApplication注解.md",
     "18-LangChain/LangChain-ChatOpenAI-调用链路.drawio",
-    "11-高并发高可用/从告警到百万QPS！Java性能调优实战，这12分钟全是干货🔥（详细整理版）.md",
     "19-PostgreSQL 与 pgvector/postgresql.drawio",
     "9-k8s/k8s-port-metaphor-detailed.drawio",
     "9-k8s/k8s-by-topic.drawio",
@@ -345,7 +376,6 @@
     "9-k8s/k8s.drawio",
     "6-ai/VibeCoding",
     "9-k8s/Docker编排到底难在哪？ (1).md.crdownload",
-    "11-高并发高可用/高并发系统设计.drawio",
     "2-redis/Redis-架构与面试-总览.png",
     "6-ai/LLM大模型Agent应用开发实战课程/03-第20-28章 LangChain/StateGraph数据结构-P1构建期.drawio.svg",
     "6-ai/LLM大模型Agent应用开发实战课程/03-第20-28章 LangChain/StateGraph数据结构-P1构建期.drawio.png",
