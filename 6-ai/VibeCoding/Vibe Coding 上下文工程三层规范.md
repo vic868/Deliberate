@@ -48,6 +48,9 @@ source: 官方文档 + 2026 年社区实践整理
 | **自动触发** | 永远加载 | 永远加载 | 根据 description 匹配 |
 | **建议体积** | < 100 行 | < 20 行（官方上限 200 行） | 每个 skill < 500 行 |
 
+> [!abstract] 配套手绘图（可编辑）
+> ![[Vibe Coding 三层规范.excalidraw|900]]
+
 > [!important] 关键区别
 > `CLAUDE.md` 和 `AGENTS.md` 做的是**同一件事**（持久项目 context），区别只在工具兼容性；`SKILL.md` 是**另一种东西**——条件式加载。这也是「不该把所有东西塞进 CLAUDE.md」的根本原因。
 

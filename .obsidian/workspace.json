@@ -11,12 +11,14 @@
             "id": "e7a7b303c61786dc",
             "type": "leaf",
             "state": {
-              "type": "excalidraw",
+              "type": "markdown",
               "state": {
-                "file": "6-ai/LLM大模型Agent应用开发实战课程/05-第39章起 RAG企业知识库/RAG.excalidraw.md"
+                "file": "6-ai/LLM大模型Agent应用开发实战课程/05-第39章起 RAG企业知识库/第 40 章｜企业文档解析-obisidian.md",
+                "mode": "preview",
+                "source": true
               },
-              "icon": "excalidraw-icon",
-              "title": "RAG.excalidraw"
+              "icon": "lucide-file",
+              "title": "第 40 章｜企业文档解析-obisidian"
             }
           }
         ]
@@ -310,9 +312,10 @@
   },
   "active": "e7a7b303c61786dc",
   "lastOpenFiles": [
+    "6-ai/VibeCoding/Vibe Coding 三层规范.excalidraw.md",
+    "6-ai/LLM大模型Agent应用开发实战课程/05-第39章起 RAG企业知识库/RAG.excalidraw.md",
     "6-ai/LLM大模型Agent应用开发实战课程/05-第39章起 RAG企业知识库/RAG总结-obisidian.md",
     "6-ai/LLM大模型Agent应用开发实战课程/05-第39章起 RAG企业知识库/RAG总结.md",
-    "6-ai/LLM大模型Agent应用开发实战课程/05-第39章起 RAG企业知识库/RAG.excalidraw.md",
     "6-ai/LLM大模型Agent应用开发实战课程/05-第39章起 RAG企业知识库/rag-1.drawio",
     "6-ai/4-大模型相关协议/SSE 协议全景（详细整理版）.md",
     "6-ai/2.2-高可用的服务架构/AI 架构.excalidraw.md",
@@ -342,7 +345,6 @@
     "9-k8s/k8s.drawio",
     "6-ai/01-python/13-基础课10-11-模块与文件IO.smm.md",
     "6-ai/VibeCoding/Vibe Coding 上下文工程三层规范.md",
-    "6-ai/VibeCoding/Vibe Coding 工具地图.md",
     "6-ai/VibeCoding",
     "9-k8s/Docker编排到底难在哪？ (1).md.crdownload",
     "11-高并发高可用/高并发系统设计.drawio",
