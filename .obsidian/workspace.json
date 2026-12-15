@@ -310,8 +310,10 @@
       }
     ]
   },
-  "active": "e7a7b303c61786dc",
+  "active": "a6e2b8880ec64c90",
   "lastOpenFiles": [
+    "6-ai/LLM大模型Agent应用开发实战课程/05-第39章起 RAG企业知识库/RAG 开发指南（uv + FastAPI 面向开发）.md",
+    "6-ai/LLM大模型Agent应用开发实战课程/05-第39章起 RAG企业知识库/第 40 章｜企业文档解析-obisidian.md",
     "6-ai/VibeCoding/Vibe Coding 三层规范.excalidraw.md",
     "6-ai/LLM大模型Agent应用开发实战课程/05-第39章起 RAG企业知识库/RAG.excalidraw.md",
     "6-ai/LLM大模型Agent应用开发实战课程/05-第39章起 RAG企业知识库/RAG总结-obisidian.md",
@@ -343,8 +345,6 @@
     "9-k8s/K8s从入门到精通：港口隐喻全解.md",
     "6-ai/01-python/12-基础课08-10-函数与函数式.smm.md",
     "9-k8s/k8s.drawio",
-    "6-ai/01-python/13-基础课10-11-模块与文件IO.smm.md",
-    "6-ai/VibeCoding/Vibe Coding 上下文工程三层规范.md",
     "6-ai/VibeCoding",
     "9-k8s/Docker编排到底难在哪？ (1).md.crdownload",
     "11-高并发高可用/高并发系统设计.drawio",
