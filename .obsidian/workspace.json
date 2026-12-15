@@ -11,14 +11,10 @@
             "id": "e7a7b303c61786dc",
             "type": "leaf",
             "state": {
-              "type": "markdown",
-              "state": {
-                "file": "6-ai/LLM大模型Agent应用开发实战课程/05-第39章起 RAG企业知识库/第 40 章｜企业文档解析-框架版本（Document Loader 实战）-obisidian.md",
-                "mode": "preview",
-                "source": true
-              },
+              "type": "empty",
+              "state": {},
               "icon": "lucide-file",
-              "title": "第 40 章｜企业文档解析-框架版本（Document Loader 实战）-obisidian"
+              "title": "新标签页"
             }
           }
         ]
@@ -273,6 +269,7 @@
   },
   "active": "e7a7b303c61786dc",
   "lastOpenFiles": [
+    "6-ai/LLM大模型Agent应用开发实战课程/05-第39章起 RAG企业知识库/第 40 章｜企业文档解析-框架版本（Document Loader 实战）-obisidian.md",
     "6-ai/LLM大模型Agent应用开发实战课程/05-第39章起 RAG企业知识库/第 39 章｜RAG 原理-obisidian.md",
     "6-ai/LLM大模型Agent应用开发实战课程/05-第39章起 RAG企业知识库/第 39 章｜RAG 原理  企业 RAG 数据表设计详解-obisidian.md",
     "18-LangChain/00-LangChain-V1.0.excalidraw.md",
@@ -306,7 +303,6 @@
     "9-k8s/1-SpringBoot上K8s与入口证书管理.md",
     "9-k8s/6-实战-业务上k3s与对接Docker中间件.md",
     "9-k8s/5-106服务梳理与K8s迁移规划.md",
-    "9-k8s/3-入口层-Nginx-Ingress-Gateway.md",
     "11-高并发高可用/高并发系统设计.drawio",
     "2-redis/Redis-架构与面试.drawio",
     "2-redis/Redis-架构与面试-总览.png",
