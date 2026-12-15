@@ -298,8 +298,8 @@
           }
         ],
         "direction": "vertical",
-        "x": 1224,
-        "y": -1252,
+        "x": 388,
+        "y": 121,
         "width": 1024,
         "height": 800,
         "maximize": true,
@@ -331,8 +331,8 @@
           }
         ],
         "direction": "vertical",
-        "x": 1482,
-        "y": -1255,
+        "x": 388,
+        "y": 121,
         "width": 1024,
         "height": 800,
         "maximize": true,
@@ -340,10 +340,10 @@
       }
     ]
   },
-  "active": "df6c7162f1524e42",
+  "active": "77f30a67fd55a77d",
   "lastOpenFiles": [
-    "6-ai/LLM大模型Agent应用开发实战课程/05-第39章起 RAG企业知识库/RAG.excalidraw.md",
     "6-ai/LLM大模型Agent应用开发实战课程/05-第39章起 RAG企业知识库/RAG 开发指南（uv + FastAPI 面向开发）.md",
+    "6-ai/LLM大模型Agent应用开发实战课程/05-第39章起 RAG企业知识库/RAG.excalidraw.md",
     "6-ai/LLM大模型Agent应用开发实战课程/05-第39章起 RAG企业知识库/RAG 开发顺序路线图.excalidraw.md",
     "6-ai/LLM大模型Agent应用开发实战课程/05-第39章起 RAG企业知识库/RAG.drawio",
     "6-ai/LLM大模型Agent应用开发实战课程/05-第39章起 RAG企业知识库/RAG总结-obisidian.md",

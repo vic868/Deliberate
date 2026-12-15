@@ -1,6 +1,6 @@
 <mxfile host="Electron">
   <diagram name="第 1 页" id="7ALK5-cWM_BSO_AOHJPV">
-    <mxGraphModel dx="2702" dy="4901" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="827" pageHeight="1169" math="0" shadow="0">
+    <mxGraphModel dx="2788" dy="4965" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="827" pageHeight="1169" math="0" shadow="0">
       <root>
         <mxCell id="0" />
         <mxCell id="1" parent="0" />
@@ -282,6 +282,15 @@
           <mxGeometry height="40" width="60" x="240" as="geometry">
             <mxRectangle height="40" width="60" as="alternateBounds" />
           </mxGeometry>
+        </mxCell>
+        <mxCell id="ou55pbRJW2WDsDNGPt_C-66" edge="1" parent="1" source="ou55pbRJW2WDsDNGPt_C-64" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;defaultLabelBackgroundColor=page;labelPadding=0 4;" target="ou55pbRJW2WDsDNGPt_C-65" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="ou55pbRJW2WDsDNGPt_C-64" parent="1" style="whiteSpace=wrap;html=1;" value="上传 / 指定文档TXT / MD / HTML / DOCX /PDF&#xa;" vertex="1">
+          <mxGeometry height="60" width="120" x="430" y="-960" as="geometry" />
+        </mxCell>
+        <mxCell id="ou55pbRJW2WDsDNGPt_C-65" parent="1" style="whiteSpace=wrap;html=1;" value="&lt;div&gt;&lt;/div&gt;&lt;div&gt;&lt;/div&gt;&lt;div&gt;&lt;/div&gt;&lt;div&gt;&lt;/div&gt;&lt;div&gt;&lt;/div&gt;" vertex="1">
+          <mxGeometry height="120" width="260" x="370" y="-810" as="geometry" />
         </mxCell>
       </root>
     </mxGraphModel>
