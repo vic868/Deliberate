@@ -11,14 +11,12 @@
             "id": "e7a7b303c61786dc",
             "type": "leaf",
             "state": {
-              "type": "markdown",
+              "type": "excalidraw",
               "state": {
-                "file": "6-ai/02-深入理解 AI Agent/_原文/05-第5章 Coding Agent 与通用 Agent.md",
-                "mode": "preview",
-                "source": true
+                "file": "6-ai/LLM大模型Agent应用开发实战课程/05-第39章起 RAG企业知识库/RAG.excalidraw.md"
               },
-              "icon": "lucide-file",
-              "title": "05-第5章 Coding Agent 与通用 Agent"
+              "icon": "excalidraw-icon",
+              "title": "RAG.excalidraw"
             }
           }
         ]
@@ -271,8 +269,59 @@
       "table-editor-obsidian:Advanced Tables Toolbar": false
     }
   },
+  "floating": {
+    "id": "933e887f3b9a16dc",
+    "type": "floating",
+    "children": [
+      {
+        "id": "259a62e83eb961ce",
+        "type": "window",
+        "children": [
+          {
+            "id": "892a0898086246dc",
+            "type": "tabs",
+            "children": [
+              {
+                "id": "a6e2b8880ec64c90",
+                "type": "leaf",
+                "state": {
+                  "type": "markdown",
+                  "state": {
+                    "file": "6-ai/4-大模型相关协议/SSE 协议全景（详细整理版）.md",
+                    "mode": "preview",
+                    "source": true
+                  },
+                  "icon": "lucide-file",
+                  "title": "SSE 协议全景（详细整理版）"
+                }
+              }
+            ]
+          }
+        ],
+        "direction": "vertical",
+        "x": 1224,
+        "y": -1252,
+        "width": 1024,
+        "height": 800,
+        "maximize": true,
+        "zoom": 0
+      }
+    ]
+  },
   "active": "e7a7b303c61786dc",
   "lastOpenFiles": [
+    "6-ai/LLM大模型Agent应用开发实战课程/05-第39章起 RAG企业知识库/RAG总结-obisidian.md",
+    "6-ai/LLM大模型Agent应用开发实战课程/05-第39章起 RAG企业知识库/RAG总结.md",
+    "6-ai/LLM大模型Agent应用开发实战课程/05-第39章起 RAG企业知识库/RAG.excalidraw.md",
+    "6-ai/LLM大模型Agent应用开发实战课程/05-第39章起 RAG企业知识库/rag-1.drawio",
+    "6-ai/4-大模型相关协议/SSE 协议全景（详细整理版）.md",
+    "6-ai/2.2-高可用的服务架构/AI 架构.excalidraw.md",
+    "6-ai/02-深入理解 AI Agent/05-第5章 Coding Agent 与通用 Agent.md",
+    "6-ai/02-深入理解 AI Agent/_原文/04-第4章 工具.md",
+    "6-ai/3-大模型测试/如何评估大模型的能力？主流的 Benchmark 有哪些？.md",
+    "6-ai/02-深入理解 AI Agent/01-第1章 AI Agent 入门.md",
+    "6-ai/02-深入理解 AI Agent/00-全书总览与阅读导航.md",
+    "6-ai/02-深入理解 AI Agent/_原文/05-第5章 Coding Agent 与通用 Agent.md",
     "6-ai/02-深入理解 AI Agent/_原文/01-第1章 AI Agent 入门.md",
     "6-ai/LLM大模型Agent应用开发实战课程/05-第39章起 RAG企业知识库/第 40 章｜企业文档解析-框架版本（Document Loader 实战）-obisidian.md",
     "6-ai/LLM大模型Agent应用开发实战课程/05-第39章起 RAG企业知识库/第 39 章｜RAG 原理-obisidian.md",
@@ -294,21 +343,9 @@
     "6-ai/01-python/13-基础课10-11-模块与文件IO.smm.md",
     "6-ai/VibeCoding/Vibe Coding 上下文工程三层规范.md",
     "6-ai/VibeCoding/Vibe Coding 工具地图.md",
-    "9-k8s/Docker编排到底难在哪？（详细整理版）.md",
     "6-ai/VibeCoding",
-    "9-k8s/4-状态型中间件上不上K8s.md",
-    "9-k8s/Docker编排到底难在哪？ (1).md",
     "9-k8s/Docker编排到底难在哪？ (1).md.crdownload",
-    "9-k8s/K8s避坑指南：从入门到生产实战（详细整理版）.md",
-    "4-db/Docker编排到底难在哪？.md",
-    "9-k8s/K8s从入门到实战：22个核心概念一次讲透（详细整理版）.md",
-    "4-db/Mysql 事务.md",
-    "9-k8s/K8s从入门到实战：22个核心概念一次讲透.md",
-    "9-k8s/0-K8s网络请求全过程.md",
-    "9-k8s/1-SpringBoot上K8s与入口证书管理.md",
-    "9-k8s/6-实战-业务上k3s与对接Docker中间件.md",
     "11-高并发高可用/高并发系统设计.drawio",
-    "2-redis/Redis-架构与面试.drawio",
     "2-redis/Redis-架构与面试-总览.png",
     "6-ai/LLM大模型Agent应用开发实战课程/03-第20-28章 LangChain/StateGraph数据结构-P1构建期.drawio.svg",
     "6-ai/LLM大模型Agent应用开发实战课程/03-第20-28章 LangChain/StateGraph数据结构-P1构建期.drawio.png",
