@@ -13,12 +13,12 @@
             "state": {
               "type": "markdown",
               "state": {
-                "file": "6-ai/LLM大模型Agent应用开发实战课程/05-第39章起 RAG企业知识库/第 40 章｜企业文档解析-obisidian.md",
+                "file": "6-ai/LLM大模型Agent应用开发实战课程/05-第39章起 RAG企业知识库/RAG 开发指南（uv + FastAPI 面向开发）.md",
                 "mode": "preview",
                 "source": true
               },
               "icon": "lucide-file",
-              "title": "第 40 章｜企业文档解析-obisidian"
+              "title": "RAG 开发指南（uv + FastAPI 面向开发）"
             }
           }
         ]
@@ -310,16 +310,19 @@
       }
     ]
   },
-  "active": "a6e2b8880ec64c90",
+  "active": "e7a7b303c61786dc",
   "lastOpenFiles": [
-    "6-ai/LLM大模型Agent应用开发实战课程/05-第39章起 RAG企业知识库/RAG 开发指南（uv + FastAPI 面向开发）.md",
+    "6-ai/LLM大模型Agent应用开发实战课程/05-第39章起 RAG企业知识库/RAG 全链路逻辑总览.excalidraw.md",
+    "6-ai/LLM大模型Agent应用开发实战课程/05-第39章起 RAG企业知识库/AI胡说八道？RAG全链路深度拆解（详细整理版）.md",
+    "6-ai/LLM大模型Agent应用开发实战课程/05-第39章起 RAG企业知识库/大模型总幻觉？RAG 一次讲透（详细整理版）.md",
     "6-ai/LLM大模型Agent应用开发实战课程/05-第39章起 RAG企业知识库/第 40 章｜企业文档解析-obisidian.md",
+    "6-ai/4-大模型相关协议/SSE 协议全景（详细整理版）.md",
+    "6-ai/LLM大模型Agent应用开发实战课程/05-第39章起 RAG企业知识库/RAG 开发指南（uv + FastAPI 面向开发）.md",
     "6-ai/VibeCoding/Vibe Coding 三层规范.excalidraw.md",
     "6-ai/LLM大模型Agent应用开发实战课程/05-第39章起 RAG企业知识库/RAG.excalidraw.md",
     "6-ai/LLM大模型Agent应用开发实战课程/05-第39章起 RAG企业知识库/RAG总结-obisidian.md",
     "6-ai/LLM大模型Agent应用开发实战课程/05-第39章起 RAG企业知识库/RAG总结.md",
     "6-ai/LLM大模型Agent应用开发实战课程/05-第39章起 RAG企业知识库/rag-1.drawio",
-    "6-ai/4-大模型相关协议/SSE 协议全景（详细整理版）.md",
     "6-ai/2.2-高可用的服务架构/AI 架构.excalidraw.md",
     "6-ai/02-深入理解 AI Agent/05-第5章 Coding Agent 与通用 Agent.md",
     "6-ai/02-深入理解 AI Agent/_原文/04-第4章 工具.md",
@@ -341,9 +344,6 @@
     "9-k8s/k8s-by-topic.drawio",
     "9-k8s/k8s-port-metaphor.drawio",
     "9-k8s/K8s避坑指南：从入门到生产实战.md",
-    "9-k8s/K8s从入门到精通：港口隐喻全解（详细整理版）.md",
-    "9-k8s/K8s从入门到精通：港口隐喻全解.md",
-    "6-ai/01-python/12-基础课08-10-函数与函数式.smm.md",
     "9-k8s/k8s.drawio",
     "6-ai/VibeCoding",
     "9-k8s/Docker编排到底难在哪？ (1).md.crdownload",
