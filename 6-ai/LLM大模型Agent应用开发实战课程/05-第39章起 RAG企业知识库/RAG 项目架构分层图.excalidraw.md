@@ -9,77 +9,139 @@ tags: [excalidraw, course/llm-agent, rag, 项目架构]
 # Excalidraw Data
 
 ## Text Elements
-RAG 项目架构分层图｜前端 → API → 编排 → 6 Service → Storage ^tTitle00
+RAG 项目架构分层图｜前端 → API → 编排 → 6 Service → Storage ^tTitle
 
-教学版 InMemory 跑通流程 → 生产版替换为 PostgreSQL + pgvector；接口不变，只换零件 ^tSub0000
+教学版 InMemory 跑通流程 → 生产版替换为 PostgreSQL + pgvector；接口不变，只换零件 ^tSub
 
-前端页面　文档管理 · 知识问答 · 反馈提交 ^tL1_000
+前端页面　文档管理 · 知识问答 · 反馈提交 ^tL1
 
-FastAPI API（api/v1）｜ /index-file · /documents · /chat · /query-logs · /feedback · /stats · /evaluation ^tL2_000
+FastAPI API（api/v1）｜ /index-file · /documents · /chat · /query-logs · /feedback · /stats · /evaluation ^tL2
 
-EnterpriseKnowledgeService（业务编排层）｜把 6 个能力 Service 组织成完整应用 ^tL3_000
+EnterpriseKnowledgeService（业务编排层）｜把 6 个能力 Service 组织成完整应用 ^tL3
 
-RAG Core｜六个能力 Service ^tL4Lbl0
+RAG Core｜六个能力 Service ^tL4Lbl
 
-① 解析 DocumentParsingService ^tC1_000
+① 解析
+DocumentParsingService ^tC1
 
-② 切块 DocumentChunkingService ^tC2_000
+② 切块
+DocumentChunkingService ^tC2
 
-③ 向量化 EmbeddingService ^tC3_000
+③ 向量化
+EmbeddingService ^tC3
 
-④ 存储 VectorStoreService ^tC4_000
+④ 存储
+VectorStoreService ^tC4
 
-⑤ 检索 AdvancedRetrievalService ^tC5_000
+⑤ 检索
+AdvancedRetrievalService ^tC5
 
-⑥ 评估 RAGEvaluationService ^tC6_000
+⑥ 评估
+RAGEvaluationService ^tC6
 
-Storage｜教学：InMemory Repository + InMemoryVectorStore　生产：PostgreSQL + pgvector（6 张表） ^tL5_000
+Storage｜教学：InMemory Repository + InMemoryVectorStore　生产：PostgreSQL + pgvector（6 张表） ^tL5
 
-数据流：ParsedDocument → ChunkDocument → 向量+原文+metadata → HybridSearchResult → AdvancedRetrievalResponse → KnowledgeChatResponse → KnowledgeQueryLog → KnowledgeFeedback ^tFlow00
+数据流：ParsedDocument → ChunkDocument → 向量+原文+metadata → HybridSearchResult → AdvancedRetrievalResponse → KnowledgeChatResponse → KnowledgeQueryLog → KnowledgeFeedback ^tFlow
 
-教学→生产替换：InMemory→PostgreSQL ｜ InMemoryVectorStore→pgvector ｜ 规则生成→真实 LLM+Grounded Prompt ｜ 规则评估→RAGAS ｜ 同步解析→Celery+Redis ^tSwap00
+教学→生产替换：InMemory→PostgreSQL ｜ InMemoryVectorStore→pgvector ｜ 规则生成→真实 LLM+Grounded Prompt ｜ 规则评估→RAGAS ｜ 同步解析→Celery+Redis ^tSwap
 
 %%
 ## Drawing
-```json
-{
-  "type": "excalidraw",
-  "version": 2,
-  "source": "https://github.com/zsviczian/obsidian-excalidraw-plugin",
-  "elements": [
-    {"id":"tTitle","type":"text","x":60,"y":20,"width":1300,"height":40,"angle":0,"strokeColor":"#1e1e1e","backgroundColor":"transparent","fillStyle":"solid","strokeWidth":1,"strokeStyle":"solid","roughness":1,"opacity":100,"groupIds":[],"frameId":null,"index":"a0","roundness":null,"seed":601,"version":1,"versionNonce":701,"isDeleted":false,"boundElements":null,"updated":1,"link":null,"locked":false,"text":"RAG 项目架构分层图｜前端 → API → 编排 → 6 Service → Storage","originalText":"RAG 项目架构分层图｜前端 → API → 编排 → 6 Service → Storage","fontSize":28,"fontFamily":2,"textAlign":"left","verticalAlign":"top","containerId":null,"autoResize":true,"lineHeight":1.25},
-    {"id":"tSub","type":"text","x":60,"y":62,"width":1500,"height":26,"angle":0,"strokeColor":"#5c5c5c","backgroundColor":"transparent","fillStyle":"solid","strokeWidth":1,"strokeStyle":"solid","roughness":1,"opacity":100,"groupIds":[],"frameId":null,"index":"a1","roundness":null,"seed":602,"version":1,"versionNonce":702,"isDeleted":false,"boundElements":null,"updated":1,"link":null,"locked":false,"text":"教学版 InMemory 跑通流程 → 生产版替换为 PostgreSQL + pgvector；接口不变，只换零件","originalText":"教学版 InMemory 跑通流程 → 生产版替换为 PostgreSQL + pgvector；接口不变，只换零件","fontSize":16,"fontFamily":2,"textAlign":"left","verticalAlign":"top","containerId":null,"autoResize":true,"lineHeight":1.25},
-    {"id":"rL1","type":"rectangle","x":120,"y":110,"width":1500,"height":90,"angle":0,"strokeColor":"#1971c2","backgroundColor":"#e7f5ff","fillStyle":"solid","strokeWidth":2,"strokeStyle":"solid","roughness":1,"opacity":100,"groupIds":[],"frameId":null,"index":"a2","roundness":{"type":3},"seed":603,"version":1,"versionNonce":703,"isDeleted":false,"boundElements":null,"updated":1,"link":null,"locked":false},
-    {"id":"tL1","type":"text","x":140,"y":140,"width":1460,"height":40,"angle":0,"strokeColor":"#1971c2","backgroundColor":"transparent","fillStyle":"solid","strokeWidth":1,"strokeStyle":"solid","roughness":1,"opacity":100,"groupIds":[],"frameId":null,"index":"a3","roundness":null,"seed":604,"version":1,"versionNonce":704,"isDeleted":false,"boundElements":null,"updated":1,"link":null,"locked":false,"text":"前端页面　文档管理 · 知识问答 · 反馈提交","originalText":"前端页面　文档管理 · 知识问答 · 反馈提交","fontSize":18,"fontFamily":2,"textAlign":"left","verticalAlign":"top","containerId":null,"autoResize":true,"lineHeight":1.25},
-    {"id":"aL12","type":"arrow","x":870,"y":200,"width":0,"height":30,"angle":0,"strokeColor":"#5c5c5c","backgroundColor":"transparent","fillStyle":"solid","strokeWidth":2,"strokeStyle":"solid","roughness":1,"opacity":100,"groupIds":[],"frameId":null,"index":"a4","roundness":null,"seed":605,"version":1,"versionNonce":705,"isDeleted":false,"boundElements":null,"updated":1,"link":null,"locked":false,"points":[[0,0],[0,30]],"lastCommittedPoint":null,"startBinding":null,"endBinding":null,"startArrowhead":null,"endArrowhead":"arrow","elbowed":false},
-    {"id":"rL2","type":"rectangle","x":120,"y":230,"width":1500,"height":100,"angle":0,"strokeColor":"#1971c2","backgroundColor":"#d0ebff","fillStyle":"solid","strokeWidth":2,"strokeStyle":"solid","roughness":1,"opacity":100,"groupIds":[],"frameId":null,"index":"a5","roundness":{"type":3},"seed":606,"version":1,"versionNonce":706,"isDeleted":false,"boundElements":null,"updated":1,"link":null,"locked":false},
-    {"id":"tL2","type":"text","x":140,"y":262,"width":1460,"height":44,"angle":0,"strokeColor":"#1971c2","backgroundColor":"transparent","fillStyle":"solid","strokeWidth":1,"strokeStyle":"solid","roughness":1,"opacity":100,"groupIds":[],"frameId":null,"index":"a6","roundness":null,"seed":607,"version":1,"versionNonce":707,"isDeleted":false,"boundElements":null,"updated":1,"link":null,"locked":false,"text":"FastAPI API（api/v1）｜ /index-file · /documents · /chat · /query-logs · /feedback · /stats · /evaluation","originalText":"FastAPI API（api/v1）｜ /index-file · /documents · /chat · /query-logs · /feedback · /stats · /evaluation","fontSize":16,"fontFamily":2,"textAlign":"left","verticalAlign":"top","containerId":null,"autoResize":true,"lineHeight":1.25},
-    {"id":"aL23","type":"arrow","x":870,"y":330,"width":0,"height":30,"angle":0,"strokeColor":"#5c5c5c","backgroundColor":"transparent","fillStyle":"solid","strokeWidth":2,"strokeStyle":"solid","roughness":1,"opacity":100,"groupIds":[],"frameId":null,"index":"a7","roundness":null,"seed":608,"version":1,"versionNonce":708,"isDeleted":false,"boundElements":null,"updated":1,"link":null,"locked":false,"points":[[0,0],[0,30]],"lastCommittedPoint":null,"startBinding":null,"endBinding":null,"startArrowhead":null,"endArrowhead":"arrow","elbowed":false},
-    {"id":"rL3","type":"rectangle","x":120,"y":360,"width":1500,"height":90,"angle":0,"strokeColor":"#7048e8","backgroundColor":"#e5dbff","fillStyle":"solid","strokeWidth":2,"strokeStyle":"solid","roughness":1,"opacity":100,"groupIds":[],"frameId":null,"index":"a8","roundness":{"type":3},"seed":609,"version":1,"versionNonce":709,"isDeleted":false,"boundElements":null,"updated":1,"link":null,"locked":false},
-    {"id":"tL3","type":"text","x":140,"y":390,"width":1460,"height":40,"angle":0,"strokeColor":"#7048e8","backgroundColor":"transparent","fillStyle":"solid","strokeWidth":1,"strokeStyle":"solid","roughness":1,"opacity":100,"groupIds":[],"frameId":null,"index":"a9","roundness":null,"seed":610,"version":1,"versionNonce":710,"isDeleted":false,"boundElements":null,"updated":1,"link":null,"locked":false,"text":"EnterpriseKnowledgeService（业务编排层）｜把 6 个能力 Service 组织成完整应用","originalText":"EnterpriseKnowledgeService（业务编排层）｜把 6 个能力 Service 组织成完整应用","fontSize":17,"fontFamily":2,"textAlign":"left","verticalAlign":"top","containerId":null,"autoResize":true,"lineHeight":1.25},
-    {"id":"aL34","type":"arrow","x":870,"y":450,"width":0,"height":30,"angle":0,"strokeColor":"#5c5c5c","backgroundColor":"transparent","fillStyle":"solid","strokeWidth":2,"strokeStyle":"solid","roughness":1,"opacity":100,"groupIds":[],"frameId":null,"index":"b0","roundness":null,"seed":611,"version":1,"versionNonce":711,"isDeleted":false,"boundElements":null,"updated":1,"link":null,"locked":false,"points":[[0,0],[0,30]],"lastCommittedPoint":null,"startBinding":null,"endBinding":null,"startArrowhead":null,"endArrowhead":"arrow","elbowed":false},
-    {"id":"rL4","type":"rectangle","x":120,"y":480,"width":1500,"height":210,"angle":0,"strokeColor":"#087f5b","backgroundColor":"#e6fcf5","fillStyle":"solid","strokeWidth":2,"strokeStyle":"solid","roughness":1,"opacity":100,"groupIds":[],"frameId":null,"index":"b1","roundness":{"type":3},"seed":612,"version":1,"versionNonce":712,"isDeleted":false,"boundElements":null,"updated":1,"link":null,"locked":false},
-    {"id":"tL4Lbl","type":"text","x":140,"y":490,"width":800,"height":26,"angle":0,"strokeColor":"#087f5b","backgroundColor":"transparent","fillStyle":"solid","strokeWidth":1,"strokeStyle":"solid","roughness":1,"opacity":100,"groupIds":[],"frameId":null,"index":"b2","roundness":null,"seed":613,"version":1,"versionNonce":713,"isDeleted":false,"boundElements":null,"updated":1,"link":null,"locked":false,"text":"RAG Core｜六个能力 Service","originalText":"RAG Core｜六个能力 Service","fontSize":16,"fontFamily":2,"textAlign":"left","verticalAlign":"top","containerId":null,"autoResize":true,"lineHeight":1.25},
-    {"id":"rC1","type":"rectangle","x":140,"y":530,"width":230,"height":140,"angle":0,"strokeColor":"#087f5b","backgroundColor":"#ffffff","fillStyle":"solid","strokeWidth":2,"strokeStyle":"solid","roughness":1,"opacity":100,"groupIds":[],"frameId":null,"index":"b3","roundness":{"type":3},"seed":614,"version":1,"versionNonce":714,"isDeleted":false,"boundElements":[{"id":"tC1","type":"text"}],"updated":1,"link":null,"locked":false},
-    {"id":"tC1","type":"text","x":150,"y":550,"width":210,"height":100,"angle":0,"strokeColor":"#1e1e1e","backgroundColor":"transparent","fillStyle":"solid","strokeWidth":1,"strokeStyle":"solid","roughness":1,"opacity":100,"groupIds":[],"frameId":null,"index":"b4","roundness":null,"seed":615,"version":1,"versionNonce":715,"isDeleted":false,"boundElements":null,"updated":1,"link":null,"locked":false,"text":"① 解析\nDocumentParsingService","originalText":"① 解析\nDocumentParsingService","fontSize":13,"fontFamily":2,"textAlign":"center","verticalAlign":"middle","containerId":"rC1","autoResize":true,"lineHeight":1.25},
-    {"id":"rC2","type":"rectangle","x":390,"y":530,"width":230,"height":140,"angle":0,"strokeColor":"#087f5b","backgroundColor":"#ffffff","fillStyle":"solid","strokeWidth":2,"strokeStyle":"solid","roughness":1,"opacity":100,"groupIds":[],"frameId":null,"index":"b5","roundness":{"type":3},"seed":616,"version":1,"versionNonce":716,"isDeleted":false,"boundElements":[{"id":"tC2","type":"text"}],"updated":1,"link":null,"locked":false},
-    {"id":"tC2","type":"text","x":400,"y":550,"width":210,"height":100,"angle":0,"strokeColor":"#1e1e1e","backgroundColor":"transparent","fillStyle":"solid","strokeWidth":1,"strokeStyle":"solid","roughness":1,"opacity":100,"groupIds":[],"frameId":null,"index":"b6","roundness":null,"seed":617,"version":1,"versionNonce":717,"isDeleted":false,"boundElements":null,"updated":1,"link":null,"locked":false,"text":"② 切块\nDocumentChunkingService","originalText":"② 切块\nDocumentChunkingService","fontSize":13,"fontFamily":2,"textAlign":"center","verticalAlign":"middle","containerId":"rC2","autoResize":true,"lineHeight":1.25},
-    {"id":"rC3","type":"rectangle","x":640,"y":530,"width":230,"height":140,"angle":0,"strokeColor":"#087f5b","backgroundColor":"#ffffff","fillStyle":"solid","strokeWidth":2,"strokeStyle":"solid","roughness":1,"opacity":100,"groupIds":[],"frameId":null,"index":"b7","roundness":{"type":3},"seed":618,"version":1,"versionNonce":718,"isDeleted":false,"boundElements":[{"id":"tC3","type":"text"}],"updated":1,"link":null,"locked":false},
-    {"id":"tC3","type":"text","x":650,"y":550,"width":210,"height":100,"angle":0,"strokeColor":"#1e1e1e","backgroundColor":"transparent","fillStyle":"solid","strokeWidth":1,"strokeStyle":"solid","roughness":1,"opacity":100,"groupIds":[],"frameId":null,"index":"b8","roundness":null,"seed":619,"version":1,"versionNonce":719,"isDeleted":false,"boundElements":null,"updated":1,"link":null,"locked":false,"text":"③ 向量化\nEmbeddingService","originalText":"③ 向量化\nEmbeddingService","fontSize":13,"fontFamily":2,"textAlign":"center","verticalAlign":"middle","containerId":"rC3","autoResize":true,"lineHeight":1.25},
-    {"id":"rC4","type":"rectangle","x":890,"y":530,"width":230,"height":140,"angle":0,"strokeColor":"#087f5b","backgroundColor":"#ffffff","fillStyle":"solid","strokeWidth":2,"strokeStyle":"solid","roughness":1,"opacity":100,"groupIds":[],"frameId":null,"index":"b9","roundness":{"type":3},"seed":620,"version":1,"versionNonce":720,"isDeleted":false,"boundElements":[{"id":"tC4","type":"text"}],"updated":1,"link":null,"locked":false},
-    {"id":"tC4","type":"text","x":900,"y":550,"width":210,"height":100,"angle":0,"strokeColor":"#1e1e1e","backgroundColor":"transparent","fillStyle":"solid","strokeWidth":1,"strokeStyle":"solid","roughness":1,"opacity":100,"groupIds":[],"frameId":null,"index":"c0","roundness":null,"seed":621,"version":1,"versionNonce":721,"isDeleted":false,"boundElements":null,"updated":1,"link":null,"locked":false,"text":"④ 存储\nVectorStoreService","originalText":"④ 存储\nVectorStoreService","fontSize":13,"fontFamily":2,"textAlign":"center","verticalAlign":"middle","containerId":"rC4","autoResize":true,"lineHeight":1.25},
-    {"id":"rC5","type":"rectangle","x":1140,"y":530,"width":230,"height":140,"angle":0,"strokeColor":"#087f5b","backgroundColor":"#ffffff","fillStyle":"solid","strokeWidth":2,"strokeStyle":"solid","roughness":1,"opacity":100,"groupIds":[],"frameId":null,"index":"c1","roundness":{"type":3},"seed":622,"version":1,"versionNonce":722,"isDeleted":false,"boundElements":[{"id":"tC5","type":"text"}],"updated":1,"link":null,"locked":false},
-    {"id":"tC5","type":"text","x":1150,"y":550,"width":210,"height":100,"angle":0,"strokeColor":"#1e1e1e","backgroundColor":"transparent","fillStyle":"solid","strokeWidth":1,"strokeStyle":"solid","roughness":1,"opacity":100,"groupIds":[],"frameId":null,"index":"c2","roundness":null,"seed":623,"version":1,"versionNonce":723,"isDeleted":false,"boundElements":null,"updated":1,"link":null,"locked":false,"text":"⑤ 检索\nAdvancedRetrievalService","originalText":"⑤ 检索\nAdvancedRetrievalService","fontSize":13,"fontFamily":2,"textAlign":"center","verticalAlign":"middle","containerId":"rC5","autoResize":true,"lineHeight":1.25},
-    {"id":"rC6","type":"rectangle","x":1390,"y":530,"width":230,"height":140,"angle":0,"strokeColor":"#087f5b","backgroundColor":"#ffffff","fillStyle":"solid","strokeWidth":2,"strokeStyle":"solid","roughness":1,"opacity":100,"groupIds":[],"frameId":null,"index":"c3","roundness":{"type":3},"seed":624,"version":1,"versionNonce":724,"isDeleted":false,"boundElements":[{"id":"tC6","type":"text"}],"updated":1,"link":null,"locked":false},
-    {"id":"tC6","type":"text","x":1400,"y":550,"width":210,"height":100,"angle":0,"strokeColor":"#1e1e1e","backgroundColor":"transparent","fillStyle":"solid","strokeWidth":1,"strokeStyle":"solid","roughness":1,"opacity":100,"groupIds":[],"frameId":null,"index":"c4","roundness":null,"seed":625,"version":1,"versionNonce":725,"isDeleted":false,"boundElements":null,"updated":1,"link":null,"locked":false,"text":"⑥ 评估\nRAGEvaluationService","originalText":"⑥ 评估\nRAGEvaluationService","fontSize":13,"fontFamily":2,"textAlign":"center","verticalAlign":"middle","containerId":"rC6","autoResize":true,"lineHeight":1.25},
-    {"id":"aL45","type":"arrow","x":870,"y":690,"width":0,"height":30,"angle":0,"strokeColor":"#5c5c5c","backgroundColor":"transparent","fillStyle":"solid","strokeWidth":2,"strokeStyle":"solid","roughness":1,"opacity":100,"groupIds":[],"frameId":null,"index":"c5","roundness":null,"seed":626,"version":1,"versionNonce":726,"isDeleted":false,"boundElements":null,"updated":1,"link":null,"locked":false,"points":[[0,0],[0,30]],"lastCommittedPoint":null,"startBinding":null,"endBinding":null,"startArrowhead":null,"endArrowhead":"arrow","elbowed":false},
-    {"id":"rL5","type":"rectangle","x":120,"y":720,"width":1500,"height":100,"angle":0,"strokeColor":"#e8590c","backgroundColor":"#fff3e0","fillStyle":"solid","strokeWidth":2,"strokeStyle":"solid","roughness":1,"opacity":100,"groupIds":[],"frameId":null,"index":"c6","roundness":{"type":3},"seed":627,"version":1,"versionNonce":727,"isDeleted":false,"boundElements":null,"updated":1,"link":null,"locked":false},
-    {"id":"tL5","type":"text","x":140,"y":752,"width":1460,"height":44,"angle":0,"strokeColor":"#e8590c","backgroundColor":"transparent","fillStyle":"solid","strokeWidth":1,"strokeStyle":"solid","roughness":1,"opacity":100,"groupIds":[],"frameId":null,"index":"c7","roundness":null,"seed":628,"version":1,"versionNonce":728,"isDeleted":false,"boundElements":null,"updated":1,"link":null,"locked":false,"text":"Storage｜教学：InMemory Repository + InMemoryVectorStore　生产：PostgreSQL + pgvector（6 张表）","originalText":"Storage｜教学：InMemory Repository + InMemoryVectorStore　生产：PostgreSQL + pgvector（6 张表）","fontSize":16,"fontFamily":2,"textAlign":"left","verticalAlign":"top","containerId":null,"autoResize":true,"lineHeight":1.25},
-    {"id":"tFlow","type":"text","x":120,"y":860,"width":1500,"height":40,"angle":0,"strokeColor":"#5c5c5c","backgroundColor":"transparent","fillStyle":"solid","strokeWidth":1,"strokeStyle":"solid","roughness":1,"opacity":100,"groupIds":[],"frameId":null,"index":"c8","roundness":null,"seed":629,"version":1,"versionNonce":729,"isDeleted":false,"boundElements":null,"updated":1,"link":null,"locked":false,"text":"数据流：ParsedDocument → ChunkDocument → 向量+原文+metadata → HybridSearchResult → AdvancedRetrievalResponse → KnowledgeChatResponse → KnowledgeQueryLog → KnowledgeFeedback","originalText":"数据流：ParsedDocument → ChunkDocument → 向量+原文+metadata → HybridSearchResult → AdvancedRetrievalResponse → KnowledgeChatResponse → KnowledgeQueryLog → KnowledgeFeedback","fontSize":14,"fontFamily":2,"textAlign":"left","verticalAlign":"top","containerId":null,"autoResize":true,"lineHeight":1.25},
-    {"id":"tSwap","type":"text","x":120,"y":910,"width":1500,"height":40,"angle":0,"strokeColor":"#e8590c","backgroundColor":"transparent","fillStyle":"solid","strokeWidth":1,"strokeStyle":"solid","roughness":1,"opacity":100,"groupIds":[],"frameId":null,"index":"c9","roundness":null,"seed":630,"version":1,"versionNonce":730,"isDeleted":false,"boundElements":null,"updated":1,"link":null,"locked":false,"text":"教学→生产替换：InMemory→PostgreSQL ｜ InMemoryVectorStore→pgvector ｜ 规则生成→真实 LLM+Grounded Prompt ｜ 规则评估→RAGAS ｜ 同步解析→Celery+Redis","originalText":"教学→生产替换：InMemory→PostgreSQL ｜ InMemoryVectorStore→pgvector ｜ 规则生成→真实 LLM+Grounded Prompt ｜ 规则评估→RAGAS ｜ 同步解析→Celery+Redis","fontSize":14,"fontFamily":2,"textAlign":"left","verticalAlign":"top","containerId":null,"autoResize":true,"lineHeight":1.25}
-  ],
-  "appState": {"gridSize": 20, "viewBackgroundColor": "#ffffff"},
-  "files": {}
-}
+```compressed-json
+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
+
+MuwRkFCAA===
 ```
 %%
