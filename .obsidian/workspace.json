@@ -277,11 +277,11 @@
       "drawio-editor:Create new drawio diagram": false,
       "obsidian-git:Open Git source control": false,
       "obsidian42-brat:BRAT": false,
+      "table-editor-obsidian:Advanced Tables Toolbar": false,
       "simple-mind-map:新建思维导图": false,
       "juggl:Juggl global graph": false,
       "homepage:Open homepage": false,
-      "templater-obsidian:Templater": false,
-      "table-editor-obsidian:Advanced Tables Toolbar": false
+      "templater-obsidian:Templater": false
     }
   },
   "active": "fc008af45dd48025",
