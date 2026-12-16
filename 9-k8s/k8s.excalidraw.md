@@ -23,9 +23,11 @@ $kubectl logs x # 看日志 ， 排查问题
 
 $kubectl exec -it x sh #进入 容器内部
 
-$kubectl apply -f x.yaml 
+$kubectl apply -f x.yaml  #创建/者更新资源。
 
-$kubectl delete -f x.yaml #删除资源。记住，它是删除整个。
+$kubectl delete -f x.yaml #删除资源。记住，它是删的是背后整套资源
+
+$
 ```
 
 <!-- /excalidraw-markdown-image:53f1907a47bf6fdbaff43476bbdb32a605b10e06 -->
