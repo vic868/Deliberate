@@ -11,10 +11,12 @@
             "id": "e7a7b303c61786dc",
             "type": "leaf",
             "state": {
-              "type": "empty",
-              "state": {},
-              "icon": "lucide-file",
-              "title": "新标签页"
+              "type": "excalidraw",
+              "state": {
+                "file": "6-ai/LLM大模型Agent应用开发实战课程/05-第39章起 RAG企业知识库/RAG.excalidraw.md"
+              },
+              "icon": "excalidraw-icon",
+              "title": "RAG.excalidraw"
             }
           }
         ]
@@ -79,7 +81,8 @@
       }
     ],
     "direction": "horizontal",
-    "width": 498.734375
+    "width": 498.734375,
+    "collapsed": true
   },
   "right": {
     "id": "a9504c882bd2a911",
@@ -243,7 +246,8 @@
       }
     ],
     "direction": "horizontal",
-    "width": 400.40625
+    "width": 400.40625,
+    "collapsed": true
   },
   "left-ribbon": {
     "hiddenItems": {
@@ -268,6 +272,10 @@
   },
   "active": "e7a7b303c61786dc",
   "lastOpenFiles": [
+    "6-ai/LLM大模型Agent应用开发实战课程/05-第39章起 RAG企业知识库/大模型总幻觉？RAG 一次讲透（详细整理版）.md",
+    "6-ai/LLM大模型Agent应用开发实战课程/05-第39章起 RAG企业知识库/大模型总幻觉？RAG 一次讲透.md",
+    "6-ai/LLM大模型Agent应用开发实战课程/05-第39章起 RAG企业知识库/第 42 章｜Embedding 与 Vector Database-(框架版本)（向量化与向量数据库实战）-obisidian.md",
+    "6-ai/LLM大模型Agent应用开发实战课程/05-第39章起 RAG企业知识库/第 39 章｜RAG 原理-obisidian.md",
     "6-ai/LLM大模型Agent应用开发实战课程/05-第39章起 RAG企业知识库/第 45 章｜项目三：企业 AI 知识库-obisidian.md",
     "6-ai/4-大模型相关协议/SSE 协议全景（详细整理版）.md",
     "6-ai/LLM大模型Agent应用开发实战课程/05-第39章起 RAG企业知识库/RAG 开发指南（uv + FastAPI 面向开发）.md",
@@ -278,13 +286,11 @@
     "6-ai/LLM大模型Agent应用开发实战课程/05-第39章起 RAG企业知识库/第 40 章｜企业文档解析-obisidian.md",
     "6-ai/LLM大模型Agent应用开发实战课程/05-第39章起 RAG企业知识库/RAG.drawio",
     "6-ai/LLM大模型Agent应用开发实战课程/05-第39章起 RAG企业知识库/第 39 章｜RAG 原理（Retrieval-Augmented Generation：从原理到 Mini RAG 实战）-obisidian.md",
-    "6-ai/LLM大模型Agent应用开发实战课程/05-第39章起 RAG企业知识库/第 39 章｜RAG 原理-obisidian.md",
     "6-ai/LLM大模型Agent应用开发实战课程/05-第39章起 RAG企业知识库/RAG 开发顺序路线图.excalidraw.md",
     "6-ai/LLM大模型Agent应用开发实战课程/05-第39章起 RAG企业知识库/RAG总结-obisidian.md",
     "6-ai/LLM大模型Agent应用开发实战课程/05-第39章起 RAG企业知识库/RAG 项目架构分层图.excalidraw.md",
     "6-ai/LLM大模型Agent应用开发实战课程/05-第39章起 RAG企业知识库/RAG 全链路逻辑总览.excalidraw.md",
     "6-ai/LLM大模型Agent应用开发实战课程/05-第39章起 RAG企业知识库/AI胡说八道？RAG全链路深度拆解（详细整理版）.md",
-    "6-ai/LLM大模型Agent应用开发实战课程/05-第39章起 RAG企业知识库/大模型总幻觉？RAG 一次讲透（详细整理版）.md",
     "6-ai/VibeCoding/Vibe Coding 三层规范.excalidraw.md",
     "6-ai/LLM大模型Agent应用开发实战课程/05-第39章起 RAG企业知识库/RAG总结.md",
     "6-ai/LLM大模型Agent应用开发实战课程/05-第39章起 RAG企业知识库/rag-1.drawio",
@@ -294,8 +300,6 @@
     "6-ai/3-大模型测试/如何评估大模型的能力？主流的 Benchmark 有哪些？.md",
     "6-ai/02-深入理解 AI Agent/01-第1章 AI Agent 入门.md",
     "6-ai/02-深入理解 AI Agent/00-全书总览与阅读导航.md",
-    "6-ai/02-深入理解 AI Agent/_原文/05-第5章 Coding Agent 与通用 Agent.md",
-    "6-ai/02-深入理解 AI Agent/_原文/01-第1章 AI Agent 入门.md",
     "18-LangChain/LangChain-ChatOpenAI-调用链路.drawio",
     "19-PostgreSQL 与 pgvector/postgresql.drawio",
     "9-k8s/k8s-port-metaphor-detailed.drawio",
