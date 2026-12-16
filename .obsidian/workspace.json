@@ -324,8 +324,7 @@
                   "title": "K8s避坑指南：从入门到生产实战"
                 }
               }
-            ],
-            "currentTab": 1
+            ]
           }
         ],
         "direction": "vertical",
@@ -338,11 +337,11 @@
       }
     ]
   },
-  "active": "fc008af45dd48025",
+  "active": "9cf1d3629b02e1d3",
   "lastOpenFiles": [
-    "9-k8s/K8s避坑指南：从入门到生产实战.md",
     "9-k8s/k8s.excalidraw.md",
     "9-k8s/K8s避坑指南：从入门到生产实战（详细整理版）.md",
+    "9-k8s/K8s避坑指南：从入门到生产实战.md",
     "9-k8s/0-K8s网络请求全过程.md",
     "9-k8s/Markdown 图像.md",
     "9-k8s/K8s从入门到实战：22个核心概念一次讲透.md",
