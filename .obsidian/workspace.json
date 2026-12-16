@@ -4,35 +4,17 @@
     "type": "split",
     "children": [
       {
-        "id": "988a5cda797c88d6",
+        "id": "4509724f8bf84da7",
         "type": "tabs",
         "children": [
           {
-            "id": "77f30a67fd55a77d",
-            "type": "leaf",
-            "pinned": true,
-            "state": {
-              "type": "excalidraw",
-              "state": {
-                "file": "6-ai/LLM大模型Agent应用开发实战课程/05-第39章起 RAG企业知识库/RAG.excalidraw.md"
-              },
-              "pinned": true,
-              "icon": "excalidraw-icon",
-              "title": "RAG.excalidraw"
-            }
-          },
-          {
-            "id": "5ffd2bb6e9e1749c",
+            "id": "e7a7b303c61786dc",
             "type": "leaf",
             "state": {
-              "type": "markdown",
-              "state": {
-                "file": "6-ai/LLM大模型Agent应用开发实战课程/05-第39章起 RAG企业知识库/第 40 章｜企业文档解析-obisidian.md",
-                "mode": "source",
-                "source": true
-              },
+              "type": "empty",
+              "state": {},
               "icon": "lucide-file",
-              "title": "第 40 章｜企业文档解析-obisidian"
+              "title": "新标签页"
             }
           }
         ]
@@ -284,94 +266,25 @@
       "table-editor-obsidian:Advanced Tables Toolbar": false
     }
   },
-  "floating": {
-    "id": "933e887f3b9a16dc",
-    "type": "floating",
-    "children": [
-      {
-        "id": "259a62e83eb961ce",
-        "type": "window",
-        "children": [
-          {
-            "id": "892a0898086246dc",
-            "type": "tabs",
-            "children": [
-              {
-                "id": "a6e2b8880ec64c90",
-                "type": "leaf",
-                "state": {
-                  "type": "markdown",
-                  "state": {
-                    "file": "6-ai/4-大模型相关协议/SSE 协议全景（详细整理版）.md",
-                    "mode": "preview",
-                    "source": true
-                  },
-                  "icon": "lucide-file",
-                  "title": "SSE 协议全景（详细整理版）"
-                }
-              }
-            ]
-          }
-        ],
-        "direction": "vertical",
-        "x": 388,
-        "y": 121,
-        "width": 1024,
-        "height": 800,
-        "maximize": true,
-        "zoom": 0
-      },
-      {
-        "id": "04f61971e4b76572",
-        "type": "window",
-        "children": [
-          {
-            "id": "747890920d089f20",
-            "type": "tabs",
-            "children": [
-              {
-                "id": "262434755c009c62",
-                "type": "leaf",
-                "state": {
-                  "type": "markdown",
-                  "state": {
-                    "file": "6-ai/LLM大模型Agent应用开发实战课程/05-第39章起 RAG企业知识库/RAG 开发指南（uv + FastAPI 面向开发）.md",
-                    "mode": "preview",
-                    "source": true
-                  },
-                  "icon": "lucide-file",
-                  "title": "RAG 开发指南（uv + FastAPI 面向开发）"
-                }
-              }
-            ]
-          }
-        ],
-        "direction": "vertical",
-        "x": 388,
-        "y": 121,
-        "width": 1024,
-        "height": 800,
-        "maximize": true,
-        "zoom": 0
-      }
-    ]
-  },
-  "active": "77f30a67fd55a77d",
+  "active": "e7a7b303c61786dc",
   "lastOpenFiles": [
+    "6-ai/LLM大模型Agent应用开发实战课程/05-第39章起 RAG企业知识库/第 45 章｜项目三：企业 AI 知识库-obisidian.md",
+    "6-ai/4-大模型相关协议/SSE 协议全景（详细整理版）.md",
     "6-ai/LLM大模型Agent应用开发实战课程/05-第39章起 RAG企业知识库/RAG 开发指南（uv + FastAPI 面向开发）.md",
-    "6-ai/LLM大模型Agent应用开发实战课程/05-第39章起 RAG企业知识库/第 40 章｜企业文档解析-obisidian.md",
+    "6-ai/LLM大模型Agent应用开发实战课程/05-第39章起 RAG企业知识库/第45章｜项目三：企业 AI 知识库-obisidian.md",
+    "6-ai/LLM大模型Agent应用开发实战课程/05-第39章起 RAG企业知识库/第 44 章｜RAG Evaluation-obisidian.md",
+    "6-ai/LLM大模型Agent应用开发实战课程/05-第39章起 RAG企业知识库/第 43 章｜高级 Retrieval 实战：LangChain + LangGraph + Cohere Rerank 企业级检索优化-obisidian.md",
     "6-ai/LLM大模型Agent应用开发实战课程/05-第39章起 RAG企业知识库/RAG.excalidraw.md",
+    "6-ai/LLM大模型Agent应用开发实战课程/05-第39章起 RAG企业知识库/第 40 章｜企业文档解析-obisidian.md",
     "6-ai/LLM大模型Agent应用开发实战课程/05-第39章起 RAG企业知识库/RAG.drawio",
     "6-ai/LLM大模型Agent应用开发实战课程/05-第39章起 RAG企业知识库/第 39 章｜RAG 原理（Retrieval-Augmented Generation：从原理到 Mini RAG 实战）-obisidian.md",
     "6-ai/LLM大模型Agent应用开发实战课程/05-第39章起 RAG企业知识库/第 39 章｜RAG 原理-obisidian.md",
     "6-ai/LLM大模型Agent应用开发实战课程/05-第39章起 RAG企业知识库/RAG 开发顺序路线图.excalidraw.md",
     "6-ai/LLM大模型Agent应用开发实战课程/05-第39章起 RAG企业知识库/RAG总结-obisidian.md",
-    "6-ai/LLM大模型Agent应用开发实战课程/05-第39章起 RAG企业知识库/第 44 章｜RAG Evaluation-obisidian.md",
     "6-ai/LLM大模型Agent应用开发实战课程/05-第39章起 RAG企业知识库/RAG 项目架构分层图.excalidraw.md",
     "6-ai/LLM大模型Agent应用开发实战课程/05-第39章起 RAG企业知识库/RAG 全链路逻辑总览.excalidraw.md",
     "6-ai/LLM大模型Agent应用开发实战课程/05-第39章起 RAG企业知识库/AI胡说八道？RAG全链路深度拆解（详细整理版）.md",
     "6-ai/LLM大模型Agent应用开发实战课程/05-第39章起 RAG企业知识库/大模型总幻觉？RAG 一次讲透（详细整理版）.md",
-    "6-ai/4-大模型相关协议/SSE 协议全景（详细整理版）.md",
     "6-ai/VibeCoding/Vibe Coding 三层规范.excalidraw.md",
     "6-ai/LLM大模型Agent应用开发实战课程/05-第39章起 RAG企业知识库/RAG总结.md",
     "6-ai/LLM大模型Agent应用开发实战课程/05-第39章起 RAG企业知识库/rag-1.drawio",
@@ -383,8 +296,6 @@
     "6-ai/02-深入理解 AI Agent/00-全书总览与阅读导航.md",
     "6-ai/02-深入理解 AI Agent/_原文/05-第5章 Coding Agent 与通用 Agent.md",
     "6-ai/02-深入理解 AI Agent/_原文/01-第1章 AI Agent 入门.md",
-    "6-ai/LLM大模型Agent应用开发实战课程/05-第39章起 RAG企业知识库/第 40 章｜企业文档解析-框架版本（Document Loader 实战）-obisidian.md",
-    "6-ai/LLM大模型Agent应用开发实战课程/05-第39章起 RAG企业知识库/第 39 章｜RAG 原理  企业 RAG 数据表设计详解-obisidian.md",
     "18-LangChain/LangChain-ChatOpenAI-调用链路.drawio",
     "19-PostgreSQL 与 pgvector/postgresql.drawio",
     "9-k8s/k8s-port-metaphor-detailed.drawio",
