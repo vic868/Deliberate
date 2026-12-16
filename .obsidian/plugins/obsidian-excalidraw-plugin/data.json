@@ -1050,7 +1050,7 @@
   "pageTransclusionCharLimit": 200,
   "panWithRightMouseButton": false,
   "parseTODO": false,
-  "pasteCodeBlockAs": "ask",
+  "pasteCodeBlockAs": "embeddable",
   "pdfBorderBox": true,
   "pdfDirection": "right",
   "pdfFrame": false,
