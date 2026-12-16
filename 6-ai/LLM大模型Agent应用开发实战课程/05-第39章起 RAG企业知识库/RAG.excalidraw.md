@@ -33,6 +33,43 @@ uv add pypdf "psycopg[binary]"
 # 7. 进度条等工具
 uv add tqdm
 ```
+# 向量结果sucq
+
+```python
+import numpy as np
+from langchain_openai import OpenAIEmbeddings # 或 DashScopeEmbeddings
+
+
+embedding_model = OpenAIEmbeddings(
+            model="qwen3.7-text-embedding",
+            api_key=OS.get_env("api_key"),
+            base_url=os.getn_env("base_url"),
+            # 可选：指定输出向量维度（text-embedding-v3 支持 1024 / 768 / 512 等，需与 pgvector 表字段维度一致）
+            dimensions=1024,
+            # 关键坑点：百炼 OpenAI 兼容接口要求关闭 token 长度预检查（否则传 token 数组会报错）
+            check_embedding_ctx_length=False,
+        )
+
+def cosine_sim(a, b):
+    a, b = np.array(a), np.array(b)
+    return np.dot(a, b) / (np.linalg.norm(a) * np.linalg.norm(b))
+
+# 1. 构造三组测试文本：原句、同义改写（正样本）、无关干扰（负样本）
+doc = "员工每年享有10天带薪年假，需提前3个工作日在OA系统提交审批。"
+pos_query = "年假有几天，怎么请假？"          # 语义高度相关，但字面重合度低
+neg_query = "公司食堂午饭几点开餐？"          # 完全无关
+
+v_doc, v_pos, v_neg = embedding_model.embed_documents([doc, pos_query, neg_query])
+
+# 2. 检查向量健康度
+print("维度:", len(v_doc))
+print("L2范数 (是否为1.0左右):", np.linalg.norm(v_doc)) # 主流模型默认做过L2归一化，范数约为1.0
+print("是否含NaN或全0:", np.isnan(v_doc).any(), np.all(np.array(v_doc) == 0))
+
+# 3. 检查语义区分度
+print(f"正样本相似度: {cosine_sim(v_doc, v_pos):.4f}")  # 正常一般 > 0.65 ~ 0.80
+print(f"负样本相似度: {cosine_sim(v_doc, v_neg):.4f}")  # 正常一般 < 0.35
+```
 
 # Markdown Images
 
@@ -119,6 +156,8 @@ OpenAIEmbeddings ^v5MfgYGB
 
 ## Element Links
 zDEu20PO: [[6-ai/LLM大模型Agent应用开发实战课程/05-第39章起 RAG企业知识库/RAG.excalidraw.md#安装依赖包]]
+
+rvflM5ke: [[6-ai/LLM大模型Agent应用开发实战课程/05-第39章起 RAG企业知识库/RAG.excalidraw.md#向量结果sucq]]
 
 ## Embedded Files
 b20fe9a9af2c482dc05e688f4bfca1afc8ccf7b1: markdown-image
@@ -300,14 +339,18 @@ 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
 
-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
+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
 
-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
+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
 
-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
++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
 
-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
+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
 
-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
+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
+
+ZgKig4IvqEkTSQmVdmB2IRYEAA==
 ```
 %%
