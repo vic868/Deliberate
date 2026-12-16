@@ -260,7 +260,8 @@
       }
     ],
     "direction": "horizontal",
-    "width": 768.3984375
+    "width": 768.3984375,
+    "collapsed": true
   },
   "left-ribbon": {
     "hiddenItems": {
@@ -283,7 +284,7 @@
       "table-editor-obsidian:Advanced Tables Toolbar": false
     }
   },
-  "active": "bedc8722fdffcaca",
+  "active": "fc008af45dd48025",
   "lastOpenFiles": [
     "9-k8s/k8s.excalidraw.md",
     "9-k8s/Markdown 图像.md",
