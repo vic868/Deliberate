@@ -25,12 +25,14 @@
             "id": "fc008af45dd48025",
             "type": "leaf",
             "state": {
-              "type": "excalidraw",
+              "type": "markdown",
               "state": {
-                "file": "9-k8s/k8s.excalidraw.md"
+                "file": "9-k8s/K8s避坑指南：从入门到生产实战（详细整理版）.md",
+                "mode": "source",
+                "source": true
               },
-              "icon": "excalidraw-icon",
-              "title": "k8s.excalidraw"
+              "icon": "lucide-file",
+              "title": "K8s避坑指南：从入门到生产实战（详细整理版）"
             }
           }
         ],
@@ -284,8 +286,59 @@
       "templater-obsidian:Templater": false
     }
   },
-  "active": "fc008af45dd48025",
+  "floating": {
+    "id": "9c6d1abb84c54120",
+    "type": "floating",
+    "children": [
+      {
+        "id": "40d502c334ec75c3",
+        "type": "window",
+        "children": [
+          {
+            "id": "51fab13c248febe3",
+            "type": "tabs",
+            "children": [
+              {
+                "id": "9cf1d3629b02e1d3",
+                "type": "leaf",
+                "state": {
+                  "type": "markdown",
+                  "state": {
+                    "file": "9-k8s/K8s避坑指南：从入门到生产实战（详细整理版）.md",
+                    "mode": "preview",
+                    "source": true
+                  },
+                  "icon": "lucide-file",
+                  "title": "K8s避坑指南：从入门到生产实战（详细整理版）"
+                }
+              },
+              {
+                "id": "75e918a1c6d4023e",
+                "type": "leaf",
+                "state": {
+                  "type": "empty",
+                  "state": {},
+                  "icon": "lucide-file",
+                  "title": "新标签页"
+                }
+              }
+            ],
+            "currentTab": 1
+          }
+        ],
+        "direction": "vertical",
+        "x": 388,
+        "y": 121,
+        "width": 1024,
+        "height": 800,
+        "maximize": true,
+        "zoom": 0
+      }
+    ]
+  },
+  "active": "75e918a1c6d4023e",
   "lastOpenFiles": [
+    "9-k8s/K8s避坑指南：从入门到生产实战（详细整理版）.md",
     "9-k8s/k8s.excalidraw.md",
     "9-k8s/Markdown 图像.md",
     "9-k8s/0-K8s网络请求全过程.md",
@@ -314,7 +367,6 @@
     "6-ai/LLM大模型Agent应用开发实战课程/05-第39章起 RAG企业知识库/RAG 全链路逻辑总览.excalidraw.md",
     "6-ai/LLM大模型Agent应用开发实战课程/05-第39章起 RAG企业知识库/AI胡说八道？RAG全链路深度拆解（详细整理版）.md",
     "6-ai/VibeCoding/Vibe Coding 三层规范.excalidraw.md",
-    "6-ai/LLM大模型Agent应用开发实战课程/05-第39章起 RAG企业知识库/RAG总结.md",
     "6-ai/LLM大模型Agent应用开发实战课程/05-第39章起 RAG企业知识库/rag-1.drawio",
     "18-LangChain/LangChain-ChatOpenAI-调用链路.drawio",
     "19-PostgreSQL 与 pgvector/postgresql.drawio",
