@@ -16,9 +16,14 @@ tags: [excalidraw]
 
 $kubectl get pods #查看所有Pod
 
-$ kubectl describe pod x #查看某个Pod 详情
+$kubectl describe pod x #查看某个Pod 详情
 
-¥
+
+$kubectl logs x # 看日志 ， 排查问题
+
+$kubectl exec -it x sh #进入 容器内部
+
+
 ```
 
 <!-- /excalidraw-markdown-image:53f1907a47bf6fdbaff43476bbdb32a605b10e06 -->
