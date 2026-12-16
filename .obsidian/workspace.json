@@ -256,12 +256,11 @@
             }
           }
         ],
-        "currentTab": 10
+        "currentTab": 11
       }
     ],
     "direction": "horizontal",
-    "width": 400.40625,
-    "collapsed": true
+    "width": 400.40625
   },
   "left-ribbon": {
     "hiddenItems": {
@@ -284,10 +283,10 @@
       "table-editor-obsidian:Advanced Tables Toolbar": false
     }
   },
-  "active": "69b72e3490e469f5",
+  "active": "e4f0943797925f33",
   "lastOpenFiles": [
-    "9-k8s/0-K8s网络请求全过程.md",
     "9-k8s/k8s.excalidraw.md",
+    "9-k8s/0-K8s网络请求全过程.md",
     "9-k8s/K8s从入门到实战：22个核心概念一次讲透.md",
     "9-k8s/K8s从入门到精通：港口隐喻全解.md",
     "9-k8s/k8s.drawio",
