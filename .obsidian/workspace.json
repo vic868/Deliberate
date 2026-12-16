@@ -283,8 +283,9 @@
       "table-editor-obsidian:Advanced Tables Toolbar": false
     }
   },
-  "active": "e4f0943797925f33",
+  "active": "fc008af45dd48025",
   "lastOpenFiles": [
+    "9-k8s/Markdown 图像.md",
     "9-k8s/k8s.excalidraw.md",
     "9-k8s/0-K8s网络请求全过程.md",
     "9-k8s/K8s从入门到实战：22个核心概念一次讲透.md",
@@ -314,7 +315,6 @@
     "6-ai/VibeCoding/Vibe Coding 三层规范.excalidraw.md",
     "6-ai/LLM大模型Agent应用开发实战课程/05-第39章起 RAG企业知识库/RAG总结.md",
     "6-ai/LLM大模型Agent应用开发实战课程/05-第39章起 RAG企业知识库/rag-1.drawio",
-    "6-ai/2.2-高可用的服务架构/AI 架构.excalidraw.md",
     "18-LangChain/LangChain-ChatOpenAI-调用链路.drawio",
     "19-PostgreSQL 与 pgvector/postgresql.drawio",
     "9-k8s/k8s-port-metaphor-detailed.drawio",
