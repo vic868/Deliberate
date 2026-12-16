@@ -25,14 +25,12 @@
             "id": "fc008af45dd48025",
             "type": "leaf",
             "state": {
-              "type": "markdown",
+              "type": "excalidraw",
               "state": {
-                "file": "9-k8s/K8s避坑指南：从入门到生产实战（详细整理版）.md",
-                "mode": "source",
-                "source": true
+                "file": "9-k8s/k8s.excalidraw.md"
               },
-              "icon": "lucide-file",
-              "title": "K8s避坑指南：从入门到生产实战（详细整理版）"
+              "icon": "excalidraw-icon",
+              "title": "k8s.excalidraw"
             }
           }
         ],
@@ -316,14 +314,17 @@
                 "id": "75e918a1c6d4023e",
                 "type": "leaf",
                 "state": {
-                  "type": "empty",
-                  "state": {},
+                  "type": "markdown",
+                  "state": {
+                    "file": "9-k8s/K8s避坑指南：从入门到生产实战.md",
+                    "mode": "source",
+                    "source": true
+                  },
                   "icon": "lucide-file",
-                  "title": "新标签页"
+                  "title": "K8s避坑指南：从入门到生产实战"
                 }
               }
-            ],
-            "currentTab": 1
+            ]
           }
         ],
         "direction": "vertical",
@@ -336,12 +337,13 @@
       }
     ]
   },
-  "active": "75e918a1c6d4023e",
+  "active": "fc008af45dd48025",
   "lastOpenFiles": [
     "9-k8s/K8s避坑指南：从入门到生产实战（详细整理版）.md",
+    "9-k8s/K8s避坑指南：从入门到生产实战.md",
     "9-k8s/k8s.excalidraw.md",
-    "9-k8s/Markdown 图像.md",
     "9-k8s/0-K8s网络请求全过程.md",
+    "9-k8s/Markdown 图像.md",
     "9-k8s/K8s从入门到实战：22个核心概念一次讲透.md",
     "9-k8s/K8s从入门到精通：港口隐喻全解.md",
     "9-k8s/k8s.drawio",
@@ -366,7 +368,6 @@
     "6-ai/LLM大模型Agent应用开发实战课程/05-第39章起 RAG企业知识库/RAG 项目架构分层图.excalidraw.md",
     "6-ai/LLM大模型Agent应用开发实战课程/05-第39章起 RAG企业知识库/RAG 全链路逻辑总览.excalidraw.md",
     "6-ai/LLM大模型Agent应用开发实战课程/05-第39章起 RAG企业知识库/AI胡说八道？RAG全链路深度拆解（详细整理版）.md",
-    "6-ai/VibeCoding/Vibe Coding 三层规范.excalidraw.md",
     "6-ai/LLM大模型Agent应用开发实战课程/05-第39章起 RAG企业知识库/rag-1.drawio",
     "18-LangChain/LangChain-ChatOpenAI-调用链路.drawio",
     "19-PostgreSQL 与 pgvector/postgresql.drawio",
