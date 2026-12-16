@@ -23,7 +23,9 @@ $kubectl logs x # 看日志 ， 排查问题
 
 $kubectl exec -it x sh #进入 容器内部
 
+$kubectl apply -f x.yaml 
 
+$kubectl delete -f x.yaml #删除资源。记住，它是删除整个。
 ```
 
 <!-- /excalidraw-markdown-image:53f1907a47bf6fdbaff43476bbdb32a605b10e06 -->
