@@ -179,7 +179,8 @@ groups:
         color: '#10b981'
         path: '/langchain'
         count: 23
-        desc: 'Chain · Agent · RAG'
+        desc: '中间件执行语义 · 三层框架 · 上下文工程'
+        ready: true
       - id: 'spring'
         name: 'Spring'
         en: 'SPRING'
