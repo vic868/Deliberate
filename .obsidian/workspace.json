@@ -350,8 +350,10 @@
       }
     ]
   },
-  "active": "69b72e3490e469f5",
+  "active": "fc008af45dd48025",
   "lastOpenFiles": [
+    "9-k8s/10 张图，说透 Kubernetes 架构和数据流 - 快猫星云Flashcat.pdf",
+    "9-k8s/k8s.excalidraw.md",
     "0-universal-3d-knowledge-engine.html",
     "3-mq/2-Kafka/3d (1).html.crdownload",
     "3-mq/2-Kafka/3d (1).html",
@@ -361,8 +363,6 @@
     "2-redis/一次讲透Redis.md",
     "4-db/mysql_3d (1).html",
     "4-db/mysql_3d.html",
-    "9-k8s/k8s.excalidraw.md",
-    "9-k8s/10 张图，说透 Kubernetes 架构和数据流 - 快猫星云Flashcat.pdf",
     "2-redis/redis_3d.html",
     "4-db/MYSQL.excalidraw.md",
     "4-db/0-MySQL总览.md",
@@ -376,7 +376,6 @@
     "9-k8s/6-实战-业务上k3s与对接Docker中间件.md",
     "9-k8s/0-K8s网络请求全过程.md",
     "9-k8s/kubernetes_3d (2).html",
-    "9-k8s/kubernetes_3d (1).html",
     "9-k8s/K8s从入门到实战：22个核心概念一次讲透.md",
     "9-k8s/Markdown 图像.md",
     "9-k8s/【后厨重地·网关】Nginx、API网关、Ingress、Gateway API、Istio，一集讲透.md",
