@@ -276,11 +276,11 @@ onUnmounted(() => {
 @keyframes ring-spin { to { transform: rotate(360deg); } }
 .loader-text { animation: pulse-glow 1.6s ease-in-out infinite; }
 
-/* 返回按钮 */
+/* 返回按钮：紧邻左上角 MENU 按钮右侧，避免重叠 */
 .back-btn {
   position: absolute;
-  top: 14px;
-  left: 14px;
+  top: 16px;
+  left: 116px;
   z-index: 10;
   display: inline-flex;
   align-items: center;

@@ -667,7 +667,7 @@ onUnmounted(() => {
 .sandbox-nav-trigger {
   position: fixed;
   top: 16px;
-  right: 16px;
+  left: 16px;
   z-index: 330;
   display: flex;
   align-items: center;
