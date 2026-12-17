@@ -361,6 +361,9 @@ onUnmounted(() => {
 
 /* ===== 浮动介绍卡片 ===== */
 .module-card {
+  /* 弹窗字体亮化：仅在本卡片作用域内覆盖，不影响全局主题 */
+  --text-secondary: #dbe6ff;
+  --text-dim: #b6c7ea;
   position: absolute;
   z-index: 20;
   width: 384px;
@@ -499,6 +502,7 @@ onUnmounted(() => {
   font-size: 12px;
   line-height: 1.6;
   color: var(--text-secondary);
+  text-shadow: 0 0 8px rgba(219, 230, 255, 0.18);
 }
 
 .bullet { flex-shrink: 0; font-size: 9px; color: var(--accent); padding-top: 2px; }
@@ -513,6 +517,7 @@ onUnmounted(() => {
   font-size: 11px;
   line-height: 1.55;
   color: var(--text-secondary);
+  text-shadow: 0 0 8px rgba(219, 230, 255, 0.16);
   background: rgba(255, 255, 255, 0.03);
   border: 1px solid var(--line);
   border-radius: 3px;
@@ -524,6 +529,7 @@ onUnmounted(() => {
   font-size: 12px;
   line-height: 1.7;
   color: var(--text-secondary);
+  text-shadow: 0 0 8px rgba(219, 230, 255, 0.18);
   padding: 11px 13px;
   background: rgba(0, 229, 255, 0.04);
   border-left: 2px solid var(--accent);
