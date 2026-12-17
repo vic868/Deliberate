@@ -36,7 +36,7 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <div class="cyber-shell">
+  <div class="cyber-shell" :class="{ 'sandbox-mode': isSandbox }">
     <!-- 背景装饰层 -->
     <div class="bg-grid" aria-hidden="true"></div>
     <div class="bg-glow" aria-hidden="true"></div>
@@ -587,10 +587,25 @@ onUnmounted(() => {
   left: 14px;
 }
 
-/* K8s 沙盘：铺满，无内边距、无滚动 */
+/* ===== K8s 沙盘：全屏沉浸模式（1:1 还原原始 3D 页面） ===== */
+/* 进入沙盘时隐藏知识库外壳（顶栏 / 侧栏 / 装饰层），让 iframe 独占整个视口 */
+.sandbox-mode .topbar,
+.sandbox-mode .sidebar,
+.sandbox-mode .bg-grid,
+.sandbox-mode .bg-glow,
+.sandbox-mode .scanline {
+  display: none;
+}
+
+.cyber-shell.sandbox-mode .content,
 .content.sandbox {
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
   padding: 0;
   overflow: hidden;
+  z-index: 100;
 }
 
 .fade-enter-active,
