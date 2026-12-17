@@ -1,0 +1,1086 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kubernetes 3D 架构与数据流交互沙盘</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; user-select: none; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: #0b1120;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+      color: #e2e8f0;
+    }
+    #canvas-container {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      z-index: 1;
+    }
+    .glass-panel {
+      background: rgba(15, 23, 42, 0.78);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(148, 163, 184, 0.18);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+    }
+    .floating-label {
+      position: absolute;
+      transform: translate(-50%, -100%);
+      pointer-events: none;
+      white-space: nowrap;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+      padding: 2px 8px;
+      border-radius: 6px;
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid rgba(148, 163, 184, 0.28);
+      color: #f8fafc;
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.8);
+      transition: opacity 0.2s, border-color 0.2s, color 0.2s;
+    }
+    .floating-label.platform-label {
+      font-size: 12px;
+      font-weight: 700;
+      padding: 3px 10px;
+      background: rgba(2, 6, 23, 0.75);
+      border-color: rgba(56, 189, 248, 0.35);
+      color: #7dd3fc;
+      text-transform: uppercase;
+    }
+    .floating-label.active-label {
+      border-color: #38bdf8;
+      color: #ffffff;
+      box-shadow: 0 0 12px rgba(56, 189, 248, 0.55);
+    }
+    .floating-label.danger-label {
+      border-color: #ef4444;
+      color: #fecaca;
+      background: rgba(127, 29, 29, 0.85);
+      box-shadow: 0 0 14px rgba(239, 68, 68, 0.75);
+    }
+    /* Custom scrollbar */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: rgba(15, 23, 42, 0.5); }
+    ::-webkit-scrollbar-thumb { background: rgba(100, 116, 139, 0.5); border-radius: 3px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(148, 163, 184, 0.8); }
+  </style>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <!-- 3D WebGL Canvas Container -->
+  <div id="canvas-container"></div>
+  <!-- Crisp HTML Labels Overlay -->
+  <div id="labels-layer" class="fixed inset-0 pointer-events-none z-10 overflow-hidden"></div>
+
+  <!-- Top Navigation & Version Bar -->
+  <header class="fixed top-3 left-3 right-3 z-20 flex flex-wrap items-center justify-between gap-2 pointer-events-none">
+    <div class="glass-panel rounded-xl px-3.5 py-2 flex items-center gap-3 pointer-events-auto">
+      <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-sky-500 to-indigo-600 flex items-center justify-center shadow-lg">
+        <svg class="w-5 h-5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 2l8.5 4.9v9.8L12 21.6l-8.5-4.9V6.9L12 2z" />
+          <circle cx="12" cy="12" r="3" stroke-width="2" />
+        </svg>
+      </div>
+      <div>
+        <h1 class="text-sm sm:text-base font-bold text-white leading-tight">Kubernetes 3D 架构沙盘</h1>
+        <p class="text-[11px] text-slate-400">JSON 数据驱动 · 可交互组件与数据流演练</p>
+      </div>
+    </div>
+
+    <!-- Version Switcher & Tools -->
+    <div class="glass-panel rounded-xl p-1.5 flex flex-wrap items-center gap-1.5 pointer-events-auto">
+      <select id="version-select" class="bg-slate-900/90 text-slate-100 text-xs font-medium rounded-lg px-2.5 py-1.5 border border-slate-700 focus:outline-none focus:border-sky-500 cursor-pointer">
+        <option value="v1.0-pod-flow">v1.0 标准架构 & Pod 创建流</option>
+        <option value="v2.0-service-traffic">v2.0 Service 流量转发流</option>
+        <option value="v3.0-etcd-down">v3.0 故障模拟: etcd 宕机</option>
+      </select>
+      <button id="btn-json" class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-800 hover:bg-slate-700 text-sky-300 border border-slate-700 transition cursor-pointer">
+        查看 JSON
+      </button>
+      <button id="btn-quiz" class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-indigo-600/90 hover:bg-indigo-500 text-white border border-indigo-400/40 transition cursor-pointer">
+        随堂测验 <span id="quiz-badge" class="ml-1 px-1.5 py-0.2 rounded bg-black/30 text-[10px]">0/3</span>
+      </button>
+      <button id="btn-reset-cam" class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition cursor-pointer">
+        重置视角
+      </button>
+    </div>
+  </header>
+
+  <!-- Right-side Component Inspector Panel -->
+  <aside id="inspector-panel" class="fixed top-20 right-3 z-20 w-72 sm:w-80 glass-panel rounded-2xl p-4 transition-all duration-300 max-h-[calc(100vh-180px)] overflow-y-auto">
+    <div class="flex items-start justify-between gap-2 mb-3">
+      <div>
+        <span id="insp-layer" class="inline-block text-[10px] font-semibold px-2 py-0.5 rounded-full bg-sky-500/20 text-sky-300 border border-sky-500/30 mb-1">点击任意 3D 组件</span>
+        <h2 id="insp-name" class="text-base font-bold text-white">探索集群组件</h2>
+      </div>
+      <button id="btn-close-insp" class="text-slate-400 hover:text-white p-1 rounded-lg hover:bg-slate-800 transition hidden">✕</button>
+    </div>
+    <div id="insp-body" class="space-y-3 text-xs text-slate-300 leading-relaxed">
+      <p class="text-slate-400">
+        鼠标左键拖拽旋转，滚轮缩放，右键平移。<br/>
+        点击场景中的 3D 模块（如 <span class="text-emerald-300">kube-apiserver</span>、<span class="text-amber-300">etcd</span>、<span class="text-orange-300">kube-scheduler</span>、<span class="text-purple-300">kube-proxy</span>）即可高亮并查看它的协议与核心职责。
+      </p>
+      <div class="grid grid-cols-2 gap-2 pt-2 border-t border-slate-700/60">
+        <div class="bg-slate-900/60 rounded-lg p-2">
+          <div class="text-[10px] text-slate-400">当前场景节点数</div>
+          <div id="stat-nodes" class="text-sm font-bold text-sky-400">-</div>
+        </div>
+        <div class="bg-slate-900/60 rounded-lg p-2">
+          <div class="text-[10px] text-slate-400">通信连线数</div>
+          <div id="stat-edges" class="text-sm font-bold text-emerald-400">-</div>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Fault Banner (Shown in v3.0-etcd-down) -->
+  <div id="fault-banner" class="hidden fixed top-20 left-3 z-20 max-w-sm glass-panel rounded-xl px-3.5 py-2.5 border-red-500/60 bg-red-950/75 text-red-100 text-xs">
+    <div class="font-bold flex items-center gap-1.5 text-red-300 mb-0.5">
+      <span class="w-2 h-2 rounded-full bg-red-500 animate-ping"></span>
+      集群告警：etcd 节点宕机
+    </div>
+    <p class="text-red-200/90 leading-snug">控制平面写入被阻塞，无法创建或更新对象；但工作节点上<strong>已运行的 Pod 保持绿色运行状态</strong>不受影响。</p>
+  </div>
+
+  <!-- Quiz Drawer -->
+  <div id="quiz-drawer" class="hidden fixed top-20 left-3 z-30 w-80 sm:w-96 glass-panel rounded-2xl p-4 max-h-[calc(100vh-180px)] overflow-y-auto">
+    <div class="flex items-center justify-between mb-3">
+      <div>
+        <h3 class="text-sm font-bold text-white">随堂排障与架构测验</h3>
+        <p class="text-[11px] text-slate-400">根据架构图回答问题，检验立体记忆</p>
+      </div>
+      <button id="btn-close-quiz" class="text-slate-400 hover:text-white p-1 rounded-lg hover:bg-slate-800 cursor-pointer">✕</button>
+    </div>
+    <div id="quiz-list" class="space-y-4"></div>
+    <div class="mt-4 pt-3 border-t border-slate-700/70 flex items-center justify-between text-xs">
+      <span id="quiz-score-text" class="font-semibold text-sky-300">当前得分：0 / 3</span>
+      <button id="btn-reset-quiz" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 cursor-pointer">重新作答</button>
+    </div>
+  </div>
+
+  <!-- Bottom Floating Data Flow Player Bar -->
+  <footer class="fixed bottom-3 left-3 right-3 z-20 flex flex-col items-center pointer-events-none">
+    <!-- Active Step Banner -->
+    <div id="step-banner" class="glass-panel rounded-xl px-4 py-2 mb-2 max-w-2xl w-full text-center pointer-events-auto transition-all">
+      <div class="flex items-center justify-center gap-2 text-xs">
+        <span id="step-tag" class="px-2 py-0.5 rounded bg-sky-500/20 text-sky-300 font-semibold border border-sky-500/30">Step 1/8</span>
+        <span id="step-title" class="font-bold text-white">初始化...</span>
+      </div>
+      <p id="step-desc" class="text-[11px] text-slate-300 mt-0.5">-</p>
+    </div>
+
+    <!-- Playback Controls -->
+    <div class="glass-panel rounded-2xl px-4 py-2 flex items-center gap-3 pointer-events-auto max-w-xl w-full">
+      <button id="btn-prev" title="上一步" class="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 transition cursor-pointer">
+        <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" /></svg>
+      </button>
+      <button id="btn-play" title="播放/暂停" class="px-3 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-xs font-semibold flex items-center gap-1.5 transition cursor-pointer">
+        <span id="play-icon">⏸</span>
+        <span id="play-text">暂停</span>
+      </button>
+      <button id="btn-next" title="下一步" class="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 transition cursor-pointer">
+        <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" /></svg>
+      </button>
+      <input id="step-slider" type="range" min="0" max="7" value="0" class="flex-1 accent-sky-500 cursor-pointer h-1.5 bg-slate-700 rounded-lg" />
+      <span id="step-counter" class="text-xs font-mono text-slate-300 w-9 text-right">1/8</span>
+    </div>
+  </footer>
+
+  <!-- JSON Modal -->
+  <div id="json-modal" class="hidden fixed inset-0 z-40 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4">
+    <div class="glass-panel rounded-2xl w-full max-w-3xl max-h-[82vh] flex flex-col overflow-hidden border border-slate-600/60">
+      <div class="px-4 py-3 border-b border-slate-700/80 flex items-center justify-between">
+        <div>
+          <h3 class="text-sm font-bold text-white">当前场景拓扑 JSON 配置</h3>
+          <p class="text-[11px] text-slate-400">可存储于 Git 文件或数据库 JSONB 字段中，实现 3D 架构版本切换与 Diff</p>
+        </div>
+        <button id="btn-close-json" class="text-slate-400 hover:text-white px-2 py-1 rounded-lg hover:bg-slate-800 cursor-pointer">✕</button>
+      </div>
+      <div class="p-4 overflow-y-auto bg-slate-950/90 flex-1">
+        <pre id="json-content" class="text-[11px] font-mono text-emerald-300 whitespace-pre-wrap leading-relaxed"></pre>
+      </div>
+      <div class="px-4 py-2.5 border-t border-slate-700/80 flex justify-end gap-2">
+        <button id="btn-copy-json" class="px-3 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-xs font-medium cursor-pointer">复制 JSON</button>
+        <button id="btn-close-json-2" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium cursor-pointer">关闭</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+    // =========================================================================
+    // 1. JSON-Driven Topology & Version Data
+    // =========================================================================
+    const BASE_NODES = [
+      // External Systems Platform (Left)
+      {
+        id: 'kubectl',
+        name: 'kubectl',
+        layer: '外部系统',
+        protocol: 'HTTP REST (TLS)',
+        pos: [-11.5, 1.0, -2.0],
+        shape: 'box',
+        size: [1.8, 1.1, 1.2],
+        color: '#64748b',
+        resp: 'Kubernetes 官方命令行工具，供管理员与开发者提交 YAML、查询和调试集群资源。',
+        detail: '底层会将命令转化为 HTTP REST API 请求发送至 kube-apiserver。'
+      },
+      {
+        id: 'cicd',
+        name: 'CI/CD & SDK Apps',
+        layer: '外部系统',
+        protocol: 'HTTP REST (TLS)',
+        pos: [-11.5, 1.0, 2.2],
+        shape: 'box',
+        size: [1.9, 1.2, 1.5],
+        color: '#475569',
+        resp: '持续集成/交付流水线及使用客户端 SDK 访问集群的第三方应用或监控平台。',
+        detail: '与 kubectl 一样，均通过 RBAC 鉴权与 kube-apiserver 交互。'
+      },
+
+      // Control Plane Platform (Center)
+      {
+        id: 'apiserver',
+        name: 'kube-apiserver',
+        layer: '控制平面',
+        protocol: 'HTTP REST / gRPC (TLS)',
+        pos: [-2.2, 1.4, 0],
+        shape: 'box',
+        size: [2.4, 1.8, 2.4],
+        color: '#10b981',
+        emissive: '#059669',
+        resp: 'Kubernetes 集群的中心枢纽，公开版本化 API，处理认证、授权（RBAC）及准入控制。',
+        detail: '它是集群中唯一直接与 etcd 通信的组件，并通过 Watch 机制通知各组件状态变化。'
+      },
+      {
+        id: 'etcd',
+        name: 'etcd',
+        layer: '控制平面',
+        protocol: 'gRPC (TLS) / Raft',
+        pos: [-2.2, 1.3, -4.6],
+        shape: 'cylinder',
+        size: [1.15, 1.8, 1.15],
+        color: '#f59e0b',
+        emissive: '#b45309',
+        resp: '强一致性的分布式键值数据库，存储集群所有配置、状态和元数据（期望状态）。',
+        detail: '控制平面中唯一的有状态组件。基于 Raft 共识算法，所有对象保存在 /registry/* 路径下。'
+      },
+      {
+        id: 'scheduler',
+        name: 'kube-scheduler',
+        layer: '控制平面',
+        protocol: 'gRPC (TLS)',
+        pos: [-5.2, 1.1, -3.5],
+        shape: 'octa',
+        size: [1.1, 1.1, 1.1],
+        color: '#f97316',
+        emissive: '#c2410c',
+        resp: '监听未调度（Unassigned）的 Pod，并为其挑选最合适的工作节点完成绑定。',
+        detail: '通过 Filter（过滤）与 Score（评分）两阶段算法综合评估资源、亲和性、污点与容忍。'
+      },
+      {
+        id: 'controller',
+        name: 'kube-controller-manager',
+        layer: '控制平面',
+        protocol: 'gRPC (TLS)',
+        pos: [-5.2, 1.1, 3.6],
+        shape: 'box',
+        size: [2.1, 1.2, 1.5],
+        color: '#f43f5e',
+        emissive: '#be123c',
+        resp: '统一管理 Deployment、ReplicaSet、Endpoints、Node 等内置控制器。',
+        detail: '运行无限控制循环（Reconciliation Loop），不断比对实际状态与期望状态并消除差异。'
+      },
+      {
+        id: 'ccm',
+        name: 'cloud-controller-manager',
+        layer: '控制平面',
+        protocol: 'gRPC / Cloud API',
+        pos: [-2.0, 1.0, 4.7],
+        shape: 'box',
+        size: [2.0, 1.0, 1.3],
+        color: '#0ea5e9',
+        emissive: '#0369a1',
+        resp: '云平台 API 与 Kubernetes 集群之间的桥梁。',
+        detail: '包含 Node、Route、Service 控制器，用于按需创建云负载均衡器（LoadBalancer）和云存储卷。'
+      },
+
+      // Worker Node Platform (Right)
+      {
+        id: 'kubelet',
+        name: 'kubelet',
+        layer: '工作节点',
+        protocol: 'gRPC / CRI / CSI',
+        pos: [5.5, 1.2, -2.5],
+        shape: 'box',
+        size: [1.9, 1.4, 1.6],
+        color: '#fbbf24',
+        emissive: '#b45309',
+        resp: '运行在每个工作节点上的守护进程，负责管理 Pod 与容器的生命周期并上报节点状态。',
+        detail: '监听分配给本节点的 PodSpec，也支持读取 /etc/kubernetes/manifests 启动静态 Pod。'
+      },
+      {
+        id: 'kubeproxy',
+        name: 'kube-proxy',
+        layer: '工作节点',
+        protocol: 'gRPC / IPTables / IPVS',
+        pos: [5.5, 1.1, 2.8],
+        shape: 'box',
+        size: [1.8, 1.2, 1.5],
+        color: '#a855f7',
+        emissive: '#7e22ce',
+        resp: '实现 Service（ClusterIP）的网络代理、服务发现与后端 Pod 负载均衡转发。',
+        detail: '监听 Service 与 Endpoint 变化，维护 IPTables、IPVS 或 nftables 转发规则。'
+      },
+      {
+        id: 'runtime',
+        name: 'Container Runtime',
+        layer: '工作节点',
+        protocol: 'CRI gRPC / OCI',
+        pos: [9.8, 1.1, -3.2],
+        shape: 'box',
+        size: [2.1, 1.2, 1.6],
+        color: '#06b6d4',
+        emissive: '#0e7490',
+        resp: '负责拉取镜像、隔离资源及运行容器进程（如 CRI-O、containerd）。',
+        detail: '实现 CRI 标准接口，依据 OCI 规范调用底层 runc 启动容器。'
+      },
+      {
+        id: 'cni',
+        name: 'CNI Plugin',
+        layer: '集群插件',
+        protocol: 'CNI Spec / Overlay',
+        pos: [9.8, 0.9, 3.0],
+        shape: 'torus',
+        size: [1.0, 0.3, 1.0],
+        color: '#14b8a6',
+        emissive: '#0f766e',
+        resp: '为每个 Pod 分配唯一 IP，配置跨节点 Overlay 网络与 NetworkPolicy 网络策略。',
+        detail: '常见实现包括 Calico、Flannel、Cilium（基于 eBPF）等。'
+      },
+      {
+        id: 'pod1',
+        name: 'Pod (nginx-app)',
+        layer: '工作节点',
+        protocol: 'Pod IP / Container',
+        pos: [10.0, 1.05, 0.0],
+        shape: 'box',
+        size: [1.3, 1.3, 1.3],
+        color: '#22c55e',
+        emissive: '#15803d',
+        resp: 'Kubernetes 最小的可调度运行单元，内部封装一个或多个共享网络与存储的容器。',
+        detail: '通过 CNI 获得独立 IP，生命周期由 kubelet 与容器运行时共同维护。'
+      }
+    ];
+
+    const BASE_EDGES = [
+      { id: 'e-kubectl-api', from: 'kubectl', to: 'apiserver', color: '#38bdf8', label: 'HTTP REST' },
+      { id: 'e-cicd-api', from: 'cicd', to: 'apiserver', color: '#64748b', label: 'HTTP REST' },
+      { id: 'e-api-etcd', from: 'apiserver', to: 'etcd', color: '#f59e0b', label: 'gRPC (Only API->etcd)' },
+      { id: 'e-sched-api', from: 'scheduler', to: 'apiserver', color: '#f97316', label: 'gRPC Watch/Bind' },
+      { id: 'e-ctrl-api', from: 'controller', to: 'apiserver', color: '#f43f5e', label: 'gRPC Watch/Update' },
+      { id: 'e-ccm-api', from: 'ccm', to: 'apiserver', color: '#0ea5e9', label: 'gRPC' },
+      { id: 'e-api-kubelet', from: 'apiserver', to: 'kubelet', color: '#fbbf24', label: 'gRPC / PodSpec' },
+      { id: 'e-api-proxy', from: 'apiserver', to: 'kubeproxy', color: '#a855f7', label: 'gRPC / Endpoints' },
+      { id: 'e-kubelet-runtime', from: 'kubelet', to: 'runtime', color: '#06b6d4', label: 'CRI gRPC' },
+      { id: 'e-runtime-pod', from: 'runtime', to: 'pod1', color: '#22c55e', label: 'OCI runc' },
+      { id: 'e-runtime-cni', from: 'runtime', to: 'cni', color: '#14b8a6', label: 'CNI Call' },
+      { id: 'e-cni-pod', from: 'cni', to: 'pod1', color: '#14b8a6', label: 'Pod IP / Route' },
+      { id: 'e-proxy-pod', from: 'kubeproxy', to: 'pod1', color: '#c084fc', label: 'IPTables / IPVS' }
+    ];
+
+    const SCENE_VERSIONS = {
+      'v1.0-pod-flow': {
+        version: 'v1.0-pod-flow',
+        title: '标准架构 & Pod 创建数据流',
+        nodes: BASE_NODES,
+        edges: BASE_EDGES,
+        faultNode: null,
+        steps: [
+          {
+            title: 'kubectl 提交 Pod 创建请求',
+            desc: '用户通过 kubectl 执行 apply，向 kube-apiserver 发送 HTTP REST (TLS) 请求。',
+            paths: [['kubectl', 'apiserver', '#38bdf8']]
+          },
+          {
+            title: 'apiserver 校验并写入期望状态',
+            desc: 'kube-apiserver 完成认证、授权与准入校验后，通过 gRPC 将 Pod 写入 etcd (/registry/pods)。',
+            paths: [['apiserver', 'etcd', '#f59e0b']]
+          },
+          {
+            title: 'apiserver 返回请求确认',
+            desc: 'etcd 持久化成功后，kube-apiserver 向 kubectl 返回创建成功响应（ACK）。',
+            paths: [['apiserver', 'kubectl', '#10b981']]
+          },
+          {
+            title: 'kube-scheduler 调度并绑定节点',
+            desc: 'scheduler 监听到未调度 Pod，经 Filter & Score 评分后将绑定结果经 apiserver 写入 etcd。',
+            paths: [['scheduler', 'apiserver', '#f97316'], ['apiserver', 'etcd', '#f59e0b']]
+          },
+          {
+            title: 'kubelet 监听并拉取 PodSpec',
+            desc: '目标工作节点的 kubelet 监听到绑定给自己的 Pod，从 apiserver 获取 PodSpec 清单。',
+            paths: [['apiserver', 'kubelet', '#fbbf24']]
+          },
+          {
+            title: '调用 Container Runtime 启动容器',
+            desc: 'kubelet 通过 CRI gRPC 通知 CRI-O / containerd 拉取镜像并按 OCI 规范启动容器。',
+            paths: [['kubelet', 'runtime', '#06b6d4'], ['runtime', 'pod1', '#22c55e']]
+          },
+          {
+            title: 'CNI 插件配置 Pod 网络',
+            desc: '运行时调用 CNI 插件为 Pod 分配独立 IP 并配置跨节点 Overlay 路由规则。',
+            paths: [['runtime', 'cni', '#14b8a6'], ['cni', 'pod1', '#14b8a6']]
+          },
+          {
+            title: 'kubelet 上报运行状态到 etcd',
+            desc: '容器启动就绪后，kubelet 上报 Pod Status 至 apiserver，最终持久化到 etcd。',
+            paths: [['kubelet', 'apiserver', '#fbbf24'], ['apiserver', 'etcd', '#f59e0b']]
+          }
+        ]
+      },
+      'v2.0-service-traffic': {
+        version: 'v2.0-service-traffic',
+        title: 'Service 流量转发与代理规则流',
+        nodes: BASE_NODES,
+        edges: BASE_EDGES,
+        faultNode: null,
+        steps: [
+          {
+            title: 'Controller 维护 Endpoints 列表',
+            desc: 'kube-controller-manager 监听后端 Pod IP 变化，更新 Service 对应的 Endpoints 对象。',
+            paths: [['controller', 'apiserver', '#f43f5e'], ['apiserver', 'etcd', '#f59e0b']]
+          },
+          {
+            title: 'kube-proxy 同步 Service 与 Endpoints',
+            desc: 'kube-proxy 持续 Watch kube-apiserver，获取最新 ClusterIP 与后端 Pod 列表。',
+            paths: [['apiserver', 'kubeproxy', '#a855f7']]
+          },
+          {
+            title: '下发 IPTables / IPVS / nftables 规则',
+            desc: 'kube-proxy 在宿主机内核中创建转发与负载均衡规则，捕获访问 ClusterIP 的流量。',
+            paths: [['kubeproxy', 'pod1', '#c084fc']]
+          },
+          {
+            title: '外部客户端请求进入集群转发',
+            desc: '流量经 NodePort / LoadBalancer 规则分发至健康的后端 Pod，完成业务响应。',
+            paths: [['cicd', 'apiserver', '#38bdf8'], ['apiserver', 'kubeproxy', '#a855f7'], ['kubeproxy', 'pod1', '#22c55e']]
+          }
+        ]
+      },
+      'v3.0-etcd-down': {
+        version: 'v3.0-etcd-down',
+        title: '故障模拟：etcd 宕机影响范围',
+        nodes: BASE_NODES,
+        edges: BASE_EDGES,
+        faultNode: 'etcd',
+        steps: [
+          {
+            title: '⚠️ kubectl 尝试创建新 Pod',
+            desc: '新请求仍可到达 kube-apiserver，但尝试写入集群状态时将被阻塞。',
+            paths: [['kubectl', 'apiserver', '#ef4444']]
+          },
+          {
+            title: '❌ apiserver 无法写入 etcd',
+            desc: 'etcd 处于宕机状态，Raft 不可用，所有创建、更新、调度事件全部失败超时。',
+            paths: [['apiserver', 'etcd', '#ef4444']]
+          },
+          {
+            title: '✅ 现有 Pod 流量保持正常运行',
+            desc: '工作节点上已启动的 Pod 与 kube-proxy 本地转发规则不受影响，业务继续响应。',
+            paths: [['kubeproxy', 'pod1', '#22c55e'], ['cni', 'pod1', '#14b8a6']]
+          }
+        ]
+      }
+    };
+
+    const QUIZ_DATA = [
+      {
+        id: 'q1',
+        question: '1. 在 Kubernetes 集群中，哪个组件是唯一直接与 etcd 通信的组件？',
+        options: ['kube-scheduler', 'kube-apiserver', 'kubelet', 'kube-controller-manager'],
+        answer: 1,
+        explanation: 'kube-apiserver 是整个集群的中心枢纽，也是唯一直接读写 etcd 的组件，其他所有组件都必须经由 apiserver 交互。'
+      },
+      {
+        id: 'q2',
+        question: '2. 集群内部组件（如 scheduler、controller-manager）与 kube-apiserver 通信主要使用什么协议？',
+        options: ['SSH 隧道', 'FTP', 'gRPC over TLS', 'ICMP'],
+        answer: 2,
+        explanation: '外部客户端（如 kubectl）通常使用 HTTP REST API，而内部核心组件主要通过受 TLS 保护的 gRPC 与 kube-apiserver 通信。'
+      },
+      {
+        id: 'q3',
+        question: '3. 如果 etcd 突然宕机，工作节点上正在运行的 Pod 会怎样？',
+        options: [
+          '立即全部重启并报错',
+          '现有 Pod 不受影响，但无法创建或更新任何对象',
+          'kube-proxy 会自动清空所有路由表',
+          'CNI 会立即回收所有 Pod IP'
+        ],
+        answer: 1,
+        explanation: 'etcd 宕机会导致控制平面无法保存或变更状态（无法创建/更新/调度对象），但工作节点上已经运行中的容器和本地转发规则不会立即中断。'
+      }
+    ];
+
+    // =========================================================================
+    // 2. Three.js Scene Setup
+    // =========================================================================
+    const container = document.getElementById('canvas-container');
+    const labelsLayer = document.getElementById('labels-layer');
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color('#0b1120');
+    scene.fog = new THREE.FogExp2('#0b1120', 0.015);
+
+    const camera = new THREE.PerspectiveCamera(44, window.innerWidth / window.innerHeight, 0.1, 200);
+    const DEFAULT_CAM_POS = new THREE.Vector3(0, 14.5, 22.5);
+    const DEFAULT_TARGET = new THREE.Vector3(-0.3, 0.6, 0.0);
+    camera.position.copy(DEFAULT_CAM_POS);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    container.appendChild(renderer.domElement);
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.06;
+    controls.maxPolarAngle = Math.PI / 2 - 0.06;
+    controls.minDistance = 8;
+    controls.maxDistance = 42;
+    controls.target.copy(DEFAULT_TARGET);
+
+    // Lights
+    const ambientLight = new THREE.AmbientLight('#cbd5e1', 0.85);
+    scene.add(ambientLight);
+
+    const dirLight = new THREE.DirectionalLight('#f8fafc', 1.25);
+    dirLight.position.set(12, 24, 16);
+    dirLight.castShadow = true;
+    dirLight.shadow.mapSize.width = 1024;
+    dirLight.shadow.mapSize.height = 1024;
+    scene.add(dirLight);
+
+    const rimLight = new THREE.PointLight('#38bdf8', 1.6, 40);
+    rimLight.position.set(-10, 8, -10);
+    scene.add(rimLight);
+
+    const accentLight = new THREE.PointLight('#a855f7', 1.1, 35);
+    accentLight.position.set(10, 7, 10);
+    scene.add(accentLight);
+
+    // Subtle Grid Floor
+    const gridHelper = new THREE.GridHelper(54, 54, '#1e293b', '#131c31');
+    gridHelper.position.y = -0.15;
+    scene.add(gridHelper);
+
+    // Dynamic Scene Group
+    const dynamicGroup = new THREE.Group();
+    scene.add(dynamicGroup);
+
+    // State trackers
+    let currentVersionKey = 'v1.0-pod-flow';
+    let currentStepIdx = 0;
+    let isPlaying = true;
+    let stepTimer = 0;
+    const STEP_DURATION = 2.8; // seconds per step
+    let selectedNodeId = null;
+
+    const nodeMeshMap = new Map();
+    const edgeCurveMap = new Map();
+    const floatingLabels = []; // { element, pos: THREE.Vector3, nodeId?, isPlatform? }
+    let pulseParticles = [];
+
+    // =========================================================================
+    // 3. Build 3D Platforms, Nodes, Edges & Labels
+    // =========================================================================
+    function createPlatform(title, x, z, width, depth, borderColor) {
+      const geo = new THREE.BoxGeometry(width, 0.35, depth);
+      const mat = new THREE.MeshPhysicalMaterial({
+        color: '#0f172a',
+        roughness: 0.35,
+        metalness: 0.4,
+        transparent: true,
+        opacity: 0.88
+      });
+      const mesh = new THREE.Mesh(geo, mat);
+      mesh.position.set(x, 0, z);
+      mesh.receiveShadow = true;
+      dynamicGroup.add(mesh);
+
+      // Glowing border wireframe
+      const edges = new THREE.EdgesGeometry(geo);
+      const lineMat = new THREE.LineBasicMaterial({ color: borderColor, transparent: true, opacity: 0.55 });
+      const border = new THREE.LineSegments(edges, lineMat);
+      mesh.add(border);
+
+      // Floating Platform Label
+      const el = document.createElement('div');
+      el.className = 'floating-label platform-label';
+      el.textContent = title;
+      labelsLayer.appendChild(el);
+      floatingLabels.push({
+        element: el,
+        pos: new THREE.Vector3(x, 0.55, z + depth / 2 + 0.6),
+        isPlatform: true
+      });
+    }
+
+    function clearDynamicScene() {
+      while (dynamicGroup.children.length > 0) {
+        const obj = dynamicGroup.children[0];
+        dynamicGroup.remove(obj);
+      }
+      nodeMeshMap.clear();
+      edgeCurveMap.clear();
+      pulseParticles = [];
+      labelsLayer.innerHTML = '';
+      floatingLabels.length = 0;
+    }
+
+    function loadSceneVersion(versionKey) {
+      currentVersionKey = versionKey;
+      currentStepIdx = 0;
+      stepTimer = 0;
+      selectedNodeId = null;
+      clearDynamicScene();
+
+      const data = SCENE_VERSIONS[versionKey];
+
+      // Create 3 distinct base platforms
+      createPlatform('External Systems 外部系统', -11.5, 0.1, 4.4, 8.2, '#38bdf8');
+      createPlatform('Control Plane 控制平面', -3.6, 0.1, 7.6, 12.2, '#10b981');
+      createPlatform('Worker Node 工作节点', 7.8, 0.0, 9.2, 10.6, '#a855f7');
+
+      // Nodes
+      data.nodes.forEach((n) => {
+        let geo;
+        if (n.shape === 'cylinder') {
+          geo = new THREE.CylinderGeometry(n.size[0], n.size[0], n.size[1], 28);
+        } else if (n.shape === 'octa') {
+          geo = new THREE.OctahedronGeometry(n.size[0], 0);
+        } else if (n.shape === 'torus') {
+          geo = new THREE.TorusGeometry(n.size[0], n.size[1], 14, 32);
+        } else {
+          geo = new THREE.BoxGeometry(n.size[0], n.size[1], n.size[2]);
+        }
+
+        const isFault = data.faultNode === n.id;
+        const mat = new THREE.MeshPhysicalMaterial({
+          color: isFault ? '#ef4444' : n.color,
+          emissive: isFault ? '#b91c1c' : (n.emissive || '#000000'),
+          emissiveIntensity: isFault ? 0.85 : 0.25,
+          roughness: 0.25,
+          metalness: 0.45,
+          clearcoat: 0.6,
+          transparent: true,
+          opacity: 0.94
+        });
+
+        const mesh = new THREE.Mesh(geo, mat);
+        mesh.position.set(n.pos[0], n.pos[1], n.pos[2]);
+        if (n.shape === 'torus') mesh.rotation.x = Math.PI / 2;
+        mesh.castShadow = true;
+        mesh.receiveShadow = true;
+        mesh.userData = { nodeData: n, isFault };
+        dynamicGroup.add(mesh);
+
+        // Edge highlight outline
+        const wireGeo = new THREE.EdgesGeometry(geo);
+        const wireMat = new THREE.LineBasicMaterial({
+          color: isFault ? '#fca5a5' : '#e2e8f0',
+          transparent: true,
+          opacity: 0.35
+        });
+        mesh.add(new THREE.LineSegments(wireGeo, wireMat));
+
+        nodeMeshMap.set(n.id, mesh);
+
+        // Floating crisp HTML label
+        const el = document.createElement('div');
+        el.className = 'floating-label' + (isFault ? ' danger-label' : '');
+        el.textContent = isFault ? `${n.name} (DOWN)` : n.name;
+        labelsLayer.appendChild(el);
+        floatingLabels.push({
+          element: el,
+          pos: new THREE.Vector3(n.pos[0], n.pos[1] + (n.shape === 'torus' ? 0.9 : n.size[1] / 2 + 0.55), n.pos[2]),
+          nodeId: n.id,
+          isFault
+        });
+      });
+
+      // Edges (Smooth 3D curved tubes)
+      data.edges.forEach((e) => {
+        const fromMesh = nodeMeshMap.get(e.from);
+        const toMesh = nodeMeshMap.get(e.to);
+        if (!fromMesh || !toMesh) return;
+
+        const p1 = fromMesh.position.clone();
+        const p2 = toMesh.position.clone();
+        const mid = p1.clone().add(p2).multiplyScalar(0.5);
+        mid.y += Math.max(0.8, p1.distanceTo(p2) * 0.14);
+
+        const curve = new THREE.QuadraticBezierCurve3(p1, mid, p2);
+        const tubeGeo = new THREE.TubeGeometry(curve, 24, 0.055, 8, false);
+        const isFaultEdge = data.faultNode && (e.from === data.faultNode || e.to === data.faultNode);
+        const tubeMat = new THREE.MeshBasicMaterial({
+          color: isFaultEdge ? '#ef4444' : e.color,
+          transparent: true,
+          opacity: isFaultEdge ? 0.55 : 0.32
+        });
+        const tube = new THREE.Mesh(tubeGeo, tubeMat);
+        dynamicGroup.add(tube);
+
+        edgeCurveMap.set(`${e.from}->${e.to}`, curve);
+        edgeCurveMap.set(`${e.to}->${e.from}`, new THREE.QuadraticBezierCurve3(p2, mid, p1));
+      });
+
+      // Update UI stats & JSON modal
+      document.getElementById('stat-nodes').textContent = data.nodes.length;
+      document.getElementById('stat-edges').textContent = data.edges.length;
+      document.getElementById('json-content').textContent = JSON.stringify(data, null, 2);
+
+      // Fault banner toggle
+      const faultBanner = document.getElementById('fault-banner');
+      if (data.faultNode) {
+        faultBanner.classList.remove('hidden');
+      } else {
+        faultBanner.classList.add('hidden');
+      }
+
+      // Slider max
+      const slider = document.getElementById('step-slider');
+      slider.max = data.steps.length - 1;
+      slider.value = 0;
+
+      applyStep(0);
+    }
+
+    // =========================================================================
+    // 4. Data Flow Step Playback & Pulse Particles
+    // =========================================================================
+    function applyStep(idx) {
+      const data = SCENE_VERSIONS[currentVersionKey];
+      currentStepIdx = Math.max(0, Math.min(idx, data.steps.length - 1));
+      const step = data.steps[currentStepIdx];
+
+      // Remove old pulses
+      pulseParticles.forEach((p) => dynamicGroup.remove(p.mesh));
+      pulseParticles = [];
+
+      // Create glowing pulse particles for current step
+      step.paths.forEach(([fromId, toId, colorHex]) => {
+        const curve = edgeCurveMap.get(`${fromId}->${toId}`);
+        if (!curve) return;
+        const pGeo = new THREE.SphereGeometry(0.24, 16, 16);
+        const pMat = new THREE.MeshBasicMaterial({ color: colorHex });
+        const sphere = new THREE.Mesh(pGeo, pMat);
+
+        // Outer glow halo
+        const haloGeo = new THREE.SphereGeometry(0.42, 16, 16);
+        const haloMat = new THREE.MeshBasicMaterial({
+          color: colorHex,
+          transparent: true,
+          opacity: 0.35
+        });
+        sphere.add(new THREE.Mesh(haloGeo, haloMat));
+
+        dynamicGroup.add(sphere);
+        pulseParticles.push({ mesh: sphere, curve, offset: 0 });
+      });
+
+      // Update Step Banner & Slider
+      const total = data.steps.length;
+      document.getElementById('step-tag').textContent = `Step ${currentStepIdx + 1}/${total}`;
+      document.getElementById('step-title').textContent = step.title;
+      document.getElementById('step-desc').textContent = step.desc;
+      document.getElementById('step-slider').value = currentStepIdx;
+      document.getElementById('step-counter').textContent = `${currentStepIdx + 1}/${total}`;
+    }
+
+    // =========================================================================
+    // 5. Raycasting / Node Selection & Inspector
+    // =========================================================================
+    const raycaster = new THREE.Raycaster();
+    const pointer = new THREE.Vector2();
+    let pointerDownPos = { x: 0, y: 0 };
+
+    renderer.domElement.addEventListener('pointerdown', (e) => {
+      pointerDownPos = { x: e.clientX, y: e.clientY };
+    });
+
+    renderer.domElement.addEventListener('pointerup', (e) => {
+      const dist = Math.hypot(e.clientX - pointerDownPos.x, e.clientY - pointerDownPos.y);
+      if (dist > 6) return; // Ignore orbit drags
+
+      pointer.x = (e.clientX / window.innerWidth) * 2 - 1;
+      pointer.y = -(e.clientY / window.innerHeight) * 2 + 1;
+      raycaster.setFromCamera(pointer, camera);
+
+      const meshes = Array.from(nodeMeshMap.values());
+      const hits = raycaster.intersectObjects(meshes, false);
+      if (hits.length > 0) {
+        const hitMesh = hits[0].object;
+        selectNode(hitMesh.userData.nodeData);
+      }
+    });
+
+    function selectNode(n) {
+      selectedNodeId = n.id;
+
+      // Highlight selected mesh
+      nodeMeshMap.forEach((mesh, id) => {
+        const isFault = mesh.userData.isFault;
+        if (id === n.id) {
+          mesh.scale.setScalar(1.12);
+          mesh.material.emissiveIntensity = 0.9;
+        } else {
+          mesh.scale.setScalar(1.0);
+          mesh.material.emissiveIntensity = isFault ? 0.85 : 0.25;
+        }
+      });
+
+      // Highlight label
+      floatingLabels.forEach((lbl) => {
+        if (lbl.nodeId === n.id) {
+          lbl.element.classList.add('active-label');
+        } else {
+          lbl.element.classList.remove('active-label');
+        }
+      });
+
+      // Update Inspector UI
+      document.getElementById('insp-layer').textContent = n.layer;
+      document.getElementById('insp-name').textContent = n.name;
+      document.getElementById('btn-close-insp').classList.remove('hidden');
+      document.getElementById('insp-body').innerHTML = `
+        <div class="bg-slate-900/70 rounded-xl p-2.5 border border-slate-700/60">
+          <div class="text-[10px] text-slate-400 uppercase mb-0.5">通信协议</div>
+          <div class="font-mono text-sky-300 font-semibold">${n.protocol}</div>
+        </div>
+        <div>
+          <div class="text-[10px] text-slate-400 uppercase mb-1">核心职责</div>
+          <p class="text-slate-200">${n.resp}</p>
+        </div>
+        <div>
+          <div class="text-[10px] text-slate-400 uppercase mb-1">关键实现细节</div>
+          <p class="text-slate-300 bg-slate-800/60 rounded-lg p-2 border border-slate-700/50">${n.detail}</p>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // 6. UI Controls & Quiz Logic
+    // =========================================================================
+    document.getElementById('version-select').addEventListener('change', (e) => {
+      loadSceneVersion(e.target.value);
+    });
+
+    document.getElementById('btn-reset-cam').addEventListener('click', () => {
+      camera.position.copy(DEFAULT_CAM_POS);
+      controls.target.copy(DEFAULT_TARGET);
+      controls.update();
+    });
+
+    document.getElementById('btn-close-insp').addEventListener('click', () => {
+      selectedNodeId = null;
+      nodeMeshMap.forEach((mesh) => {
+        mesh.scale.setScalar(1.0);
+        mesh.material.emissiveIntensity = mesh.userData.isFault ? 0.85 : 0.25;
+      });
+      floatingLabels.forEach((l) => l.element.classList.remove('active-label'));
+      document.getElementById('btn-close-insp').classList.add('hidden');
+    });
+
+    // Playback
+    const playBtn = document.getElementById('btn-play');
+    playBtn.addEventListener('click', () => {
+      isPlaying = !isPlaying;
+      document.getElementById('play-icon').textContent = isPlaying ? '⏸' : '▶';
+      document.getElementById('play-text').textContent = isPlaying ? '暂停' : '播放';
+    });
+
+    document.getElementById('btn-prev').addEventListener('click', () => {
+      const len = SCENE_VERSIONS[currentVersionKey].steps.length;
+      stepTimer = 0;
+      applyStep((currentStepIdx - 1 + len) % len);
+    });
+
+    document.getElementById('btn-next').addEventListener('click', () => {
+      const len = SCENE_VERSIONS[currentVersionKey].steps.length;
+      stepTimer = 0;
+      applyStep((currentStepIdx + 1) % len);
+    });
+
+    document.getElementById('step-slider').addEventListener('input', (e) => {
+      stepTimer = 0;
+      applyStep(parseInt(e.target.value, 10));
+    });
+
+    // JSON Modal
+    const jsonModal = document.getElementById('json-modal');
+    document.getElementById('btn-json').addEventListener('click', () => jsonModal.classList.remove('hidden'));
+    document.getElementById('btn-close-json').addEventListener('click', () => jsonModal.classList.add('hidden'));
+    document.getElementById('btn-close-json-2').addEventListener('click', () => jsonModal.classList.add('hidden'));
+    document.getElementById('btn-copy-json').addEventListener('click', () => {
+      const text = document.getElementById('json-content').textContent;
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      document.body.removeChild(ta);
+      const btn = document.getElementById('btn-copy-json');
+      btn.textContent = '已复制 ✓';
+      setTimeout(() => (btn.textContent = '复制 JSON'), 1500);
+    });
+
+    // Quiz Drawer
+    const quizDrawer = document.getElementById('quiz-drawer');
+    const quizAnswers = {};
+    function renderQuiz() {
+      const list = document.getElementById('quiz-list');
+      list.innerHTML = '';
+      let score = 0;
+      QUIZ_DATA.forEach((q) => {
+        const picked = quizAnswers[q.id];
+        if (picked === q.answer) score++;
+        const card = document.createElement('div');
+        card.className = 'bg-slate-900/70 rounded-xl p-3 border border-slate-700/60 text-xs';
+        card.innerHTML = `<div class="font-semibold text-white mb-2">${q.question}</div>`;
+        q.options.forEach((opt, i) => {
+          let cls = 'w-full text-left px-2.5 py-1.5 rounded-lg mb-1.5 border transition cursor-pointer ';
+          if (picked === undefined) {
+            cls += 'bg-slate-800/80 border-slate-700 text-slate-200 hover:border-sky-500';
+          } else if (i === q.answer) {
+            cls += 'bg-emerald-900/50 border-emerald-500 text-emerald-200';
+          } else if (i === picked && picked !== q.answer) {
+            cls += 'bg-red-900/50 border-red-500 text-red-200';
+          } else {
+            cls += 'bg-slate-900/40 border-slate-800 text-slate-500';
+          }
+          const btn = document.createElement('button');
+          btn.className = cls;
+          btn.textContent = opt;
+          btn.onclick = () => {
+            quizAnswers[q.id] = i;
+            renderQuiz();
+          };
+          card.appendChild(btn);
+        });
+        if (picked !== undefined) {
+          const exp = document.createElement('p');
+          exp.className = 'mt-2 text-[11px] leading-snug ' + (picked === q.answer ? 'text-emerald-300' : 'text-amber-300');
+          exp.textContent = (picked === q.answer ? '回答正确：' : '解析：') + q.explanation;
+          card.appendChild(exp);
+        }
+        list.appendChild(card);
+      });
+      document.getElementById('quiz-score-text').textContent = `当前得分：${score} / ${QUIZ_DATA.length}`;
+      document.getElementById('quiz-badge').textContent = `${score}/${QUIZ_DATA.length}`;
+    }
+
+    document.getElementById('btn-quiz').addEventListener('click', () => {
+      quizDrawer.classList.toggle('hidden');
+      renderQuiz();
+    });
+    document.getElementById('btn-close-quiz').addEventListener('click', () => quizDrawer.classList.add('hidden'));
+    document.getElementById('btn-reset-quiz').addEventListener('click', () => {
+      Object.keys(quizAnswers).forEach((k) => delete quizAnswers[k]);
+      renderQuiz();
+    });
+
+    // =========================================================================
+    // 7. Resize & Animation Loop
+    // =========================================================================
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    const clock = new THREE.Clock();
+    const projVec = new THREE.Vector3();
+
+    function animate() {
+      requestAnimationFrame(animate);
+      const dt = Math.min(clock.getDelta(), 0.1);
+      const elapsed = clock.elapsedTime;
+
+      controls.update();
+
+      // Auto advance data flow steps
+      if (isPlaying) {
+        stepTimer += dt;
+        if (stepTimer >= STEP_DURATION) {
+          stepTimer = 0;
+          const len = SCENE_VERSIONS[currentVersionKey].steps.length;
+          applyStep((currentStepIdx + 1) % len);
+        }
+      }
+
+      // Move glowing pulse particles along curves
+      const t = (stepTimer / STEP_DURATION) % 1;
+      pulseParticles.forEach((p) => {
+        const pt = p.curve.getPointAt(Math.min(1, Math.max(0, t)));
+        p.mesh.position.copy(pt);
+      });
+
+      // Subtle idle animations & fault flashing
+      nodeMeshMap.forEach((mesh) => {
+        if (mesh.userData.isFault) {
+          mesh.material.emissiveIntensity = 0.4 + Math.abs(Math.sin(elapsed * 6.5)) * 0.9;
+        }
+        if (mesh.userData.nodeData.shape === 'octa') {
+          mesh.rotation.y += dt * 0.6;
+        }
+      });
+
+      // Project crisp HTML floating labels
+      const w = window.innerWidth;
+      const h = window.innerHeight;
+      floatingLabels.forEach((lbl) => {
+        projVec.copy(lbl.pos).project(camera);
+        if (projVec.z > 1) {
+          lbl.element.style.opacity = '0';
+          return;
+        }
+        const x = (projVec.x * 0.5 + 0.5) * w;
+        const y = (-projVec.y * 0.5 + 0.5) * h;
+        lbl.element.style.left = `${x}px`;
+        lbl.element.style.top = `${y}px`;
+        lbl.element.style.opacity = '1';
+      });
+
+      renderer.render(scene, camera);
+    }
+
+    // Initialize
+    loadSceneVersion('v1.0-pod-flow');
+    renderQuiz();
+    animate();
+  </script>
+</body>
+</html>
