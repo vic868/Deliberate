@@ -8,6 +8,15 @@ const sidebarCollapsed = ref(false)
 const clock = ref('')
 let timer: number | undefined
 
+/** 各菜单分组的展开状态，默认全部展开 */
+const openGroups = ref<Record<string, boolean>>(
+  Object.fromEntries(menuGroups.map((g) => [g.en, true])),
+)
+
+function toggleGroup(en: string) {
+  openGroups.value[en] = !openGroups.value[en]
+}
+
 /** K8s 沙盘页：主内容区铺满，无内边距 */
 const isSandbox = computed(() => route.name === 'k8s')
 
@@ -72,26 +81,36 @@ onUnmounted(() => {
         </RouterLink>
 
         <div v-for="group in menuGroups" :key="group.en" class="nav-group">
-          <div class="group-title">
+          <button
+            class="group-title"
+            :class="{ folded: !openGroups[group.en] }"
+            :aria-expanded="openGroups[group.en]"
+            @click="toggleGroup(group.en)"
+          >
             <span class="group-ico">{{ group.icon }}</span>
             <span>{{ group.label }}</span>
             <span class="group-en mono">{{ group.en }}</span>
-          </div>
-          <RouterLink
-            v-for="item in group.items"
-            :key="item.id"
-            :to="item.path"
-            class="nav-item"
-            :class="{ active: route.name === item.id }"
-            :style="{ '--item-color': item.color }"
-          >
-            <span class="nav-ico">{{ item.icon }}</span>
-            <span class="item-main">
-              <span class="item-name">{{ item.name }}</span>
-              <span class="item-en mono">{{ item.en }}</span>
-            </span>
-            <span class="nav-count mono">{{ item.count }}</span>
-          </RouterLink>
+            <span class="group-chevron mono">{{ openGroups[group.en] ? '▾' : '▸' }}</span>
+          </button>
+          <transition name="fold">
+            <div v-show="openGroups[group.en]" class="group-items">
+              <RouterLink
+                v-for="item in group.items"
+                :key="item.id"
+                :to="item.path"
+                class="nav-item"
+                :class="{ active: route.name === item.id }"
+                :style="{ '--item-color': item.color }"
+              >
+                <span class="nav-ico">{{ item.icon }}</span>
+                <span class="item-main">
+                  <span class="item-name">{{ item.name }}</span>
+                  <span class="item-en mono">{{ item.en }}</span>
+                </span>
+                <span class="nav-count mono">{{ item.count }}</span>
+              </RouterLink>
+            </div>
+          </transition>
         </div>
       </nav>
 
@@ -392,17 +411,40 @@ onUnmounted(() => {
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 0 10px 8px;
+  width: 100%;
+  padding: 4px 10px 8px;
+  font-family: inherit;
   font-size: 12px;
   font-weight: 600;
   letter-spacing: 0.08em;
   color: var(--text-primary);
   text-transform: uppercase;
+  text-align: left;
+  background: transparent;
+  border: 0;
+  border-left: 2px solid transparent;
+  border-radius: 2px;
+  transition: color 0.2s, border-color 0.2s, background 0.2s;
+}
+
+.group-title:hover {
+  color: var(--neon-cyan);
+  border-left-color: var(--neon-cyan);
+  background: rgba(0, 229, 255, 0.05);
+}
+
+.group-title.folded {
+  color: var(--text-dim);
 }
 
 .group-ico {
   color: var(--neon-purple);
   font-size: 14px;
+  transition: transform 0.2s;
+}
+
+.group-title.folded .group-ico {
+  transform: rotate(-90deg);
 }
 
 .group-en {
@@ -410,6 +452,26 @@ onUnmounted(() => {
   font-size: 8px;
   color: var(--text-dim);
   letter-spacing: 0.05em;
+}
+
+.group-chevron {
+  font-size: 11px;
+  color: var(--neon-cyan);
+  width: 12px;
+  text-align: center;
+}
+
+/* 分组折叠动画 */
+.fold-enter-active,
+.fold-leave-active {
+  transition: opacity 0.22s ease, transform 0.22s ease;
+  transform-origin: top;
+}
+
+.fold-enter-from,
+.fold-leave-to {
+  opacity: 0;
+  transform: translateY(-6px);
 }
 
 .nav-item {
