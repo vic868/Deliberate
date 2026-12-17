@@ -1,31 +1,40 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import HomeView from '../views/HomeView.vue'
 import CategoryView from '../views/CategoryView.vue'
+import { allTechItems } from '../data/knowledge'
 
-/** 所有分类菜单 id，与 knowledge.ts 中的 TechItem.id 对应 */
-const categoryIds = [
-  'java',
-  'python',
-  'database',
-  'redis',
-  'postgres',
-  'distributed',
-  'ha',
-  'docker',
-  'mq',
-  'bigdata',
-  'dwh',
-  'ai-agent',
-  'langchain',
-  'spring',
-  'nginx',
+/**
+ * 专属组件路由：这些菜单项由独立 Vue 组件实现，需在此显式注册。
+ * 想接入新的自定义页面，在此添加，并把 menu.yaml 中该项的 ready 设为 true。
+ */
+const specialComponentRoutes = [
+  {
+    path: '/k8s',
+    name: 'k8s',
+    component: () => import('../views/K8sView.vue'),
+  },
+  {
+    path: '/k8s-3d',
+    name: 'k8s-3d',
+    component: () => import('../components/K8sSandbox3D.vue'),
+  },
 ]
 
-const categoryRoutes = categoryIds.map((id) => ({
-  path: `/${id}`,
-  name: id,
-  component: CategoryView,
-}))
+/** 已由专属组件接管的 id，不再生成通用分类页，避免路由重复 */
+const specialIds = new Set(specialComponentRoutes.map((r) => r.name))
+
+/**
+ * 通用分类路由：从 menu.yaml 数据自动生成。
+ * 在 menu.yaml 里新增一个普通分类菜单项后，这里会自动拥有对应路由，
+ * 无需改本文件。
+ */
+const categoryRoutes = allTechItems
+  .filter((item) => !specialIds.has(item.id))
+  .map((item) => ({
+    path: item.path || `/${item.id}`,
+    name: item.id,
+    component: CategoryView,
+  }))
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
@@ -35,24 +44,7 @@ const router = createRouter({
       name: 'home',
       component: HomeView,
     },
-    /**
-     * K8s 3D 沙盘：独立路由，懒加载专用视图。
-     * 保持原 kubernetes_3d.html 的全部内容与交互效果。
-     */
-    {
-      path: '/k8s',
-      name: 'k8s',
-      component: () => import('../views/K8sView.vue'),
-    },
-    /**
-     * K8s 3D 沙盘（Vue 组件版）：纯 Three.js 实现的交互式架构沙盘，
-     * 不依赖外网 CDN，支持组件钻取、数据流演练、YAML 视图。
-     */
-    {
-      path: '/k8s-3d',
-      name: 'k8s-3d',
-      component: () => import('../components/K8sSandbox3D.vue'),
-    },
+    ...specialComponentRoutes,
     ...categoryRoutes,
     {
       path: '/:pathMatch(.*)*',

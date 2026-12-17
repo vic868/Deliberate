@@ -352,6 +352,7 @@
   },
   "active": "fc008af45dd48025",
   "lastOpenFiles": [
+    "deliberate-vue/src/data/menu.yaml",
     "deliberate-vue/src/components/K8sSandbox3D.vue",
     "9-k8s/10 张图，说透 Kubernetes 架构和数据流 - 快猫星云Flashcat.pdf",
     "9-k8s/k8s.excalidraw.md",
@@ -363,7 +364,6 @@
     "deliberate-vue/pnpm-lock.yaml",
     "deliberate-vue/node_modules/@vue",
     "deliberate-vue/node_modules/@vitejs",
-    "deliberate-vue/node_modules/@types",
     "deliberate-vue/node_modules/@rolldown/pluginutils/README.md",
     "deliberate-vue/node_modules/@babel/helper-module-transforms/README.md",
     "deliberate-vue/node_modules/@babel/types/README.md",
