@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, onMounted, onUnmounted } from 'vue'
+import { ref, reactive, computed, onMounted, onUnmounted } from 'vue'
 import { RouterLink } from 'vue-router'
 
 /**
@@ -7,9 +7,9 @@ import { RouterLink } from 'vue-router'
  * 原页面包含 Three.js 3D 拓扑、数据流播放、中文语音讲解、组件详情与测验，
  * 通过 iframe 完整保留其全部内容与交互效果。
  *
- * 新增：点击 3D 组件时，沙盘通过 postMessage 把节点数据发来，
- * 这里弹出独立的「模块介绍」弹窗。内容来自沙盘 NODES_DATA，
- * 其原始出处为快猫星云 Flashcat《10 张图，说透 Kubernetes 架构和数据流》。
+ * 点击 3D 组件时，沙盘通过 postMessage 传来节点数据与屏幕坐标，
+ * 这里在「组件旁边」渲染一个带箭头指向它的浮动介绍卡片（不遮挡 3D 主体）。
+ * 内容来自沙盘 NODES_DATA，原始出处为 Flashcat《10 张图，说透 Kubernetes 架构和数据流》。
  */
 interface K8sNode {
   id: string
@@ -28,17 +28,62 @@ const loaded = ref(false)
 const showTip = ref(true)
 const activeNode = ref<K8sNode | null>(null)
 const speaking = ref(false)
+const anchor = reactive({ x: 0, y: 0 })
+const viewport = reactive({ w: 1280, h: 800 })
+const sandboxRef = ref<HTMLElement | null>(null)
 let tipTimer: number | undefined
+
+const CARD_W = 384
+const CARD_MAX_H = 520
+const GAP = 30
+
+/** 卡片放在组件左侧还是右侧（靠右边界时翻到左边） */
+const placeRight = computed(() => anchor.x + GAP + CARD_W < viewport.w - 16)
+
+/** 卡片定位样式 + 箭头位置 */
+const cardStyle = computed(() => {
+  const left = placeRight.value
+    ? anchor.x + GAP
+    : anchor.x - GAP - CARD_W
+  const safeLeft = Math.max(12, Math.min(left, viewport.w - CARD_W - 12))
+
+  const maxTop = Math.max(12, viewport.h - CARD_MAX_H - 40)
+  const top = Math.max(60, Math.min(anchor.y - 70, maxTop))
+
+  // 箭头相对卡片顶部的垂直偏移，指向组件中心
+  const arrowTop = Math.max(18, Math.min(anchor.y - top, CARD_MAX_H - 28))
+
+  return {
+    left: `${safeLeft}px`,
+    top: `${top}px`,
+    maxHeight: `${Math.min(CARD_MAX_H, viewport.h - 80)}px`,
+    '--arrow-top': `${arrowTop}px`,
+    '--accent': activeNode.value?.color || '#00e5ff',
+  }
+})
+
+function measure() {
+  if (!sandboxRef.value) return
+  viewport.w = sandboxRef.value.clientWidth
+  viewport.h = sandboxRef.value.clientHeight
+}
 
 function onMessage(event: MessageEvent) {
   const data = event.data
-  if (data && data.__k8sKb === true && data.type === 'K8S_NODE_SELECT' && data.node) {
+  if (!data || data.__k8sKb !== true) return
+
+  if (data.type === 'K8S_NODE_SELECT' && data.node) {
+    measure()
+    anchor.x = typeof data.x === 'number' ? data.x : viewport.w / 2
+    anchor.y = typeof data.y === 'number' ? data.y : viewport.h / 2
     activeNode.value = data.node as K8sNode
     speaking.value = false
+  } else if (data.type === 'K8S_NODE_DESELECT') {
+    closeCard()
   }
 }
 
-function closeModal() {
+function closeCard() {
   activeNode.value = null
   window.speechSynthesis?.cancel()
   speaking.value = false
@@ -61,25 +106,28 @@ function toggleSpeak() {
 }
 
 function onKeydown(e: KeyboardEvent) {
-  if (e.key === 'Escape' && activeNode.value) closeModal()
+  if (e.key === 'Escape' && activeNode.value) closeCard()
 }
 
 onMounted(() => {
   tipTimer = window.setTimeout(() => (showTip.value = false), 4500)
+  measure()
   window.addEventListener('message', onMessage)
   window.addEventListener('keydown', onKeydown)
+  window.addEventListener('resize', measure)
 })
 
 onUnmounted(() => {
   if (tipTimer) window.clearTimeout(tipTimer)
   window.removeEventListener('message', onMessage)
   window.removeEventListener('keydown', onKeydown)
+  window.removeEventListener('resize', measure)
   window.speechSynthesis?.cancel()
 })
 </script>
 
 <template>
-  <div class="sandbox">
+  <div ref="sandboxRef" class="sandbox">
     <iframe
       :src="src"
       class="sandbox-frame"
@@ -109,63 +157,74 @@ onUnmounted(() => {
       </div>
     </transition>
 
-    <!-- ===== 组件介绍弹窗 ===== -->
-    <transition name="modal">
-      <div v-if="activeNode" class="modal-backdrop" @click.self="closeModal">
-        <div class="module-modal" :style="{ '--accent': activeNode.color || '#00e5ff' }">
-          <div class="modal-topline"></div>
+    <!-- ===== 组件旁的浮动介绍卡片（带箭头指向组件，不遮挡主体） ===== -->
+    <transition name="card">
+      <div
+        v-if="activeNode"
+        class="module-card"
+        :class="placeRight ? 'at-right' : 'at-left'"
+        :style="cardStyle"
+      >
+        <!-- 指向组件的箭头 -->
+        <span class="card-arrow" aria-hidden="true"></span>
 
-          <header class="modal-head">
-            <div class="modal-head-left">
-              <span class="modal-tag mono">{{ activeNode.layer }}</span>
-              <h2 class="modal-title">{{ activeNode.name }}</h2>
-              <span class="modal-id mono">MODULE_ID :: {{ activeNode.id }}</span>
-            </div>
-            <button class="modal-close" aria-label="关闭" @click="closeModal">✕</button>
-          </header>
+        <header class="card-head">
+          <div>
+            <span class="card-tag mono">{{ activeNode.layer }}</span>
+            <h2 class="card-title">{{ activeNode.name }}</h2>
+            <span class="card-id mono">MODULE_ID :: {{ activeNode.id }}</span>
+          </div>
+          <button class="card-close" aria-label="关闭" @click="closeCard">✕</button>
+        </header>
 
-          <div class="modal-body">
-            <div v-if="activeNode.protocol" class="protocol-box">
-              <span class="protocol-label mono">// 通信协议与接口</span>
-              <span class="protocol-value mono">{{ activeNode.protocol }}</span>
-            </div>
-
-            <section v-if="activeNode.resp?.length" class="modal-section">
-              <h3 class="section-label mono"><span class="hash">#</span> 核心职责</h3>
-              <ul class="resp-list">
-                <li v-for="(r, i) in activeNode.resp" :key="i">
-                  <span class="bullet mono">{{ String(i + 1).padStart(2, '0') }}</span>
-                  <span>{{ r }}</span>
-                </li>
-              </ul>
-            </section>
-
-            <section v-if="activeNode.details?.length" class="modal-section">
-              <h3 class="section-label mono"><span class="hash">#</span> 关键参数与底层细节</h3>
-              <div class="detail-grid">
-                <div v-for="(d, i) in activeNode.details" :key="i" class="detail-card">
-                  <span class="detail-idx mono">{{ String(i + 1).padStart(2, '0') }}</span>
-                  <span>{{ d }}</span>
-                </div>
-              </div>
-            </section>
-
-            <section v-if="activeNode.voice" class="modal-section voice-section">
-              <h3 class="section-label mono"><span class="hash">#</span> 语音讲解</h3>
-              <p class="voice-text">{{ activeNode.voice }}</p>
-              <button class="speak-btn mono" @click="toggleSpeak">
-                <span>{{ speaking ? '■ 停止播放' : '▶ 播放讲解' }}</span>
-              </button>
-            </section>
+        <div class="card-body">
+          <div v-if="activeNode.protocol" class="protocol-box">
+            <span class="protocol-label mono">// 通信协议</span>
+            <span class="protocol-value mono">{{ activeNode.protocol }}</span>
           </div>
 
-          <footer class="modal-footer mono">
-            <span class="source">来源：《10 张图说透 Kubernetes 架构和数据流》· 快猫星云 Flashcat</span>
-            <span class="hint">ESC 关闭</span>
-          </footer>
+          <section v-if="activeNode.resp?.length" class="card-section">
+            <h3 class="section-label mono"><span class="hash">#</span> 核心职责</h3>
+            <ul class="resp-list">
+              <li v-for="(r, i) in activeNode.resp" :key="i">
+                <span class="bullet mono">{{ String(i + 1).padStart(2, '0') }}</span>
+                <span>{{ r }}</span>
+              </li>
+            </ul>
+          </section>
+
+          <section v-if="activeNode.details?.length" class="card-section">
+            <h3 class="section-label mono"><span class="hash">#</span> 关键细节</h3>
+            <div class="detail-list">
+              <div v-for="(d, i) in activeNode.details" :key="i" class="detail-card">
+                <span class="detail-idx mono">{{ String(i + 1).padStart(2, '0') }}</span>
+                <span>{{ d }}</span>
+              </div>
+            </div>
+          </section>
+
+          <section v-if="activeNode.voice" class="card-section voice-section">
+            <h3 class="section-label mono"><span class="hash">#</span> 语音讲解</h3>
+            <p class="voice-text">{{ activeNode.voice }}</p>
+            <button class="speak-btn mono" @click="toggleSpeak">
+              <span>{{ speaking ? '■ 停止播放' : '▶ 播放讲解' }}</span>
+            </button>
+          </section>
         </div>
+
+        <footer class="card-footer mono">
+          <span class="source">来源：Flashcat《10 张图说透 Kubernetes 架构和数据流》</span>
+        </footer>
       </div>
     </transition>
+
+    <!-- 组件位置指示光环 -->
+    <span
+      v-if="activeNode"
+      class="anchor-ring"
+      :style="{ left: `${anchor.x}px`, top: `${anchor.y}px`, '--accent': activeNode.color || '#00e5ff' }"
+      aria-hidden="true"
+    ></span>
   </div>
 </template>
 
@@ -278,129 +337,149 @@ onUnmounted(() => {
   animation: pulse-glow 1.5s ease-in-out infinite;
 }
 
-.tip-enter-active,
-.tip-leave-active { transition: opacity 0.4s, transform 0.4s; }
-.tip-enter-from,
-.tip-leave-to { opacity: 0; transform: translate(-50%, 10px); }
+.tip-enter-active, .tip-leave-active { transition: opacity 0.4s, transform 0.4s; }
+.tip-enter-from, .tip-leave-to { opacity: 0; transform: translate(-50%, 10px); }
 
-/* ===== 模块介绍弹窗 ===== */
-.modal-backdrop {
-  position: fixed;
-  inset: 0;
-  z-index: 100;
-  display: grid;
-  place-items: center;
-  padding: 24px;
-  background: rgba(3, 5, 12, 0.72);
-  backdrop-filter: blur(6px);
+/* 组件位置光环 */
+.anchor-ring {
+  position: absolute;
+  z-index: 15;
+  width: 16px;
+  height: 16px;
+  margin: -8px 0 0 -8px;
+  border: 2px solid var(--accent);
+  border-radius: 50%;
+  box-shadow: 0 0 12px var(--accent);
+  pointer-events: none;
+  animation: ring-pulse 1.6s ease-out infinite;
 }
 
-.module-modal {
-  position: relative;
-  width: min(680px, 100%);
-  max-height: min(86vh, 780px);
+@keyframes ring-pulse {
+  0% { transform: scale(0.7); opacity: 1; }
+  100% { transform: scale(2.6); opacity: 0; }
+}
+
+/* ===== 浮动介绍卡片 ===== */
+.module-card {
+  position: absolute;
+  z-index: 20;
+  width: 384px;
+  max-width: calc(100% - 24px);
   display: flex;
   flex-direction: column;
   color: var(--text-primary);
-  background: linear-gradient(160deg, rgba(14, 20, 40, 0.98), rgba(8, 11, 24, 0.98));
+  background: linear-gradient(160deg, rgba(13, 19, 38, 0.97), rgba(8, 11, 24, 0.97));
   border: 1px solid color-mix(in srgb, var(--accent) 55%, transparent);
-  box-shadow: 0 24px 70px rgba(0, 0, 0, 0.7), 0 0 40px color-mix(in srgb, var(--accent) 18%, transparent);
-  clip-path: polygon(0 0, calc(100% - 22px) 0, 100% 22px, 100% 100%, 22px 100%, 0 calc(100% - 22px));
-  overflow: hidden;
+  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.7), 0 0 28px color-mix(in srgb, var(--accent) 16%, transparent);
+  clip-path: polygon(0 0, calc(100% - 18px) 0, 100% 18px, 100% 100%, 18px 100%, 0 calc(100% - 18px));
 }
 
-.modal-topline {
-  height: 3px;
-  flex-shrink: 0;
-  background: linear-gradient(90deg, var(--accent), transparent 80%);
-  box-shadow: 0 0 14px var(--accent);
+/* 指向组件的箭头（CSS 三角 + 描边） */
+.card-arrow {
+  position: absolute;
+  top: var(--arrow-top);
+  width: 0;
+  height: 0;
+  border-top: 9px solid transparent;
+  border-bottom: 9px solid transparent;
 }
 
-.modal-head {
+.module-card.at-right .card-arrow {
+  left: -10px;
+  border-right: 10px solid color-mix(in srgb, var(--accent) 70%, #0d1326);
+}
+
+.module-card.at-left .card-arrow {
+  right: -10px;
+  border-left: 10px solid color-mix(in srgb, var(--accent) 70%, #0d1326);
+}
+
+.card-head {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  gap: 16px;
-  padding: 22px 26px 18px;
+  gap: 12px;
+  flex-shrink: 0;
+  padding: 16px 20px 14px;
   border-bottom: 1px solid var(--line);
   background: color-mix(in srgb, var(--accent) 6%, transparent);
 }
 
-.modal-tag {
+.card-tag {
   display: inline-block;
-  padding: 3px 10px;
-  font-size: 10px;
-  letter-spacing: 0.12em;
+  padding: 2px 8px;
+  font-size: 9px;
+  letter-spacing: 0.1em;
   color: var(--accent);
   border: 1px solid color-mix(in srgb, var(--accent) 50%, transparent);
   border-radius: 2px;
   background: color-mix(in srgb, var(--accent) 10%, transparent);
 }
 
-.modal-title {
-  margin: 10px 0 6px;
-  font-size: 30px;
+.card-title {
+  margin: 8px 0 4px;
+  font-size: 23px;
   font-weight: 700;
   line-height: 1.1;
   color: #fff;
-  text-shadow: 0 0 18px color-mix(in srgb, var(--accent) 45%, transparent);
+  text-shadow: 0 0 14px color-mix(in srgb, var(--accent) 40%, transparent);
 }
 
-.modal-id {
-  font-size: 10px;
-  letter-spacing: 0.1em;
+.card-id {
+  font-size: 9px;
+  letter-spacing: 0.08em;
   color: var(--text-dim);
 }
 
-.modal-close {
+.card-close {
   flex-shrink: 0;
-  width: 34px;
-  height: 34px;
-  font-size: 15px;
+  width: 28px;
+  height: 28px;
+  font-size: 13px;
   color: var(--text-secondary);
   background: transparent;
   border: 1px solid var(--line-strong);
-  border-radius: 4px;
+  border-radius: 3px;
   transition: all 0.2s;
 }
 
-.modal-close:hover {
+.card-close:hover {
   color: #fff;
   border-color: var(--accent);
   background: color-mix(in srgb, var(--accent) 15%, transparent);
 }
 
-.modal-body {
+.card-body {
   flex: 1;
   overflow-y: auto;
-  padding: 22px 26px;
+  padding: 16px 20px;
 }
 
 .protocol-box {
   display: flex;
   align-items: center;
-  gap: 14px;
+  gap: 10px;
   flex-wrap: wrap;
-  padding: 12px 16px;
-  margin-bottom: 24px;
+  padding: 9px 12px;
+  margin-bottom: 18px;
   border: 1px solid var(--line);
   border-left: 3px solid var(--accent);
   background: rgba(0, 0, 0, 0.25);
 }
 
-.protocol-label { font-size: 10px; color: var(--text-dim); letter-spacing: 0.08em; }
-.protocol-value { font-size: 12px; color: var(--accent); font-weight: 500; }
+.protocol-label { font-size: 9px; color: var(--text-dim); }
+.protocol-value { font-size: 11px; color: var(--accent); font-weight: 500; }
 
-.modal-section { margin-bottom: 26px; }
+.card-section { margin-bottom: 20px; }
 
 .section-label {
   display: flex;
   align-items: center;
-  gap: 8px;
-  margin-bottom: 14px;
-  font-size: 13px;
+  gap: 7px;
+  margin-bottom: 10px;
+  font-size: 12px;
   font-weight: 600;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.06em;
   color: #fff;
 }
 
@@ -410,94 +489,75 @@ onUnmounted(() => {
   list-style: none;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 8px;
 }
 
 .resp-list li {
   display: flex;
   align-items: flex-start;
-  gap: 12px;
-  font-size: 13px;
-  line-height: 1.7;
+  gap: 9px;
+  font-size: 12px;
+  line-height: 1.6;
   color: var(--text-secondary);
 }
 
-.bullet {
-  flex-shrink: 0;
-  font-size: 10px;
-  color: var(--accent);
-  padding-top: 3px;
-}
+.bullet { flex-shrink: 0; font-size: 9px; color: var(--accent); padding-top: 2px; }
 
-.detail-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-  gap: 10px;
-}
+.detail-list { display: flex; flex-direction: column; gap: 7px; }
 
 .detail-card {
   display: flex;
   align-items: flex-start;
-  gap: 10px;
-  padding: 12px 14px;
-  font-size: 12px;
-  line-height: 1.6;
+  gap: 8px;
+  padding: 9px 11px;
+  font-size: 11px;
+  line-height: 1.55;
   color: var(--text-secondary);
   background: rgba(255, 255, 255, 0.03);
   border: 1px solid var(--line);
   border-radius: 3px;
 }
 
-.detail-idx { color: var(--accent); font-size: 10px; flex-shrink: 0; padding-top: 2px; }
+.detail-idx { color: var(--accent); font-size: 9px; flex-shrink: 0; padding-top: 2px; }
 
 .voice-text {
-  font-size: 13px;
-  line-height: 1.8;
+  font-size: 12px;
+  line-height: 1.7;
   color: var(--text-secondary);
-  padding: 14px 16px;
+  padding: 11px 13px;
   background: rgba(0, 229, 255, 0.04);
   border-left: 2px solid var(--accent);
 }
 
 .speak-btn {
-  margin-top: 12px;
-  padding: 8px 18px;
-  font-size: 11px;
-  letter-spacing: 0.08em;
+  margin-top: 10px;
+  padding: 6px 14px;
+  font-size: 10px;
+  letter-spacing: 0.06em;
   color: var(--bg-abyss);
   background: var(--accent);
   border: 0;
-  clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px);
+  clip-path: polygon(6px 0, 100% 0, 100% calc(100% - 6px), calc(100% - 6px) 100%, 0 100%, 0 6px);
   transition: filter 0.2s;
 }
 
 .speak-btn:hover { filter: brightness(1.2); }
 
-.modal-footer {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 12px 26px;
-  font-size: 9px;
+.card-footer {
+  flex-shrink: 0;
+  padding: 9px 20px;
+  font-size: 8px;
   color: var(--text-dim);
   border-top: 1px solid var(--line);
 }
 
-.source { letter-spacing: 0.02em; }
-.hint { color: var(--accent); white-space: nowrap; }
-
-/* 弹窗动画 */
-.modal-enter-active, .modal-leave-active { transition: opacity 0.25s; }
-.modal-enter-active .module-modal, .modal-leave-active .module-modal { transition: transform 0.25s; }
-.modal-enter-from, .modal-leave-to { opacity: 0; }
-.modal-enter-from .module-modal, .modal-leave-to .module-modal { transform: scale(0.94) translateY(12px); }
+/* 卡片进出动画 */
+.card-enter-active, .card-leave-active { transition: opacity 0.22s ease, transform 0.22s ease; }
+.card-enter-from, .card-leave-to { opacity: 0; transform: scale(0.96); }
 
 @media (max-width: 640px) {
-  .modal-head, .modal-body { padding-left: 18px; padding-right: 18px; }
-  .modal-title { font-size: 24px; }
+  .module-card { width: calc(100% - 24px); }
   .back-label { display: none; }
   .sandbox-tip { font-size: 9px; white-space: normal; text-align: center; width: 82%; }
-  .modal-footer { flex-direction: column; align-items: flex-start; }
 }
 </style>

@@ -14,9 +14,11 @@ const K8S_SANDBOX_SOURCE = fileURLToPath(
 const SANDBOX_ROUTE = '/k8s-sandbox.html'
 
 /**
- * 读取沙盘 HTML，并在不改动磁盘源文件的前提下注入一段通信脚本：
- * 当用户点击 3D 组件（或左侧导航项）时，通过 postMessage 把节点数据发给父页面，
- * 由 Vue 层弹出「模块介绍」弹窗。原页面自身的效果与内容全部保留。
+ * 读取沙盘 HTML，并在不改动磁盘源文件的前提下注入通信脚本：
+ * 1) 点击 3D 组件时，把节点数据 + 组件在屏幕上的投影坐标发给父页面，
+ *    由 Vue 层在该坐标旁渲染带箭头的浮动介绍卡片；
+ * 2) 点击空白处时通知父页面关闭卡片。
+ * 原页面自身的效果与内容全部保留。
  */
 function readSandboxHtml(): string {
   let html = fs.readFileSync(K8S_SANDBOX_SOURCE, 'utf-8')
@@ -24,11 +26,28 @@ function readSandboxHtml(): string {
   const anchor = 'function focusAndSelectNode(n) {'
   const bridge =
     anchor +
-    "\n      try { window.parent.postMessage({ __k8sKb: true, type: 'K8S_NODE_SELECT', node: n }, '*'); } catch (e) {}"
+    '\n      try {' +
+    '\n        var __p = new THREE.Vector3(n.pos[0], n.pos[1], n.pos[2]);' +
+    '\n        __p.project(camera);' +
+    '\n        var __r = renderer.domElement.getBoundingClientRect();' +
+    '\n        window.parent.postMessage({ __k8sKb: true, type: \'K8S_NODE_SELECT\', node: n,' +
+    ' x: (__p.x * 0.5 + 0.5) * __r.width + __r.left,' +
+    ' y: (-__p.y * 0.5 + 0.5) * __r.height + __r.top }, \'*\');' +
+    '\n      } catch (e) {}'
 
   if (html.includes(anchor)) {
     html = html.replace(anchor, bridge)
   }
+
+  const deselectAnchor = 'if (hits.length > 0) focusAndSelectNode(hits[0].object.userData.nodeData);'
+  const deselectBridge =
+    deselectAnchor +
+    "\n      else { try { window.parent.postMessage({ __k8sKb: true, type: 'K8S_NODE_DESELECT' }, '*'); } catch (e) {} }"
+
+  if (html.includes(deselectAnchor)) {
+    html = html.replace(deselectAnchor, deselectBridge)
+  }
+
   return html
 }
 
