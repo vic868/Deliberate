@@ -34,9 +34,21 @@
               "icon": "lucide-file",
               "title": "一次讲透Redis（详细整理版）"
             }
+          },
+          {
+            "id": "cbd20d16adbf3456",
+            "type": "leaf",
+            "state": {
+              "type": "excalidraw",
+              "state": {
+                "file": "2-redis/redis.excalidraw.md"
+              },
+              "icon": "excalidraw-icon",
+              "title": "redis.excalidraw"
+            }
           }
         ],
-        "currentTab": 1
+        "currentTab": 2
       }
     ],
     "direction": "vertical"
@@ -352,8 +364,11 @@
       }
     ]
   },
-  "active": "fc008af45dd48025",
+  "active": "cbd20d16adbf3456",
   "lastOpenFiles": [
+    "Pasted image 20261217192703.png",
+    "2-redis/一次讲透Redis（详细整理版）.md",
+    "2-redis/redis.excalidraw.md",
     "9-k8s/k8s.excalidraw.md",
     "deliberate-vue/src/views/KafkaView.vue",
     "deliberate-vue/__unconfig_vite.config.ts",
@@ -387,8 +402,6 @@
     "deliberate-vue/node_modules/read-package-json-fast/README.md",
     "deliberate-vue/node_modules/cross-spawn/README.md",
     "deliberate-vue/node_modules/argsclopts/README.md",
-    "deliberate-vue/node_modules/argsclopts/CHANGELOG.md",
-    "deliberate-vue/node_modules/path-key/readme.md",
     "deliberate-vue/src/assets/logo.svg",
     "Pasted image 20261217104853.png",
     "Pasted image 20261216233249.png",
