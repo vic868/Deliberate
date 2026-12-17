@@ -106,11 +106,11 @@ onUnmounted(() => {
 }
 @keyframes spin { to { transform: rotate(360deg); } }
 
-/* 返回按钮：紧邻左上角 MENU 按钮右侧，避免重叠 */
+/* 返回按钮：左上角（菜单已在侧栏常驻，无需再让位） */
 .back-btn {
   position: absolute;
   top: 16px;
-  left: 116px;
+  left: 16px;
   z-index: 10;
   display: inline-flex;
   align-items: center;

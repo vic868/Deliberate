@@ -39,12 +39,14 @@
             "id": "cbd20d16adbf3456",
             "type": "leaf",
             "state": {
-              "type": "excalidraw",
+              "type": "markdown",
               "state": {
-                "file": "3-mq/2-Kafka/0-概念脑图.excalidraw.md"
+                "file": "3-mq/2-Kafka/0-一次了解 Kafka（详细整理版）.md",
+                "mode": "preview",
+                "source": true
               },
-              "icon": "excalidraw-icon",
-              "title": "0-概念脑图.excalidraw"
+              "icon": "lucide-file",
+              "title": "0-一次了解 Kafka（详细整理版）"
             }
           }
         ],
@@ -366,8 +368,10 @@
   },
   "active": "de095baaa25706ad",
   "lastOpenFiles": [
-    "1-java/1-juc/虚拟线程凭什么扛住万级并发.md",
+    "3-mq/2-Kafka/0-一次了解 Kafka（详细整理版）.md",
     "3-mq/2-Kafka/0-概念脑图.excalidraw.md",
+    "9-k8s/10 张图，说透 Kubernetes 架构和数据流 - 快猫星云Flashcat.pdf",
+    "1-java/1-juc/虚拟线程凭什么扛住万级并发.md",
     "Pasted image 20261217192937.png",
     "9-k8s/k8s.excalidraw.md",
     "2-redis/redis.excalidraw.md",
@@ -379,7 +383,6 @@
     "deliberate-vue/src/components/K8sSandbox3D.vue.txt",
     "deliberate-vue/src/data/menu.yaml",
     "deliberate-vue/src/components/K8sSandbox3D.vue",
-    "9-k8s/10 张图，说透 Kubernetes 架构和数据流 - 快猫星云Flashcat.pdf",
     "deliberate-vue/src/views/K8sView.vue",
     "deliberate-vue/src/views/CategoryView.vue",
     "deliberate-vue/src/data/knowledge.ts",
@@ -403,7 +406,6 @@
     "deliberate-vue/node_modules/estree-walker/CHANGELOG.md",
     "deliberate-vue/node_modules/npm-normalize-package-bin/README.md",
     "deliberate-vue/node_modules/read-package-json-fast/README.md",
-    "deliberate-vue/node_modules/cross-spawn/README.md",
     "deliberate-vue/src/assets/logo.svg",
     "Pasted image 20261217104853.png",
     "Pasted image 20261216233249.png",
