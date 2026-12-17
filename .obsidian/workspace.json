@@ -352,6 +352,7 @@
   },
   "active": "69b72e3490e469f5",
   "lastOpenFiles": [
+    "deliberate-vue/__unconfig_vite.config.ts",
     "deliberate-vue/src/views/K8sView.vue",
     "deliberate-vue/src/views/CategoryView.vue",
     "deliberate-vue/src/data/knowledge.ts",
@@ -362,7 +363,6 @@
     "deliberate-vue/node_modules/@vitejs",
     "deliberate-vue/node_modules/@types",
     "deliberate-vue/node_modules/@tsconfig",
-    "deliberate-vue/node_modules",
     "deliberate-vue/node_modules/@rolldown/pluginutils/README.md",
     "deliberate-vue/node_modules/@babel/helper-module-transforms/README.md",
     "deliberate-vue/node_modules/@babel/types/README.md",

@@ -13,8 +13,23 @@ const K8S_SANDBOX_SOURCE = fileURLToPath(
 
 const SANDBOX_ROUTE = '/k8s-sandbox.html'
 
-function readSandboxHtml(): Buffer {
-  return fs.readFileSync(K8S_SANDBOX_SOURCE)
+/**
+ * 读取沙盘 HTML，并在不改动磁盘源文件的前提下注入一段通信脚本：
+ * 当用户点击 3D 组件（或左侧导航项）时，通过 postMessage 把节点数据发给父页面，
+ * 由 Vue 层弹出「模块介绍」弹窗。原页面自身的效果与内容全部保留。
+ */
+function readSandboxHtml(): string {
+  let html = fs.readFileSync(K8S_SANDBOX_SOURCE, 'utf-8')
+
+  const anchor = 'function focusAndSelectNode(n) {'
+  const bridge =
+    anchor +
+    "\n      try { window.parent.postMessage({ __k8sKb: true, type: 'K8S_NODE_SELECT', node: n }, '*'); } catch (e) {}"
+
+  if (html.includes(anchor)) {
+    html = html.replace(anchor, bridge)
+  }
+  return html
 }
 
 /**
