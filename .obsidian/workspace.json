@@ -359,17 +359,17 @@
         "y": 39,
         "width": 1743,
         "height": 1130,
-        "maximize": false,
+        "maximize": true,
         "zoom": 0
       }
     ]
   },
-  "active": "de095baaa25706ad",
+  "active": "cbd20d16adbf3456",
   "lastOpenFiles": [
+    "9-k8s/10 张图，说透 Kubernetes 架构和数据流 - 快猫星云Flashcat.pdf",
     "18-LangChain/00-LangChain-V1.0.excalidraw.md",
     "Pasted image 20261217202937.png",
     "3-mq/2-Kafka/0-一次了解 Kafka（详细整理版）.md",
-    "9-k8s/10 张图，说透 Kubernetes 架构和数据流 - 快猫星云Flashcat.pdf",
     "18-LangChain/langchain_rag_3d.html",
     "deliberate-vue/src/components/gemini-code-1797510188266.txt",
     "deliberate-vue/src/views/LangChainView.vue",
@@ -404,7 +404,6 @@
     "deliberate-vue/node_modules/@vue/babel-plugin-resolve-type/README.md",
     "deliberate-vue/node_modules/entities/readme.md",
     "deliberate-vue/node_modules/estree-walker/README.md",
-    "deliberate-vue/node_modules/estree-walker/CHANGELOG.md",
     "deliberate-vue/src/assets/logo.svg",
     "Pasted image 20261217104853.png",
     "Pasted image 20261216233249.png",
