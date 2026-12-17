@@ -1,0 +1,1161 @@
+<template>
+  <div ref="rootEl" class="sandbox-root" :class="{ 'cinema-mode': isCinemaMode }">
+    <!-- 3D 渲染画布 -->
+    <div ref="canvasContainer" class="canvas-container"></div>
+
+    <!-- 顶部双层导航栏 -->
+    <header class="hud-header glass-panel">
+      <div class="header-top">
+        <div class="brand">
+          <span class="brand-dot"></span>
+          <strong>{{ SCENE_DATA.meta.title }}</strong>
+          <span class="sub-badge">{{ SCENE_DATA.meta.subtitle }}</span>
+        </div>
+        <div class="header-actions">
+          <button class="pill-btn" :class="{ active: subMode !== 'collapse' }" @click="cycleSubMode">
+            子模块: {{ subModeLabel }}
+          </button>
+          <button class="pill-btn" :class="{ active: voiceEnabled }" @click="toggleVoice">
+            {{ voiceEnabled ? '🔊 语音开' : '🔇 语音关' }}
+          </button>
+          <button class="pill-btn" @click="toggleFullscreen" title="快捷键 F">
+            {{ isFullscreen || isCinemaMode ? '🗗 退出全屏' : '⛶ 全屏 (F)' }}
+          </button>
+        </div>
+      </div>
+
+      <nav class="header-tabs">
+        <button
+          v-for="sc in SCENE_DATA.scenarios"
+          :key="sc.id"
+          :class="{ active: currentScenarioId === sc.id }"
+          @click="selectScenario(sc.id)"
+        >
+          {{ sc.label }}
+        </button>
+      </nav>
+    </header>
+
+    <!-- 左侧：AI 诊断与组件列表 -->
+    <aside v-show="!isCinemaMode" class="hud-left glass-panel">
+      <div class="panel-title">AI Agent &amp; 组件状态</div>
+      <div class="ai-card">
+        <div class="ai-card-head">
+          <span class="ai-badge">AI</span>
+          <span>当前链路分析</span>
+        </div>
+        <p>{{ currentStep?.brief || '点击任意组件查看物流中心比喻、核心参数与子模块。' }}</p>
+      </div>
+
+      <div class="health-scroll">
+        <div v-for="zone in SCENE_DATA.zones" :key="zone.id" class="health-group">
+          <div class="group-label">{{ zone.name }}</div>
+          <div
+            v-for="node in nodesByZone(zone.id)"
+            :key="node.id"
+            class="health-item"
+            :class="{ selected: selectedNodeId === node.id }"
+            @click="focusNode(node.id)"
+          >
+            <span class="status-dot" :style="{ background: node.color, boxShadow: `0 0 6px ${node.color}` }"></span>
+            <span>{{ node.name }}</span>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- 右侧：详情 / 速查 / 测验 / JSON -->
+    <aside v-show="!isCinemaMode" class="hud-right glass-panel">
+      <div class="right-tabs">
+        <button
+          v-for="t in rightTabs"
+          :key="t.id"
+          :class="{ active: rightTab === t.id }"
+          @click="rightTab = t.id"
+        >
+          {{ t.label }}
+        </button>
+      </div>
+
+      <!-- Tab 1: 组件详情与当前步骤 -->
+      <div v-if="rightTab === 'detail'" class="right-body">
+        <div class="info-block step-card" v-if="currentStep">
+          <div class="block-label">当前演示步骤 ({{ currentStepIndex + 1 }}/{{ currentScenario.steps.length }})</div>
+          <div class="step-title">{{ currentStep.title }}</div>
+          <div class="proto-tag">{{ currentStep.proto }}</div>
+          <p class="desc-text">{{ currentStep.detail }}</p>
+        </div>
+
+        <div class="info-block" v-if="selectedNode">
+          <div class="block-label">选中组件</div>
+          <div class="node-title" :style="{ color: selectedNode.color }">{{ selectedNode.name }}</div>
+          <p class="meta-line"><strong>比喻：</strong>{{ selectedNode.metaphor }}</p>
+          <p class="meta-line"><strong>职责：</strong>{{ selectedNode.role }}</p>
+          <p class="meta-line"><strong>参数：</strong><code>{{ selectedNode.params }}</code></p>
+          <p class="warn-box"><strong>易错边界：</strong>{{ selectedNode.misconception }}</p>
+        </div>
+
+        <div v-if="selectedNode?.subModules?.length" class="info-block">
+          <div class="block-label">内部子模块 ({{ selectedNode.subModules.length }})</div>
+          <div
+            v-for="sub in selectedNode.subModules"
+            :key="sub.id"
+            class="sub-card"
+            :class="{ active: selectedSubId === sub.id }"
+            @click="selectSubModule(sub)"
+          >
+            <div class="sub-name">{{ sub.name }}</div>
+            <div class="sub-role">{{ sub.role }}</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tab 2: 速查表 -->
+      <div v-else-if="rightTab === 'cheatsheet'" class="right-body">
+        <div v-for="(tbl, idx) in SCENE_DATA.cheatsheet" :key="idx" class="info-block">
+          <div class="block-label">{{ tbl.title }}</div>
+          <table class="mini-table">
+            <thead>
+              <tr>
+                <th v-for="h in tbl.headers" :key="h">{{ h }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="(row, rIdx) in tbl.rows" :key="rIdx">
+                <td v-for="(cell, cIdx) in row" :key="cIdx">{{ cell }}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Tab 3: 随堂测验 -->
+      <div v-else-if="rightTab === 'quiz'" class="right-body">
+        <div class="quiz-score">得分：{{ quizScore }} / {{ SCENE_DATA.quizzes.length }}</div>
+        <div v-for="(q, qi) in SCENE_DATA.quizzes" :key="qi" class="quiz-card">
+          <div class="quiz-q">{{ q.q }}</div>
+          <div class="quiz-opts">
+            <button
+              v-for="(opt, oi) in q.opts"
+              :key="oi"
+              class="quiz-opt"
+              :class="getQuizOptClass(qi, oi, q.ans)"
+              @click="answerQuiz(qi, oi, q)"
+            >
+              {{ opt }}
+            </button>
+          </div>
+          <div v-if="quizAnswers[qi] !== undefined" class="quiz-exp">
+            {{ q.exp }}
+          </div>
+        </div>
+      </div>
+
+      <!-- Tab 4: JSON 数据预览 -->
+      <div v-else-if="rightTab === 'json'" class="right-body">
+        <button class="btn-primary copy-btn" @click="copyJson">
+          {{ copyTip || '复制完整 SCENE_DATA JSON' }}
+        </button>
+        <pre class="json-view">{{ prettyJson }}</pre>
+      </div>
+    </aside>
+
+    <!-- 底部居中播放控制条 -->
+    <footer class="hud-bottom glass-panel">
+      <button class="icon-btn" @click="togglePlay" title="播放/暂停">
+        {{ isPlaying ? '⏸' : '▶' }}
+      </button>
+      <button class="icon-btn" @click="stepForward" title="下一步">⏭</button>
+      <div class="progress-wrap">
+        <div class="progress-bar" :style="{ width: progressPercent + '%' }"></div>
+      </div>
+      <span class="step-label">{{ currentStep?.title }}</span>
+      <button class="icon-btn" @click="resetCamera" title="重置视角">↺</button>
+    </footer>
+  </div>
+</template>
+
+<script setup>
+import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
+import * as THREE from 'three'
+import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
+import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js'
+import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js'
+import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js'
+import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js'
+
+// ==================== 数据层（由《一次了解 Kafka》整理） ====================
+const SCENE_DATA = {
+  meta: {
+    id: 'kafka-intro-v1',
+    title: 'Kafka 3D 交互式架构沙盘',
+    subtitle: '物流中心比喻 · 分区保序 · 丢失三环节 · EOS'
+  },
+  zones: [
+    { id: 'producer_zone', name: '1. 生产侧（卸货商家）', pos: [-11.5, 0, -0.5], size: [6.4, 9.6], color: '#38bdf8' },
+    { id: 'broker_zone', name: '2. Kafka 物流中心（Broker）', pos: [-1.0, 0, -0.5], size: [11.2, 11.4], color: '#f59e0b' },
+    { id: 'consumer_zone', name: '3. 消费侧（配送小组）', pos: [10.4, 0, -0.5], size: [8.4, 10.2], color: '#10b981' },
+    { id: 'ops_zone', name: '4. 监控与幂等护栏', pos: [-1.0, 0, 8.2], size: [12.4, 4.2], color: '#a855f7' }
+  ],
+  nodes: [
+    {
+      id: 'order_svc',
+      zone: 'producer_zone',
+      name: '订单服务 (Producer)',
+      modelType: 'chip_router',
+      pos: [-11.5, 0.55, -2.2],
+      color: '#38bdf8',
+      metaphor: '卸货商家（只管卸货，不管谁来取）',
+      role: '打断紧绷的同步调用链，毫秒级写入消息后立即返回用户。',
+      params: 'acks=all; enable.idempotence=true; retries>0',
+      misconception: 'acks=0 会丢消息；开启幂等（PID+seq）只保证单分区、单会话去重。',
+      subModules: [
+        { id: 'p_hash', name: 'hash(key) % N', role: '想让什么有序就拿什么做 key' },
+        { id: 'p_sticky', name: '粘性分区器', role: 'key 为 null 时攒一批换分区' },
+        { id: 'p_acks', name: 'acks=0/1/all', role: '决定等待确认级别' },
+        { id: 'p_pid', name: 'PID + seq', role: 'Broker 识别重复序列号丢弃' }
+      ]
+    },
+    {
+      id: 'controller',
+      zone: 'broker_zone',
+      name: 'Controller（选主大脑）',
+      modelType: 'crystal_core',
+      pos: [-1.0, 0.85, -4.1],
+      color: '#f97316',
+      metaphor: '物流中心值班总调度',
+      role: '感知 Leader 宕机，秒级从 ISR 中提拔新 Leader 完成故障转移。',
+      params: 'unclean.leader.election.enable=false',
+      misconception: '开启 unclean 选举会导致已确认数据永久丢失。',
+      subModules: [
+        { id: 'ctrl_elect', name: 'ISR Leader 选举', role: '只在跟得上的副本中选新 Leader' },
+        { id: 'ctrl_cap', name: 'CAP 一致性取舍', role: '宁可不可写，绝不丢数据' }
+      ]
+    },
+    {
+      id: 'topic_order',
+      zone: 'broker_zone',
+      name: 'Topic: 订单（大货架）',
+      modelType: 'glass_pod',
+      isLogical: true,
+      pos: [-4.6, 0.55, 0.4],
+      color: '#fbbf24',
+      metaphor: '逻辑大货架（分类存放订单）',
+      role: '逻辑分类概念，底层由多个并行物理 Partition 组成。',
+      params: '一 Topic 多 Partition；RF ≥ 3',
+      misconception: 'Kafka 只保证分区内有序，不保证全局有序。',
+      subModules: []
+    },
+    {
+      id: 'part_0',
+      zone: 'broker_zone',
+      name: 'Partition 0 (ISR)',
+      modelType: 'disk_stack',
+      pos: [-0.2, 0.38, -1.0],
+      color: '#f59e0b',
+      metaphor: '1 号传送带（并行 + 顺序）',
+      role: '追加写有序日志，Leader 负责读写，Follower 只负责同步。',
+      params: 'RF ≥ 3; min.insync.replicas=2',
+      misconception: 'ISR 只剩 Leader 时 acks=all 会退化成 acks=1。',
+      subModules: [
+        { id: 'p0_leo', name: '追加日志 (LEO)', role: 'Offset 严格递增' },
+        { id: 'p0_isr', name: 'ISR 同步副本集', role: '落后踢出，追上回归' },
+        { id: 'p0_min', name: 'min.insync=2', role: 'ISR 不足拒绝写入' }
+      ]
+    },
+    {
+      id: 'part_1',
+      zone: 'broker_zone',
+      name: 'Partition 1 (key=1001)',
+      modelType: 'disk_stack',
+      pos: [-0.2, 0.38, 1.8],
+      color: '#eab308',
+      metaphor: '2 号传送带（同订单固定落入）',
+      role: '同一 order_id 的创建/支付/发货固定落在同一分区保证顺序。',
+      params: '扩分区会改变 hash % n 映射',
+      misconception: '随手用 UUID 做 key 会让顺序性彻底丢失。',
+      subModules: [
+        { id: 'p1_order', name: '按 key 保序', role: '创建→支付→发货有序' },
+        { id: 'p1_skew', name: '防分区倾斜', role: '热点 key 必要时加盐' }
+      ]
+    },
+    {
+      id: 'part_2',
+      zone: 'broker_zone',
+      name: 'Partition 2 (key=1002)',
+      modelType: 'disk_stack',
+      pos: [-0.2, 0.38, 4.2],
+      color: '#d97706',
+      metaphor: '3 号传送带（缓冲蓄水池）',
+      role: '并行承接秒杀洪峰，迁移扩容务必限速。',
+      params: 'throttle 限速参数防打满带宽',
+      misconception: '蓄水池并非无限，长期积压会打满磁盘。',
+      subModules: []
+    },
+    {
+      id: 'cg_a',
+      zone: 'consumer_zone',
+      name: 'Consumer Group A',
+      modelType: 'glass_pod',
+      pos: [8.6, 0.6, -2.0],
+      color: '#10b981',
+      metaphor: '配送小组 A（组内一人一条传送带）',
+      role: '主动 Pull 拉取，组内互斥分摊分区，节奏掌握在消费端。',
+      params: 'enable.auto.commit=false; 消费者 ≤ 分区数',
+      misconception: '先提交后处理会丢消息；多余消费者会闲置。',
+      subModules: [
+        { id: 'c_pull', name: 'Pull 拉模型', role: '按能力拉取防压垮' },
+        { id: 'c_commit', name: '手动提交 Offset', role: '先处理成功再提交' },
+        { id: 'c_rebal', name: 'Rebalance', role: '宕机自动接管，短暂停顿' }
+      ]
+    },
+    {
+      id: 'cg_b',
+      zone: 'consumer_zone',
+      name: 'Group B (Flink 流处理)',
+      modelType: 'turbine_ring',
+      pos: [8.6, 0.55, 2.2],
+      color: '#14b8a6',
+      metaphor: '配送小组 B（组间广播全量）',
+      role: '实时聚合过去 5 分钟订单量或入湖，与 Group A 互不干扰。',
+      params: '分区键应与 Flink keyBy 对齐',
+      misconception: '不同 Group 之间是广播消费全量，不是竞争。',
+      subModules: []
+    },
+    {
+      id: 'coordinator',
+      zone: 'consumer_zone',
+      name: 'Group Coordinator',
+      modelType: 'turbine_ring',
+      pos: [12.6, 0.55, 0.2],
+      color: '#34d399',
+      metaphor: '派单组长（管理重平衡）',
+      role: '心跳超时后触发 Rebalance，把失效成员分区转交存活成员。',
+      params: '关注 max.poll.interval.ms 超时',
+      misconception: 'Rebalance 期间整组会短暂 stop-the-world。',
+      subModules: []
+    },
+    {
+      id: 'biz_db',
+      zone: 'ops_zone',
+      name: '业务幂等层 (DB 唯一键)',
+      modelType: 'crystal_core',
+      pos: [2.8, 0.65, 8.2],
+      color: '#a855f7',
+      metaphor: '双重保险收银台',
+      role: '通过唯一索引、去重表或状态机消灭重复消费。',
+      params: 'at-least-once + 业务幂等 = 效果 EOS',
+      misconception: '业务幂等不同于 Kafka 内部事务型 EOS。',
+      subModules: []
+    },
+    {
+      id: 'lag_monitor',
+      zone: 'ops_zone',
+      name: 'Consumer Lag 监控',
+      modelType: 'holo_screen',
+      pos: [-4.5, 0.65, 8.2],
+      color: '#ec4899',
+      metaphor: '盯着积压包裹的眼睛',
+      role: '死盯 Consumer Lag = Log End Offset − Committed Offset。',
+      params: '按消费组 × 分区维度告警趋势',
+      misconception: 'QPS 健康不代表没延迟，Lag 起飞就是积压。',
+      subModules: []
+    }
+  ],
+  edges: [
+    { from: 'order_svc', to: 'topic_order', color: '#38bdf8' },
+    { from: 'topic_order', to: 'part_0', color: '#fbbf24' },
+    { from: 'topic_order', to: 'part_1', color: '#fbbf24' },
+    { from: 'topic_order', to: 'part_2', color: '#fbbf24' },
+    { from: 'controller', to: 'part_0', color: '#f97316', dashed: true },
+    { from: 'part_0', to: 'cg_a', color: '#10b981' },
+    { from: 'part_1', to: 'cg_a', color: '#10b981' },
+    { from: 'part_2', to: 'cg_b', color: '#14b8a6' },
+    { from: 'cg_a', to: 'coordinator', color: '#34d399', dashed: true },
+    { from: 'cg_a', to: 'biz_db', color: '#a855f7' },
+    { from: 'part_0', to: 'lag_monitor', color: '#ec4899', dashed: true }
+  ],
+  scenarios: [
+    {
+      id: 'v1-decouple',
+      label: 'v1.0 异步削峰解耦',
+      steps: [
+        { title: '打断同步调用链', from: 'order_svc', to: 'topic_order', proto: '异步毫秒级写入', color: '#38bdf8', brief: '订单只写消息进蓄水池即返回，防级联故障。', detail: '实现削峰填谷、解耦、异步提速三大价值。' },
+        { title: '分发到并行传送带', from: 'topic_order', to: 'part_1', proto: 'Append-Only Log', color: '#fbbf24', brief: '大促洪峰先由多分区接住。', detail: 'Partition 同时解决并行与分区内有序。' },
+        { title: '消费端匀速 Pull', from: 'part_1', to: 'cg_a', proto: 'Pull 模型', color: '#10b981', brief: '按自身能力拉取，天然防压垮。', detail: '长期生产大于消费会导致磁盘打满。' }
+      ]
+    },
+    {
+      id: 'v2-routing',
+      label: 'v2.0 key 保序与广播',
+      steps: [
+        { title: '同 order_id 固定路由', from: 'order_svc', to: 'part_1', proto: 'hash(1001)%3=1', color: '#eab308', brief: '想让什么有序就拿什么做 key。', detail: '勿用 UUID 做 key；谨慎扩分区。' },
+        { title: '组内互斥负载均衡', from: 'part_0', to: 'cg_a', proto: '1 分区 : 1 消费者', color: '#10b981', brief: '组内一分区同一时刻只归一个消费者。', detail: '消费者大于分区数时多余实例闲置。' },
+        { title: '组间广播给 Flink', from: 'part_2', to: 'cg_b', proto: '独立 Offset 全量', color: '#14b8a6', brief: 'Flink 独立消费全量做实时窗口聚合。', detail: 'Kafka 存与分发，Flink 实时算。' }
+      ]
+    },
+    {
+      id: 'v3-loss',
+      label: 'v3.0 丢失三环节防御',
+      steps: [
+        { title: '生产端：acks=all', from: 'order_svc', to: 'part_0', proto: 'acks=all + min.insync=2', color: '#ef4444', brief: '防 acks=0 丢与 ISR 退化陷阱。', detail: 'ISR 至少 2 个副本写入才确认。' },
+        { title: 'Broker：禁 unclean', from: 'controller', to: 'part_0', proto: 'unclean=false', color: '#f97316', brief: '只在 ISR 内选新 Leader。', detail: '宁可短暂不可写也不选落后副本。' },
+        { title: '消费端：手动提交', from: 'cg_a', to: 'biz_db', proto: 'auto.commit=false', color: '#a855f7', brief: '业务成功后再提交 Offset。', detail: '防先提交后处理宕机永久丢失。' }
+      ]
+    },
+    {
+      id: 'v4-eos',
+      label: 'v4.0 幂等与 EOS',
+      steps: [
+        { title: '生产端 PID+seq 去重', from: 'order_svc', to: 'part_0', proto: 'PID=1, seq=5', color: '#38bdf8', brief: '网络重试携带相同 seq 被丢弃。', detail: '仅限单分区、单会话去重。' },
+        { title: '业务层幂等双保险', from: 'cg_a', to: 'biz_db', proto: 'at-least-once + 唯一键', color: '#a855f7', brief: '用唯一索引/去重表/状态机保效果 EOS。', detail: '消灭 Rebalance 或重启导致的重复消费。' }
+      ]
+    },
+    {
+      id: 'v5-lag',
+      label: 'v5.0 Rebalance 与 Lag',
+      steps: [
+        { title: '心跳超时重平衡', from: 'cg_a', to: 'coordinator', proto: 'stop-the-world', color: '#f43f5e', brief: '挂掉成员分区转交给存活成员。', detail: '处理太慢超时会引发频繁停顿。' },
+        { title: '监控 Consumer Lag', from: 'part_0', to: 'lag_monitor', proto: 'LEO - Committed', color: '#ec4899', brief: 'Lag 起飞说明消费跟不上生产。', detail: '重点盯持续上涨趋势告警。' }
+      ]
+    }
+  ],
+  cheatsheet: [
+    {
+      title: '五条最佳实践',
+      headers: ['环节', '配置 / 动作'],
+      rows: [
+        ['1. Producer', 'acks=all + 开启幂等 (PID+seq)'],
+        ['2. Consumer', '先处理再手动提交 + 业务幂等'],
+        ['3. Broker', 'RF≥3, min.insync≥2, 禁 unclean'],
+        ['4. 集群', '防分区倾斜，扩容务必限速'],
+        ['5. 监控', '死盯 Consumer Lag 趋势']
+      ]
+    },
+    {
+      title: '核心边界速查',
+      headers: ['概念', '易错边界'],
+      rows: [
+        ['顺序性', '仅保证分区内有序，非全局'],
+        ['acks=all', 'ISR 只剩 Leader 会退化为 acks=1'],
+        ['生产幂等', '仅限单分区、单会话（重启换 PID）'],
+        ['并行度上限', '消费者数 > 分区数时多余空闲']
+      ]
+    }
+  ],
+  quizzes: [
+    {
+      q: '1. Kafka 消费者为什么不会被生产洪峰轻易压垮？',
+      opts: ['Broker 主动限量 Push', 'Consumer 主动 Pull 按能力拉取', '默认开启 acks=0', '自动丢弃旧消息'],
+      ans: 1,
+      node: 'cg_a',
+      exp: 'Pull 模型把节奏控制权交给消费端。'
+    },
+    {
+      q: '2. acks=all 在什么情况下会退化成 acks=1？',
+      opts: ['key 为 null', 'ISR 只剩 Leader 自己且未配 min.insync.replicas', '关闭自动提交', '启用 Flink'],
+      ans: 1,
+      node: 'part_0',
+      exp: '必须配合 min.insync.replicas=2 防止退化。'
+    },
+    {
+      q: '3. 自动提交 offset（先提交后处理）的主要风险是？',
+      opts: ['消息重复', '处理失败/宕机导致消息永久丢失', '分区倾斜', 'Controller 宕机'],
+      ans: 1,
+      node: 'cg_a',
+      exp: '标准做法是先处理成功，再手动提交 offset。'
+    },
+    {
+      q: '4. 效果上的 Exactly-Once 工程公式是？',
+      opts: ['acks=0 + 自动提交', 'at-least-once + 业务幂等', 'unclean 选举 + 扩分区', 'UUID 做 key'],
+      ans: 1,
+      node: 'biz_db',
+      exp: '不丢（at-least-once）加上业务去重即达效果 EOS。'
+    }
+  ]
+}
+
+// ==================== 响应式 UI 状态 ====================
+const rootEl = ref(null)
+const canvasContainer = ref(null)
+const currentScenarioId = ref(SCENE_DATA.scenarios[0].id)
+const currentStepIndex = ref(0)
+const selectedNodeId = ref('order_svc')
+const selectedSubId = ref(null)
+const subMode = ref('click') // 'click' | 'all' | 'collapse'
+const rightTab = ref('detail')
+const isPlaying = ref(true)
+const voiceEnabled = ref(false)
+const isFullscreen = ref(false)
+const isCinemaMode = ref(false)
+const copyTip = ref('')
+const quizAnswers = ref({})
+
+const rightTabs = [
+  { id: 'detail', label: '详情' },
+  { id: 'cheatsheet', label: '速查' },
+  { id: 'quiz', label: '测验' },
+  { id: 'json', label: 'JSON' }
+]
+
+const currentScenario = computed(
+  () => SCENE_DATA.scenarios.find((s) => s.id === currentScenarioId.value) || SCENE_DATA.scenarios[0]
+)
+const currentStep = computed(() => currentScenario.value.steps[currentStepIndex.value])
+const selectedNode = computed(() => SCENE_DATA.nodes.find((n) => n.id === selectedNodeId.value))
+const progressPercent = computed(
+  () => ((currentStepIndex.value + 1) / currentScenario.value.steps.length) * 100
+)
+const subModeLabel = computed(() =>
+  subMode.value === 'click' ? '点击展开' : subMode.value === 'all' ? '全部展开' : '已收起'
+)
+const prettyJson = computed(() => JSON.stringify(SCENE_DATA, null, 2))
+const quizScore = computed(() =>
+  SCENE_DATA.quizzes.reduce((sum, q, i) => sum + (quizAnswers.value[i] === q.ans ? 1 : 0), 0)
+)
+
+const nodesByZone = (zoneId) => SCENE_DATA.nodes.filter((n) => n.zone === zoneId)
+
+// ==================== Three.js 场景与后处理 ====================
+let scene, camera, renderer, composer, controls, pmremGenerator, envRT, animId
+const nodeGroups = new Map()
+const subGroupMap = new Map()
+const rotatingParts = []
+const pulses = []
+const raycaster = new THREE.Raycaster()
+const pointer = new THREE.Vector2()
+let targetCamPos = null
+let targetLookAt = null
+
+const DEFAULT_CAM = new THREE.Vector3(16, 15.5, 22.5)
+const DEFAULT_TARGET = new THREE.Vector3(0, 0.2, 1.2)
+
+function createRoundedShape(w, d, r = 0.6) {
+  const hw = w / 2, hd = d / 2
+  const rr = Math.min(r, hw * 0.4, hd * 0.4)
+  const s = new THREE.Shape()
+  s.moveTo(-hw + rr, -hd)
+  s.lineTo(hw - rr, -hd)
+  s.quadraticCurveTo(hw, -hd, hw, -hd + rr)
+  s.lineTo(hw, hd - rr)
+  s.quadraticCurveTo(hw, hd, hw - rr, hd)
+  s.lineTo(-hw + rr, hd)
+  s.quadraticCurveTo(-hw, hd, -hw, hd - rr)
+  s.lineTo(-hw, -hd + rr)
+  s.quadraticCurveTo(-hw, -hd, -hw + rr, -hd)
+  return s
+}
+
+function createCircuitTexture(hex) {
+  const size = 512
+  const c = document.createElement('canvas')
+  c.width = c.height = size
+  const ctx = c.getContext('2d')
+  ctx.fillStyle = '#182438'
+  ctx.fillRect(0, 0, size, size)
+
+  ctx.strokeStyle = 'rgba(148,163,184,0.08)'
+  for (let i = 0; i <= size; i += 32) {
+    ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i, size); ctx.stroke()
+    ctx.beginPath(); ctx.moveTo(0, i); ctx.lineTo(size, i); ctx.stroke()
+  }
+
+  ctx.strokeStyle = hex
+  ctx.globalAlpha = 0.3
+  ctx.lineWidth = 2
+  const lines = [
+    [[40, 90], [170, 90], [210, 140], [360, 140]],
+    [[460, 410], [310, 410], [260, 350], [120, 350]],
+    [[90, 220], [90, 310], [150, 360]]
+  ]
+  lines.forEach((pts) => {
+    ctx.beginPath()
+    pts.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)))
+    ctx.stroke()
+  })
+  const tex = new THREE.CanvasTexture(c)
+  tex.colorSpace = THREE.SRGBColorSpace
+  return tex
+}
+
+function createLabelSprite(text, accent = '#38bdf8', isZone = false) {
+  const canvas = document.createElement('canvas')
+  canvas.width = isZone ? 420 : 320
+  canvas.height = isZone ? 54 : 50
+  const ctx = canvas.getContext('2d')
+  if (isZone) {
+    ctx.font = 'bold 26px system-ui, sans-serif'
+    ctx.fillStyle = '#e2e8f0'
+    ctx.textAlign = 'left'
+    ctx.textBaseline = 'middle'
+    ctx.fillText(text, 8, 27)
+  } else {
+    ctx.fillStyle = 'rgba(10,18,34,0.84)'
+    ctx.beginPath()
+    ctx.roundRect(6, 6, canvas.width - 12, canvas.height - 12, 10)
+    ctx.fill()
+    ctx.strokeStyle = accent
+    ctx.globalAlpha = 0.72
+    ctx.lineWidth = 2
+    ctx.stroke()
+    ctx.globalAlpha = 1
+    ctx.font = 'bold 20px system-ui, sans-serif'
+    ctx.fillStyle = '#f8fafc'
+    ctx.textAlign = 'center'
+    ctx.textBaseline = 'middle'
+    ctx.fillText(text, canvas.width / 2, canvas.height / 2 + 1)
+  }
+  const tex = new THREE.CanvasTexture(canvas)
+  tex.colorSpace = THREE.SRGBColorSpace
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false }))
+  sp.scale.set(isZone ? 4.8 : 2.6, isZone ? 0.62 : 0.42, 1)
+  sp.renderOrder = 20
+  return sp
+}
+
+function createChassis(w, h, d, bodyHex, accentHex, opacity = 1, em = 0.22) {
+  const g = new THREE.Group()
+  const geo = new THREE.ExtrudeGeometry(createRoundedShape(w, d, Math.min(w, d) * 0.2), {
+    depth: h, bevelEnabled: true, bevelSegments: 3, steps: 1, bevelSize: 0.08, bevelThickness: 0.07
+  })
+  geo.rotateX(-Math.PI / 2)
+  geo.translate(0, -h / 2, 0)
+  const mat = new THREE.MeshStandardMaterial({
+    color: bodyHex, roughness: 0.28, metalness: 0.58,
+    emissive: new THREE.Color(accentHex), emissiveIntensity: em,
+    transparent: opacity < 1, opacity, envMapIntensity: 1.3
+  })
+  g.add(new THREE.Mesh(geo, mat))
+  g.add(new THREE.LineSegments(
+    new THREE.EdgesGeometry(geo, 28),
+    new THREE.LineBasicMaterial({ color: accentHex, transparent: true, opacity: 0.8 })
+  ))
+  return g
+}
+
+function buildPrefab(node) {
+  const g = new THREE.Group()
+  const c = new THREE.Color(node.color)
+  if (node.isLogical) {
+    const geo = new THREE.BoxGeometry(2.3, 1.0, 2.0)
+    g.add(new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: 0.14 })))
+    const ed = new THREE.LineSegments(
+      new THREE.EdgesGeometry(geo),
+      new THREE.LineDashedMaterial({ color: c, dashSize: 0.22, gapSize: 0.12 })
+    )
+    ed.computeLineDistances()
+    g.add(ed)
+    return g
+  }
+
+  switch (node.modelType) {
+    case 'crystal_core': {
+      g.add(createChassis(2.1, 1.25, 2.1, 0x1e293b, node.color, 0.52, 0.16))
+      const core = new THREE.Mesh(
+        new THREE.OctahedronGeometry(0.54, 0),
+        new THREE.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: 1.8, roughness: 0.15 })
+      )
+      g.add(core)
+      rotatingParts.push({ obj: core, y: 0.012, z: 0.005 })
+      break
+    }
+    case 'disk_stack': {
+      g.add(createChassis(2.1, 0.36, 2.1, 0x332613, node.color, 1, 0.16))
+      for (let i = 0; i < 3; i++) {
+        const disk = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.76, 0.8, 0.22, 32),
+          new THREE.MeshStandardMaterial({
+            color: c, emissive: c, emissiveIntensity: 0.35 + i * 0.2, metalness: 0.72, roughness: 0.22
+          })
+        )
+        disk.position.y = 0.36 + i * 0.3
+        g.add(disk)
+      }
+      break
+    }
+    case 'turbine_ring': {
+      g.add(createChassis(2.2, 0.65, 1.8, 0x1a2e35, node.color, 1, 0.22))
+      const ring = new THREE.Mesh(
+        new THREE.TorusGeometry(0.48, 0.06, 12, 32),
+        new THREE.MeshBasicMaterial({ color: c })
+      )
+      ring.rotation.x = Math.PI / 2
+      ring.position.y = 0.42
+      g.add(ring)
+      rotatingParts.push({ obj: ring, z: 0.018 })
+      break
+    }
+    case 'holo_screen': {
+      g.add(createChassis(2.6, 0.55, 1.6, 0x261738, node.color, 1, 0.24))
+      const scr = new THREE.Mesh(
+        new THREE.BoxGeometry(2.1, 1.15, 0.1),
+        new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: 0.42 })
+      )
+      scr.position.set(0, 0.9, 0)
+      g.add(scr)
+      break
+    }
+    case 'glass_pod': {
+      g.add(createChassis(2.2, 1.05, 1.9, 0x123836, node.color, 0.38, 0.15))
+      const inner = new THREE.Mesh(
+        new THREE.BoxGeometry(0.95, 0.6, 0.95),
+        new THREE.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: 1.25 })
+      )
+      g.add(inner)
+      break
+    }
+    default: {
+      g.add(createChassis(2.2, 0.72, 1.7, 0x1e324d, node.color, 1, 0.22))
+      const top = new THREE.Mesh(
+        new THREE.BoxGeometry(1.1, 0.1, 0.9),
+        new THREE.MeshBasicMaterial({ color: c })
+      )
+      top.position.y = 0.44
+      g.add(top)
+    }
+  }
+  return g
+}
+
+function buildSubModules(node, parentGroup) {
+  if (!node.subModules?.length) return
+  const sg = new THREE.Group()
+  sg.visible = false
+  const count = node.subModules.length
+  const radius = 2.0
+  node.subModules.forEach((sub, i) => {
+    const angle = (i / count) * Math.PI * 2 + Math.PI / 6
+    const pos = new THREE.Vector3(Math.cos(angle) * radius, 1.45, Math.sin(angle) * radius)
+    const mini = new THREE.Mesh(
+      new THREE.BoxGeometry(0.55, 0.35, 0.55),
+      new THREE.MeshStandardMaterial({
+        color: node.color, emissive: node.color, emissiveIntensity: 0.85, roughness: 0.2
+      })
+    )
+    mini.position.copy(pos)
+    mini.userData = { nodeId: node.id, subId: sub.id }
+    const sp = createLabelSprite(sub.name, node.color, false)
+    sp.scale.set(1.8, 0.3, 1)
+    sp.position.set(pos.x, pos.y + 0.42, pos.z)
+    const line = new THREE.Line(
+      new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, 0.4, 0), pos]),
+      new THREE.LineBasicMaterial({ color: node.color, transparent: true, opacity: 0.6 })
+    )
+    sg.add(mini, sp, line)
+  })
+  parentGroup.add(sg)
+  subGroupMap.set(node.id, sg)
+}
+
+function updateSubModuleVisibility() {
+  subGroupMap.forEach((sg, id) => {
+    if (subMode.value === 'all') sg.visible = true
+    else if (subMode.value === 'collapse') sg.visible = false
+    else sg.visible = id === selectedNodeId.value
+  })
+}
+
+function initScene() {
+  const container = canvasContainer.value
+  scene = new THREE.Scene()
+  scene.fog = new THREE.FogExp2(0x09101f, 0.013)
+
+  camera = new THREE.PerspectiveCamera(38, container.clientWidth / container.clientHeight, 0.1, 180)
+  camera.position.copy(DEFAULT_CAM)
+
+  renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true })
+  renderer.setSize(container.clientWidth, container.clientHeight)
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2))
+  renderer.toneMapping = THREE.ACESFilmicToneMapping
+  renderer.toneMappingExposure = 1.15
+  container.appendChild(renderer.domElement)
+
+  pmremGenerator = new THREE.PMREMGenerator(renderer)
+  envRT = pmremGenerator.fromScene(new RoomEnvironment(), 0.04)
+  scene.environment = envRT.texture
+
+  composer = new EffectComposer(renderer)
+  composer.addPass(new RenderPass(scene, camera))
+  composer.addPass(new UnrealBloomPass(new THREE.Vector2(container.clientWidth, container.clientHeight), 0.38, 0.42, 0.74))
+  composer.addPass(new OutputPass())
+
+  controls = new OrbitControls(camera, renderer.domElement)
+  controls.enableDamping = true
+  controls.maxPolarAngle = Math.PI / 2.15
+  controls.target.copy(DEFAULT_TARGET)
+
+  scene.add(new THREE.HemisphereLight(0xcbe8ff, 0x162036, 0.85))
+  const key = new THREE.DirectionalLight(0xe0f2fe, 1.25)
+  key.position.set(16, 26, 18)
+  scene.add(key)
+
+  const grid = new THREE.GridHelper(72, 56, 0x24344d, 0x141f33)
+  grid.position.y = -0.68
+  scene.add(grid)
+
+  // 分区底座
+  SCENE_DATA.zones.forEach((z) => {
+    const [w, d] = z.size
+    const geo = new THREE.ExtrudeGeometry(createRoundedShape(w, d, 0.8), {
+      depth: 0.48, bevelEnabled: true, bevelSegments: 3, steps: 1, bevelSize: 0.14, bevelThickness: 0.12
+    })
+    geo.rotateX(-Math.PI / 2)
+    const posAttr = geo.attributes.position
+    const uvAttr = geo.attributes.uv
+    for (let i = 0; i < posAttr.count; i++) {
+      uvAttr.setXY(i, (posAttr.getX(i) + w / 2) / w, (posAttr.getZ(i) + d / 2) / d)
+    }
+    const base = new THREE.Mesh(
+      geo,
+      new THREE.MeshStandardMaterial({
+        color: 0x3b4f6e, map: createCircuitTexture(z.color),
+        roughness: 0.34, metalness: 0.55, envMapIntensity: 1.2
+      })
+    )
+    base.position.set(z.pos[0], -0.48, z.pos[2])
+    scene.add(base)
+    const edge = new THREE.LineSegments(
+      new THREE.EdgesGeometry(geo, 30),
+      new THREE.LineBasicMaterial({ color: z.color, transparent: true, opacity: 0.8 })
+    )
+    edge.position.copy(base.position)
+    scene.add(edge)
+    const lbl = createLabelSprite(z.name, z.color, true)
+    lbl.position.set(z.pos[0] - w / 2 + 2.4, 0.32, z.pos[2] + d / 2 + 0.42)
+    scene.add(lbl)
+  })
+
+  // 节点雕塑
+  SCENE_DATA.nodes.forEach((n) => {
+    const g = new THREE.Group()
+    g.position.set(n.pos[0], n.pos[1], n.pos[2])
+    const body = buildPrefab(n)
+    body.traverse((obj) => { if (obj.isMesh) obj.userData.nodeId = n.id })
+    g.add(body)
+    const sp = createLabelSprite(n.name, n.color, false)
+    sp.position.set(0, n.modelType === 'disk_stack' ? 1.85 : 1.55, 0)
+    g.add(sp)
+    buildSubModules(n, g)
+    scene.add(g)
+    nodeGroups.set(n.id, g)
+  })
+
+  // 双层发光连线与能量球
+  SCENE_DATA.edges.forEach((e, idx) => {
+    const a = nodeGroups.get(e.from)
+    const b = nodeGroups.get(e.to)
+    if (!a || !b) return
+    const p0 = a.position.clone()
+    const p2 = b.position.clone()
+    const p1 = p0.clone().lerp(p2, 0.5)
+    p1.y += 1.05
+    const curve = new THREE.CatmullRomCurve3([p0, p1, p2])
+    const c = new THREE.Color(e.color)
+    scene.add(new THREE.Mesh(
+      new THREE.TubeGeometry(curve, 36, 0.08, 8, false),
+      new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: e.dashed ? 0.14 : 0.25 })
+    ))
+    scene.add(new THREE.Mesh(
+      new THREE.TubeGeometry(curve, 36, 0.028, 8, false),
+      new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: 0.9 })
+    ))
+    const ball = new THREE.Mesh(new THREE.SphereGeometry(0.13, 14, 14), new THREE.MeshBasicMaterial({ color: 0xffffff }))
+    scene.add(ball)
+    pulses.push({ mesh: ball, curve, t: (idx * 0.19) % 1, speed: 0.004 })
+  })
+
+  updateSubModuleVisibility()
+  renderer.domElement.addEventListener('pointerdown', onPointerDown)
+  window.addEventListener('resize', onResize)
+  window.addEventListener('keydown', onKeyDown)
+  document.addEventListener('fullscreenchange', syncFullscreen)
+  animate()
+}
+
+function onPointerDown(ev) {
+  const rect = renderer.domElement.getBoundingClientRect()
+  pointer.x = ((ev.clientX - rect.left) / rect.width) * 2 - 1
+  pointer.y = -((ev.clientY - rect.top) / rect.height) * 2 + 1
+  raycaster.setFromCamera(pointer, camera)
+  const hits = raycaster.intersectObjects(Array.from(nodeGroups.values()), true)
+  if (hits.length) {
+    const { nodeId, subId } = hits[0].object.userData || {}
+    if (nodeId) {
+      focusNode(nodeId)
+      if (subId) selectedSubId.value = subId
+    }
+  }
+}
+
+function focusNode(id) {
+  selectedNodeId.value = id
+  selectedSubId.value = null
+  updateSubModuleVisibility()
+  const g = nodeGroups.get(id)
+  if (!g) return
+  targetLookAt = g.position.clone()
+  targetCamPos = g.position.clone().add(new THREE.Vector3(7.5, 6.8, 10.2))
+}
+
+function resetCamera() {
+  targetLookAt = DEFAULT_TARGET.clone()
+  targetCamPos = DEFAULT_CAM.clone()
+}
+
+function selectScenario(id) {
+  currentScenarioId.value = id
+  currentStepIndex.value = 0
+  const step = currentScenario.value.steps[0]
+  if (step) {
+    focusNode(step.to)
+    speak(step.brief)
+  }
+}
+
+function stepForward() {
+  currentStepIndex.value = (currentStepIndex.value + 1) % currentScenario.value.steps.length
+  const step = currentStep.value
+  if (step) {
+    focusNode(step.to)
+    speak(step.brief)
+  }
+}
+
+function togglePlay() {
+  isPlaying.value = !isPlaying.value
+}
+
+function cycleSubMode() {
+  subMode.value = subMode.value === 'click' ? 'all' : subMode.value === 'all' ? 'collapse' : 'click'
+  updateSubModuleVisibility()
+}
+
+function selectSubModule(sub) {
+  selectedSubId.value = sub.id
+  speak(`${sub.name}：${sub.role}`)
+}
+
+function toggleVoice() {
+  voiceEnabled.value = !voiceEnabled.value
+  if (!voiceEnabled.value) window.speechSynthesis?.cancel()
+}
+
+function speak(text) {
+  if (!voiceEnabled.value || !text || !window.speechSynthesis) return
+  window.speechSynthesis.cancel()
+  const u = new SpeechSynthesisUtterance(text)
+  u.lang = 'zh-CN'
+  u.rate = 1.05
+  window.speechSynthesis.speak(u)
+}
+
+function syncFullscreen() {
+  isFullscreen.value = !!document.fullscreenElement
+}
+
+function toggleFullscreen() {
+  if (document.fullscreenElement) {
+    document.exitFullscreen?.()
+  } else if (rootEl.value?.requestFullscreen) {
+    rootEl.value.requestFullscreen().catch(() => {
+      isCinemaMode.value = !isCinemaMode.value
+    })
+  } else {
+    isCinemaMode.value = !isCinemaMode.value
+  }
+}
+
+function onKeyDown(e) {
+  if (e.key.toLowerCase() === 'f') toggleFullscreen()
+}
+
+function answerQuiz(qi, oi, q) {
+  quizAnswers.value = { ...quizAnswers.value, [qi]: oi }
+  if (q.node) focusNode(q.node)
+}
+
+function getQuizOptClass(qi, oi, ans) {
+  const picked = quizAnswers.value[qi]
+  if (picked === undefined) return ''
+  if (oi === ans) return 'correct'
+  if (oi === picked) return 'wrong'
+  return ''
+}
+
+async function copyJson() {
+  try {
+    await navigator.clipboard.writeText(prettyJson.value)
+    copyTip.value = '✅ 已复制'
+    setTimeout(() => (copyTip.value = ''), 1800)
+  } catch {
+    copyTip.value = '请手动全选复制'
+  }
+}
+
+function animate() {
+  animId = requestAnimationFrame(animate)
+  if (targetCamPos && targetLookAt) {
+    camera.position.lerp(targetCamPos, 0.06)
+    controls.target.lerp(targetLookAt, 0.06)
+    if (camera.position.distanceTo(targetCamPos) < 0.08) targetCamPos = targetLookAt = null
+  }
+  controls.update()
+  rotatingParts.forEach((p) => {
+    if (p.y) p.obj.rotation.y += p.y
+    if (p.z) p.obj.rotation.z += p.z
+  })
+  if (isPlaying.value) {
+    pulses.forEach((p) => {
+      p.t = (p.t + p.speed) % 1
+      p.mesh.position.copy(p.curve.getPointAt(p.t))
+    })
+  }
+  composer.render()
+}
+
+function onResize() {
+  if (!canvasContainer.value || !renderer || !composer) return
+  const w = canvasContainer.value.clientWidth
+  const h = canvasContainer.value.clientHeight
+  camera.aspect = w / h
+  camera.updateProjectionMatrix()
+  renderer.setSize(w, h)
+  composer.setSize(w, h)
+}
+
+onMounted(initScene)
+
+onBeforeUnmount(() => {
+  cancelAnimationFrame(animId)
+  window.removeEventListener('resize', onResize)
+  window.removeEventListener('keydown', onKeyDown)
+  document.removeEventListener('fullscreenchange', syncFullscreen)
+  renderer?.domElement?.removeEventListener('pointerdown', onPointerDown)
+  window.speechSynthesis?.cancel()
+  envRT?.dispose()
+  pmremGenerator?.dispose()
+  composer?.dispose()
+  renderer?.dispose()
+})
+</script>
+
+<style scoped>
+.sandbox-root {
+  position: relative;
+  width: 100vw;
+  height: 100vh;
+  overflow: hidden;
+  background: radial-gradient(circle at 50% 42%, #13223d 0%, #09101f 68%, #04070f 100%);
+  color: #e2e8f0;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+}
+.canvas-container { position: absolute; inset: 0; }
+.glass-panel {
+  background: rgba(13, 21, 38, 0.7);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid rgba(148, 163, 184, 0.22);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+}
+.hud-header {
+  position: absolute; top: 0; left: 0; right: 0;
+  padding: 10px 18px 0; border-top: none; border-left: none; border-right: none; z-index: 10;
+}
+.header-top { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 8px; }
+.brand { display: flex; align-items: center; gap: 8px; font-size: 14px; }
+.brand-dot { width: 10px; height: 10px; border-radius: 50%; background: #f59e0b; box-shadow: 0 0 10px #f59e0b; }
+.sub-badge { font-size: 11px; color: #94a3b8; margin-left: 6px; }
+.header-actions { display: flex; gap: 8px; }
+.pill-btn {
+  border: 1px solid rgba(148,163,184,0.28); background: rgba(30,41,59,0.75);
+  color: #cbd5e1; font-size: 12px; padding: 4px 10px; border-radius: 7px; cursor: pointer;
+}
+.pill-btn.active { background: rgba(56,189,248,0.22); border-color: #38bdf8; color: #fff; }
+.header-tabs { display: flex; gap: 16px; overflow-x: auto; }
+.header-tabs button {
+  border: none; background: transparent; color: #94a3b8; padding: 4px 2px 9px;
+  font-size: 12px; cursor: pointer; border-bottom: 2px solid transparent; white-space: nowrap;
+}
+.header-tabs button.active { color: #38bdf8; border-bottom-color: #38bdf8; }
+
+.hud-left, .hud-right {
+  position: absolute; top: 86px; bottom: 72px; width: 268px;
+  padding: 12px; border-radius: 12px; z-index: 10; display: flex; flex-direction: column;
+}
+.hud-left { left: 14px; }
+.hud-right { right: 14px; width: 288px; }
+.panel-title { font-size: 13px; font-weight: 600; margin-bottom: 10px; }
+.ai-card {
+  background: rgba(56,189,248,0.1); border: 1px solid rgba(56,189,248,0.3);
+  border-radius: 8px; padding: 9px; font-size: 12px; line-height: 1.45; margin-bottom: 10px;
+}
+.ai-card-head { display: flex; align-items: center; gap: 6px; font-weight: 600; color: #7dd3fc; margin-bottom: 4px; }
+.ai-badge { background: #0284c7; color: #fff; font-size: 10px; padding: 1px 5px; border-radius: 4px; }
+.health-scroll, .right-body { flex: 1; overflow-y: auto; padding-right: 4px; }
+.group-label { font-size: 11px; color: #64748b; margin: 10px 0 5px; }
+.health-item {
+  display: flex; align-items: center; gap: 8px; font-size: 12px; padding: 5px 8px;
+  border-radius: 6px; cursor: pointer; color: #cbd5e1;
+}
+.health-item:hover, .health-item.selected { background: rgba(56,189,248,0.18); color: #fff; }
+.status-dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
+
+.right-tabs { display: flex; gap: 4px; margin-bottom: 10px; }
+.right-tabs button {
+  flex: 1; border: none; background: rgba(30,41,59,0.7); color: #94a3b8;
+  font-size: 12px; padding: 6px 4px; border-radius: 6px; cursor: pointer;
+}
+.right-tabs button.active { background: #0284c7; color: #fff; }
+.info-block { margin-bottom: 12px; }
+.step-card { background: rgba(15,23,42,0.55); border: 1px solid rgba(148,163,184,0.18); padding: 9px; border-radius: 8px; }
+.block-label { font-size: 11px; color: #94a3b8; margin-bottom: 4px; }
+.step-title { font-size: 13px; font-weight: 600; color: #f8fafc; margin-bottom: 4px; }
+.proto-tag { display: inline-block; font-size: 11px; background: rgba(56,189,248,0.18); color: #7dd3fc; padding: 2px 6px; border-radius: 4px; margin-bottom: 5px; }
+.node-title { font-size: 14px; font-weight: 600; margin-bottom: 6px; }
+.meta-line, .desc-text { font-size: 12px; color: #cbd5e1; line-height: 1.45; margin: 4px 0; }
+.meta-line code { color: #fde68a; background: rgba(0,0,0,0.3); padding: 1px 4px; border-radius: 4px; }
+.warn-box { font-size: 12px; background: rgba(239,68,68,0.12); border-left: 2px solid #ef4444; padding: 6px 8px; border-radius: 4px; color: #fecaca; margin: 6px 0; }
+.sub-card {
+  background: rgba(30,41,59,0.55); border: 1px solid rgba(148,163,184,0.18);
+  border-radius: 6px; padding: 7px; margin-bottom: 6px; cursor: pointer;
+}
+.sub-card.active { border-color: #38bdf8; background: rgba(56,189,248,0.16); }
+.sub-name { font-size: 12px; font-weight: 600; color: #f1f5f9; }
+.sub-role { font-size: 11px; color: #94a3b8; margin-top: 2px; }
+
+.mini-table { width: 100%; border-collapse: collapse; font-size: 11px; }
+.mini-table th, .mini-table td { border: 1px solid rgba(148,163,184,0.2); padding: 5px; text-align: left; }
+.mini-table th { background: rgba(30,41,59,0.85); color: #7dd3fc; }
+
+.quiz-score { font-size: 12px; font-weight: 600; color: #34d399; margin-bottom: 8px; }
+.quiz-card { background: rgba(15,23,42,0.6); border: 1px solid rgba(148,163,184,0.2); border-radius: 8px; padding: 9px; margin-bottom: 10px; }
+.quiz-q { font-size: 12px; margin-bottom: 7px; line-height: 1.4; }
+.quiz-opts { display: flex; flex-direction: column; gap: 5px; }
+.quiz-opt {
+  text-align: left; font-size: 11px; padding: 6px 8px; border-radius: 6px;
+  border: 1px solid rgba(148,163,184,0.25); background: rgba(30,41,59,0.7); color: #cbd5e1; cursor: pointer;
+}
+.quiz-opt.correct { background: rgba(16,185,129,0.25); border-color: #10b981; color: #d1fae5; }
+.quiz-opt.wrong { background: rgba(239,68,68,0.22); border-color: #ef4444; color: #fecaca; }
+.quiz-exp { font-size: 11px; color: #93c5fd; margin-top: 6px; line-height: 1.4; }
+
+.btn-primary {
+  width: 100%; border: none; border-radius: 7px; padding: 7px; font-size: 12px;
+  background: linear-gradient(90deg, #0284c7, #2563eb); color: #fff; cursor: pointer;
+}
+.copy-btn { margin-bottom: 8px; }
+.json-view { background: #020617; border-radius: 6px; padding: 8px; font-size: 11px; color: #7dd3fc; overflow: auto; }
+
+.hud-bottom {
+  position: absolute; bottom: 16px; left: 50%; transform: translateX(-50%);
+  display: flex; align-items: center; gap: 10px; padding: 8px 14px; border-radius: 12px; z-index: 10;
+}
+.icon-btn {
+  border: none; background: rgba(51,65,85,0.75); color: #fff;
+  width: 28px; height: 28px; border-radius: 6px; cursor: pointer;
+}
+.progress-wrap { width: 150px; height: 5px; background: rgba(148,163,184,0.25); border-radius: 99px; overflow: hidden; }
+.progress-bar { height: 100%; background: linear-gradient(90deg, #38bdf8, #a855f7); transition: width 0.25s; }
+.step-label { font-size: 12px; color: #cbd5e1; min-width: 140px; white-space: nowrap; }
+</style>
