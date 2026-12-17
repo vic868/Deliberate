@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Kubernetes 3D 架构与数据流学习沙盘</title>
+<style>
+:root{--bg:#07111f;--panel:#101d2e;--panel2:#14243a;--line:#29405d;--text:#e8f1ff;--muted:#9fb2ca;--cyan:#55d8e8;--green:#6de0ae;--orange:#ffbd69;--red:#ff7185}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 35% 5%,#142b45,#07111f 58%);color:var(--text);font:14px/1.55 system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;overflow:hidden}
+header{height:62px;display:flex;align-items:center;gap:14px;padding:0 20px;border-bottom:1px solid var(--line);background:#091626e8}
+.brand{font-weight:800;font-size:17px;letter-spacing:.3px}.brand span{color:var(--cyan)}select,button,input{font:inherit;color:var(--text);background:#162940;border:1px solid #36516f;border-radius:8px;padding:8px 11px}
+button{cursor:pointer}button:hover{border-color:var(--cyan);background:#1c3853}.primary{background:#087e91;border-color:#19b6c9}.topnote{margin-left:auto;color:var(--muted);font-size:12px}
+main{height:calc(100vh - 62px);display:grid;grid-template-columns:minmax(0,1fr) 390px;gap:12px;padding:12px}
+#stage{position:relative;min-width:0;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:linear-gradient(145deg,#0b1a2b,#081321)}
+#scene{position:absolute;inset:0}#scene canvas{display:block;width:100%;height:100%}
+.hud{position:absolute;z-index:2;pointer-events:none;background:#081626c9;border:1px solid #29445f;border-radius:10px;padding:9px 12px;backdrop-filter:blur(8px)}
+.hud b{color:var(--cyan)}#legend{left:14px;top:14px;max-width:300px}#hint{left:14px;bottom:14px;color:var(--muted);font-size:12px}
+#flowbar{position:absolute;left:50%;transform:translateX(-50%);bottom:14px;display:flex;align-items:center;gap:8px;background:#081626e8;border:1px solid #34506e;border-radius:12px;padding:8px 12px;z-index:3;width:min(650px,75%)}
+#progress{flex:1;accent-color:var(--cyan);padding:0}#stepcount{white-space:nowrap;color:var(--muted);font-size:12px}
+aside{min-height:0;display:flex;flex-direction:column;background:#0e1b2b;border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.tabs{display:grid;grid-template-columns:repeat(4,1fr);border-bottom:1px solid var(--line)}.tab{border:0;border-radius:0;background:transparent;padding:12px 4px;color:var(--muted)}.tab.active{color:var(--cyan);border-bottom:2px solid var(--cyan);background:#13263b}
+#panel{overflow:auto;padding:16px;min-height:0}.eyebrow{color:var(--cyan);font-size:11px;text-transform:uppercase;letter-spacing:1px;font-weight:700}
+h2{font-size:19px;margin:5px 0 10px}h3{font-size:14px;margin:17px 0 7px;color:#cfe5ff}
+p{margin:7px 0;color:#c5d4e6}.muted{color:var(--muted)}.pill{display:inline-block;border:1px solid #35506d;border-radius:99px;padding:2px 8px;margin:2px 4px 2px 0;color:#b8d3ed;font-size:11px}
+.card{background:#13243a;border:1px solid #29415d;border-radius:10px;padding:11px;margin:9px 0}.kv{display:grid;grid-template-columns:90px 1fr;gap:7px;padding:6px 0;border-bottom:1px solid #263a52}.kv:last-child{border:0}.kv label{color:var(--muted)}code,pre{font-family:ui-monospace,SFMono-Regular,Menlo,monospace}code{color:#8fe4ee}pre{white-space:pre-wrap;word-break:break-word;color:#cde0f5}
+ul{padding-left:20px;color:#c5d4e6}li{margin:5px 0}.quiz-option{display:block;width:100%;text-align:left;margin:7px 0;background:#14283e}.quiz-option.correct{border-color:#4cce9b;background:#12382f}.quiz-option.wrong{border-color:#f17b8d;background:#3a202c}
+#modal{display:none;position:fixed;inset:0;background:#020812d9;z-index:10;align-items:center;justify-content:center;padding:24px}#modal.show{display:flex}.modalbox{width:min(900px,96vw);height:min(82vh,800px);background:#0d1b2c;border:1px solid #3b5877;border-radius:14px;display:flex;flex-direction:column;padding:16px}.modalhead{display:flex;align-items:center;justify-content:space-between}.modalbox textarea{flex:1;width:100%;resize:none;background:#071321;color:#bde5ef;border:1px solid #29445f;border-radius:8px;padding:12px;margin:12px 0;font:12px/1.5 ui-monospace,monospace}
+#toast{position:absolute;right:14px;top:14px;background:#123346;border:1px solid #28758a;border-radius:9px;padding:8px 12px;display:none;z-index:4}
+@media(max-width:900px){body{overflow:auto}main{height:auto;min-height:calc(100vh - 62px);grid-template-columns:1fr;padding:8px}#stage{height:58vh}aside{min-height:55vh}.topnote{display:none}}
+</style>
+</head>
+<body>
+<header>
+ <div class="brand">K8S <span>ARCHITECTURE LAB</span></div>
+ <select id="scenarioSelect" aria-label="选择数据流场景"></select>
+ <button id="jsonBtn">查看 JSON</button>
+ <button id="voiceBtn" class="primary">语音：开</button>
+ <label class="muted">语速 <input id="rate" type="range" min=".8" max="1.5" step=".1" value="1" style="width:90px;vertical-align:middle"></label>
+ <div class="topnote">基于 PDF《10 张图，说透 Kubernetes 架构和数据流》｜Three.js</div>
+</header>
+<main>
+ <section id="stage">
+  <div id="scene"></div>
+  <div class="hud" id="legend"><b>空间图例</b><br>控制平面 · 工作节点 · 集群插件 · 云资源 / 外部系统<br><span class="muted">点击节点查看职责；拖动旋转，滚轮缩放</span></div>
+  <div class="hud" id="hint">当前流程：<b id="stepLabel">选择场景开始</b></div>
+  <div id="toast"></div>
+  <div id="flowbar">
+   <button id="prev">上一步</button><button id="play" class="primary">▶ 播放</button><button id="next">下一步</button>
+   <input id="progress" type="range" min="0" max="0" value="0">
+   <span id="stepcount">0 / 0</span>
+  </div>
+ </section>
+ <aside>
+  <nav class="tabs">
+   <button class="tab active" data-tab="detail">组件详情</button><button class="tab" data-tab="step">当前步骤</button><button class="tab" data-tab="cheat">速查表</button><button class="tab" data-tab="quiz">随堂测验</button>
+  </nav>
+  <div id="panel"></div>
+ </aside>
+</main>
+<div id="modal"><div class="modalbox"><div class="modalhead"><b>SCENE_DATA · 可复制 / Git 版本管理</b><div><button id="copyJson">复制 JSON</button> <button id="closeModal">关闭</button></div></div><textarea id="jsonText" spellcheck="false"></textarea></div></div>
+<script>
+// ===================== 知识数据层：业务知识仅定义于 SCENE_DATA =====================
+const SCENE_DATA = {
+ meta:{title:"Kubernetes 架构与数据流",source:"10 张图，说透 Kubernetes 架构和数据流 - 快猫星云 Flashcat",author:"Bibin Wilson",published:"2024-07-18",updated:"2026-07-03",sourcePages:"PDF 1-21",note:"参数、职责与表述按所给 PDF 整理；文章中个别简化说法保留为原文口径，生产决策请结合目标 Kubernetes 版本和官方文档核验。"},
+ zones:[
+  {id:"external",name:"外部系统",center:[-12,0,0],size:[5.2,7,12],color:"#4d91a8",description:"kubectl、CI/CD、SDK、监控系统和第三方应用从集群外发起请求。"},
+  {id:"control",name:"控制平面",center:[-4,0,0],size:[10,7,12],color:"#c99b57",description:"维护集群期望状态：API 入口、状态存储、调度、控制循环和云资源协调。"},
+  {id:"worker",name:"工作节点",center:[5,0,0],size:[7,7,12],color:"#58a9a0",description:"应用容器真正运行的地方；节点 Agent、Service 规则和容器运行时在此协作。"},
+  {id:"plugins",name:"集群插件层",center:[12,0,0],size:[5,7,12],color:"#7b83c9",description:"CNI、CoreDNS、Metrics Server、Web UI 等扩展集群网络、DNS、指标和管理能力。"},
+  {id:"cloud",name:"云平台资源",center:[1,0,-11],size:[9,4,4],color:"#4e9dc8",description:"Cloud Controller Manager 对接云 API，管理实例、负载均衡器和存储卷。"}
+ ],
+ nodes:[
+  {id:"kubectl",name:"kubectl / API 客户端",zone:"external",pos:[-13,1,0],shape:"terminal",color:"#78c9ef",protocol:["HTTP REST","TLS"],role:"用户和自动化系统提交声明式 YAML / JSON、查询对象与集群状态。",params:["通过 API endpoint 与 kube-apiserver 通信","常见来源：kubectl、UI、Kubernetes SDK、CI/CD"],confuse:"kubectl 不是控制平面组件；它是 API 客户端。",safety:"保护 API Server 暴露面；使用身份认证与最小权限授权。",voice:"kubectl 是客户端入口。用户提交 Deployment 等资源，实际请求经 HTTP REST API 到达 kube-apiserver。"},
+  {id:"apiserver",name:"kube-apiserver",zone:"control",pos:[-4,1,0],shape:"core",color:"#58d9e8",protocol:["HTTP REST","gRPC","TLS"],role:"公开 Kubernetes API 的中心枢纽；接收请求、认证、授权、准入与对象校验，并协调控制平面和工作节点。它是唯一直接与 etcd 通信的组件。",params:["API 版本化并可同时支持多个 API 版本","认证：客户端证书、Bearer Token、HTTP Basic Authentication（文档列举）","授权：ABAC、RBAC","验证准入控制器、变更准入控制器","Watch：资源创建、修改、删除的实时变化通知","内置 apiserver proxy：支持从集群外访问 ClusterIP 服务","聚合层：扩展自定义 API / 资源 / 控制器","用户 kubectl：HTTP REST；文档称内部 scheduler / controller 使用 gRPC；组件间 TLS"],confuse:"API Server 是唯一 etcd 访问者；其他组件通过它读写状态。",safety:"API Server 是集群攻击面核心；PDF 引用 Shadowserver 曾发现 380,000 个可公开访问 API Server 的实验数据。不要将 API endpoint 无保护暴露公网。",voice:"kube apiserver 是集群中心枢纽。请求在这里进行身份认证、授权、准入和对象校验，再把对象状态写入 etcd。"},
+  {id:"etcd",name:"etcd",zone:"control",pos:[-7,1,-4],shape:"database",color:"#f5d36e",protocol:["gRPC","Raft","Watch"],role:"强一致性分布式键值存储，保存 Kubernetes 对象配置、状态和元数据，是集群状态的持久化后端。",params:["Raft 共识算法；Leader 成员模式","键值存储，底层数据存储建立在 BboltDB 之上","对象路径位于 /registry 下","示例：/registry/pods/default/nginx","Watch() 订阅事件；API Server 使用 etcd watch 跟踪状态变化","文档称 etcd 是控制平面唯一 StatefulSet 组件"],confuse:"etcd 保存的是集群对象和期望状态；不是直接承载业务容器的数据库。",safety:"etcd 中断时，已运行应用通常仍继续运行，但无法正常创建或更新 Kubernetes 对象；需要保护数据和可用性。",voice:"etcd 是 Kubernetes 的强一致性键值存储。API Server 负责读写 etcd，其他组件不直接访问它。"},
+  {id:"scheduler",name:"kube-scheduler",zone:"control",pos:[-1,2,-4],shape:"core",color:"#f4bd62",protocol:["gRPC","TLS","Bind"],role:"为尚未绑定节点的 Pod 选择合适工作节点。根据资源、亲和性、污点容忍、优先级和 PV 等约束执行过滤与评分。",params:["两阶段：过滤 Filter、评分 Score","percentageOfNodesToScore：PDF 描述默认通常 50%；非常大的集群可为 5%","过滤无合适节点：Pod 不可调度并进入调度队列","评分插件为候选节点打分，最高分优先；同分时随机选择","选择后向 API Server 创建绑定事件","调度周期选择节点；绑定周期应用绑定","优先级高的 Pod 优先；支持自定义 scheduler 和可插拔调度框架"],confuse:"Scheduler 只做节点选择与绑定，不负责拉镜像或启动容器。",safety:"percentageOfNodesToScore 是文档给出的经验值描述，不应当作所有版本、集群规模的固定承诺。",voice:"Scheduler 通过过滤和评分选择节点。资源、亲和性、污点容忍、优先级和持久卷等条件都会影响结果。"},
+  {id:"controller",name:"kube-controller-manager",zone:"control",pos:[-1,-1,3],shape:"core",color:"#ef8797",protocol:["gRPC","Watch","API Update"],role:"管理 Kubernetes 内置控制器。控制器持续观察实际状态与期望状态的差异，并通过 API Server 发起变更，使实际状态逐步逼近期望状态。",params:["Deployment controller","ReplicaSet controller","DaemonSet controller","Job controller","CronJob controller","Endpoints controller","Namespace controller","ServiceAccount controller","Node controller","可用 CRD + 自定义控制器扩展"],confuse:"控制器不是一次性脚本，而是持续运行的控制循环；Scheduler 在 PDF 中也被描述为由 Controller Manager 管理的控制器。",safety:"控制器协调是异步的；提交对象成功不代表 Pod 已经运行。",voice:"Controller Manager 管理控制循环。它 watch API 状态，发现实际状态与期望状态不一致，就创建或更新资源。"},
+  {id:"ccm",name:"cloud-controller-manager",zone:"control",pos:[-7,-1,4],shape:"core",color:"#9e8ad8",protocol:["Cloud API","TLS"],role:"云平台 API 与 Kubernetes 集群之间的桥梁，管理云特定资源生命周期，使核心 Kubernetes 组件与云厂商实现解耦。",params:["Node controller：同步节点标记、注释、主机名、CPU / 内存可用性和健康信息","Route controller：配置云平台网络路由，使不同节点 Pod 互通","Service controller：为 Service 配置云负载均衡器、分配 IP","可预置实例（节点）、负载均衡器（Service）、存储卷（PV）"],confuse:"CCM 管云特定资源；普通 Pod 调度由 kube-scheduler 负责。",safety:"依赖云厂商 API 权限与可用性；云资源创建失败时应同时检查云侧配额、权限和网络。",voice:"Cloud Controller Manager 是云平台与集群的适配桥梁，负责节点、路由、负载均衡器和存储等云资源。"},
+  {id:"kubelet",name:"kubelet",zone:"worker",pos:[4,1,0],shape:"core",color:"#f5a76b",protocol:["HTTPS","CRI gRPC","CSI gRPC","HTTP"],role:"每个节点上的 Agent，以守护进程运行并通常由 systemd 管理；注册节点、接收 PodSpec、协调 Pod 生命周期，并向 API Server 报告节点和 Pod 状态。",params:["PodSpec 来源：API Server，也可来自文件、HTTP endpoint、HTTP server","静态 Pod：读取 /etc/kubernetes/manifests；控制平面可由静态 Pod 启动","创建 / 修改 / 删除容器；处理 liveness、readiness、startup probes","读取 Pod 配置并准备卷挂载目录","通过 cAdvisor 和 CRI 收集 / 报告节点与 Pod 状态","CRI：gRPC 与容器运行时通信","HTTP endpoint：日志流与 exec 会话","CSI：gRPC 配置块存储卷","调用 CNI 分配 Pod IP、配置路由和防火墙规则"],confuse:"kubelet 是主机守护进程，不是普通业务容器；静态 Pod 不由 API Server 直接管理。",safety:"排查 Pod 启动问题时同时检查 PodSpec、kubelet 日志、镜像拉取、探针、卷挂载、CRI 与 CNI。",voice:"kubelet 是节点 Agent。它根据 PodSpec 协调容器运行时，并通过 CRI、CSI、CNI 分别连接运行时、存储和网络能力。"},
+  {id:"proxy",name:"kube-proxy",zone:"worker",pos:[7,1,-4],shape:"core",color:"#bd9be9",protocol:["API Watch","iptables","IPVS","TCP/UDP/SCTP"],role:"以 DaemonSet 方式在每个节点运行，观察 Service 与 Endpoint 变化并创建或更新网络规则，把 Service 虚拟 IP 流量转发到后端 Pod。",params:["主要处理 UDP、TCP、SCTP；不理解 HTTP","iptables：文档称默认模式；按 Service 建规则，随机选择后端，连接期间保持到同一 Pod","IPVS：文档称服务数超过 1000 时可改善性能","IPVS 算法：rr（默认）、lc、dh、sh、sed、nq","Userspace：旧版且不推荐","Kernelspace：仅 Windows","Kubernetes 1.29 Alpha：nftables 后端；文档称其为 iptables 继任者","可用 Cilium 等方案运行无 kube-proxy 集群"],confuse:"ClusterIP 是虚拟 IP，不能 ping；Pod IP 与 ClusterIP 不同。kube-proxy 不做 HTTP 七层路由。",safety:"核对 Service selector、Endpoint/EndpointSlice 后端、节点规则、端口和协议；不要把 PDF 的 1.29 Alpha 描述当作当前稳定默认。",voice:"kube-proxy 观察 Service 和 Endpoint 变化，将 ClusterIP 流量转发到后端 Pod。它工作在 TCP、UDP、SCTP 等网络层面，不理解 HTTP。"},
+  {id:"runtime",name:"Container Runtime",zone:"worker",pos:[4,-1,4],shape:"core",color:"#77b9d5",protocol:["CRI gRPC","OCI","runc"],role:"运行容器所需的软件组件，在节点上拉取镜像、运行容器、分配和隔离资源并管理容器生命周期。",params:["兼容 CRI 的实现：CRI-O、Docker Engine、containerd 等（按 PDF 列举）","CRI 暴露 gRPC Runtime Service 与 Image Service","CRI 定义创建、启动、停止、删除容器及镜像、网络管理 API","OCI：容器镜像格式和运行时标准","CRI-O 示例：kubelet 调用 CRI → containers/image 拉取镜像 → 生成 OCI runtime spec（JSON）→ runc 启动容器进程"],confuse:"CRI 是 Kubernetes 与运行时之间的接口；OCI 是容器格式和运行时标准。",safety:"镜像拉取失败检查 registry、认证、DNS、网络和镜像名；启动失败检查 OCI spec、运行时日志和资源限制。",voice:"容器运行时真正管理容器进程。kubelet 通过 CRI gRPC 调用它，运行时按 OCI 规范启动容器。"},
+  {id:"pod",name:"Pod / 容器组",zone:"worker",pos:[6,-1,1],shape:"pod",color:"#f4dc86",protocol:["PodSpec","CRI"],role:"Kubernetes 调度和运行的基本工作负载单元，Pod 内包含一个或多个容器及共享资源配置。",params:["PodSpec 描述容器、CPU / 内存资源、环境变量、卷、标签等","Pod IP 从节点 Pod CIDR 中分配","Deployment / ReplicaSet 等控制器创建和维护 Pod"],confuse:"调度对象是 Pod，不是独立容器；Pod IP 不等于 Service ClusterIP。",safety:"关注 requests / limits、探针、卷、标签与调度约束。",voice:"Pod 是 Kubernetes 调度的基本单元。kubelet 根据 PodSpec 让容器运行时创建其中的容器。"},
+  {id:"service",name:"Service / ClusterIP",zone:"worker",pos:[7,-1,0],shape:"logic",color:"#ef8797",protocol:["TCP","UDP","SCTP"],role:"以稳定虚拟 IP 和服务发现方式暴露一组 Pod；ClusterIP 通常只在集群内部访问。",params:["Service 创建后分配 ClusterIP","Endpoint 对象记录后端 Pod IP 与端口","Endpoint controller 维护后端地址列表","kube-proxy 依据 Service / Endpoint 更新转发规则"],confuse:"ClusterIP 不可 ping；它用于服务发现与转发，不是实际 Pod 网卡地址。",safety:"Service 无后端时检查 selector 与 Pod labels、Ready 状态及 Endpoint 对象。",voice:"Service 为一组 Pod 提供稳定的访问入口。kube-proxy 将虚拟 IP 流量转到实际 Pod endpoint。"},
+  {id:"endpoints",name:"Endpoints / EndpointSlice",zone:"worker",pos:[8,-1,2],shape:"logic",color:"#f3b56d",protocol:["API Watch"],role:"描述 Service 后端 Pod 的 IP 地址和端口；PDF 以 Endpoint 对象说明后端地址列表及其控制器维护过程。",params:["Endpoint controller 维护容器 / Pod IP 地址列表","Service controller 负责为 Service 配置端点（PDF 原文表述）","kube-proxy 观察 Service 与 Endpoint 变化"],confuse:"Service 是稳定入口；Endpoint 是实际后端地址集合。",safety:"排查无流量时查看端点是否为空、端口是否匹配、Pod 是否 Ready。",voice:"Endpoints 把 Service 和实际 Pod 地址关联起来。Service 有入口，Endpoints 告诉转发路径后面有哪些后端。"},
+  {id:"cni",name:"CNI Plugin",zone:"plugins",pos:[11,1,0],shape:"plugin",color:"#6de0ae",protocol:["CNI","Pod CIDR"],role:"容器网络接口插件，为容器创建网络接口并配置 Pod 网络，支持同节点或跨节点 Pod 通信及网络隔离策略。",params:["Controller Manager 为节点分配 Pod 网段；每个 Pod 从 Pod CIDR 获取唯一 IP（PDF 描述）","kubelet 与容器运行时交互；CRI 插件调用 CNI 配置 Pod 网络","可使用 Overlay Network 连接不同节点 Pod","能力：Pod 网络、NetworkPolicy 网络隔离与安全","示例：Calico、Flannel、Weave Net、Cilium（eBPF）、Amazon VPC CNI、Azure CNI"],confuse:"CNI 负责 Pod 网络；kube-proxy 负责 Service 转发规则。",safety:"跨节点不通检查 Pod CIDR、路由、Overlay、CNI Agent、NetworkPolicy 与防火墙。",voice:"CNI 为 Pod 配置网络接口和 IP，并支持跨节点通信。它与 kube-proxy 分工不同。"},
+  {id:"coredns",name:"CoreDNS",zone:"plugins",pos:[12,1,-3],shape:"plugin",color:"#6cbce4",protocol:["DNS"],role:"集群 DNS 服务器，提供基于 DNS 的 Service 发现能力。",params:["作为集群插件部署","服务发现依赖 DNS 查询链路"],confuse:"CoreDNS 提供名称解析；kube-proxy 执行 Service 网络转发。",safety:"解析异常检查 Pod DNS 配置、CoreDNS Pod 状态、Service DNS 记录和网络策略。",voice:"CoreDNS 是集群 DNS 服务器，让工作负载可以通过 DNS 名称发现服务。"},
+  {id:"metrics",name:"Metrics Server",zone:"plugins",pos:[12,-1,3],shape:"plugin",color:"#a5a2ef",protocol:["Resource Metrics API"],role:"收集节点和 Pod 性能数据、资源使用情况，为集群资源指标能力提供基础。",params:["指标对象：Node 与 Pod 资源使用情况","属于集群插件，不是控制平面核心组件"],confuse:"Metrics Server 是资源指标插件，不等同于完整监控 / 时序数据库平台。",safety:"指标缺失检查 Metrics Server 状态、采集链路与节点 kubelet 可达性。",voice:"Metrics Server 汇总节点和 Pod 的资源使用指标，补齐集群资源指标能力。"},
+  {id:"dashboard",name:"Kubernetes Dashboard / Web UI",zone:"plugins",pos:[12,-1,-1],shape:"plugin",color:"#d19ee8",protocol:["HTTPS","Kubernetes API"],role:"通过 Web UI 查看和管理 Kubernetes 对象的可视化管理插件。",params:["通过 Kubernetes API 操作对象","属于集群插件，不是核心控制平面组件"],confuse:"Dashboard 是 API 的可视化客户端，不替代 API Server。",safety:"严格配置访问认证与 RBAC 权限，不要公开无保护的管理入口。",voice:"Dashboard 是 Web UI 管理入口，本质上仍然通过 Kubernetes API 管理对象。"},
+  {id:"cloudapi",name:"Cloud Provider API",zone:"cloud",pos:[1,1,-11],shape:"external",color:"#58b9e5",protocol:["HTTPS","Cloud API"],role:"云厂商 API，为 Kubernetes 提供实例、负载均衡器、存储卷等云资源能力。",params:["节点 / 实例","Service 对应云负载均衡器","PV 对应云存储卷"],confuse:"云资源生命周期由 CCM 协调，Kubernetes 对象状态仍经 API Server 管理。",safety:"检查云 API 凭据、IAM 权限、配额、区域和资源状态。",voice:"Cloud Provider API 是云控制器管理器调用的外部云资源接口。"},
+  {id:"registry",name:"Container Registry",zone:"external",pos:[-13,-1,4],shape:"external",color:"#d3a8ef",protocol:["HTTPS","OCI Registry"],role:"存放容器镜像，容器运行时从配置的镜像仓库拉取所需镜像。",params:["CRI-O 示例通过 containers/image 检查并拉取镜像","镜像拉取发生在容器创建阶段"],confuse:"镜像仓库不是 etcd；镜像内容与集群对象状态分开存储。",safety:"镜像拉取失败检查仓库地址、凭据、证书、DNS 和网络连通性。",voice:"容器运行时从镜像仓库获取镜像，再按 OCI 规范创建容器进程。"},
+  {id:"storage",name:"PV / PVC / StorageClass",zone:"cloud",pos:[4,-1,-11],shape:"database",color:"#74d6bd",protocol:["CSI gRPC","Cloud Storage API"],role:"持久化存储对象与云存储资源的衔接。PDF 示意 CCM 预置存储卷，并展示 StorageClass、PVC 与 Pod 的关系。",params:["PVC 表达工作负载存储申请","StorageClass 描述存储供给类别","PV 对应持久卷","kubelet 通过 CSI gRPC 配置块存储卷"],confuse:"PVC 是申请，PV 是持久卷资源，StorageClass 是供给类别；容器运行时本身不替代 CSI。",safety:"Pending 检查 StorageClass、容量、访问模式、CSI provisioner 与云侧配额。",voice:"存储路径由 PVC、StorageClass、PV 和 CSI 协作完成，云环境还可能由 CCM 对接云存储资源。"},
+  {id:"crd",name:"CRD + 自定义控制器",zone:"control",pos:[-7,-1,1],shape:"logic",color:"#b5a0ee",protocol:["Kubernetes API","Watch"],role:"通过自定义资源定义扩展 Kubernetes API，并由自定义控制器 watch 对象、协调自定义资源期望状态。",params:["CRD 扩展 API 资源类型","自定义控制器持续协调资源","Controller Manager 生态可扩展自定义控制器"],confuse:"CRD 定义资源结构；真正执行协调逻辑的是 controller。",safety:"检查 CRD 是否已注册、API 版本、RBAC、controller 日志和 reconcile 错误。",voice:"CRD 扩展 Kubernetes API，自定义控制器负责让自定义资源的实际状态逼近期望状态。"}
+ ],
+ scenarios:[
+  {id:"deploy",name:"完整主流程：Deployment 到运行中的 Pod",description:"从客户端提交声明式对象，经过 API Server、etcd、控制器、调度器、kubelet、运行时和网络插件，最终让应用可被 Service 访问。",steps:[
+   {from:"kubectl",to:"apiserver",label:"提交 Deployment YAML",protocol:"HTTP REST + TLS",detail:"用户通过 kubectl、UI 或 API 客户端提交 Deployment。API Server 暴露版本化 API endpoint。",voice:"第一步，客户端通过 HTTP REST 和 TLS 向 API Server 提交 Deployment。"},
+   {from:"apiserver",to:"etcd",label:"认证 / 授权 / 准入 / 校验后持久化",protocol:"内部存储访问 / gRPC",detail:"API Server 完成认证、授权、准入控制和对象校验后，将对象状态写入 etcd。它是唯一直接与 etcd 通信的组件。",voice:"API Server 完成安全与对象校验，再把状态写入 etcd。"},
+   {from:"etcd",to:"controller",label:"状态 Watch 触发协调",protocol:"Watch",detail:"Deployment controller 等控制器观察到期望状态变化，开始协调。控制器持续比较实际状态和期望状态。",voice:"控制器通过 Watch 观察到状态变化，开始执行控制循环。"},
+   {from:"controller",to:"apiserver",label:"创建 / 调整 ReplicaSet 与 Pod",protocol:"API Update",detail:"Deployment controller、ReplicaSet controller 等通过 API Server 创建或调整对应 Pod 对象，例如副本数、卷挂载和 ConfigMap 引用。",voice:"控制器通过 API Server 创建或调整 ReplicaSet 和 Pod 对象。"},
+   {from:"apiserver",to:"scheduler",label:"未绑定 Pod 被观察到",protocol:"Watch / gRPC",detail:"Scheduler 发现尚未绑定节点的 Pod，根据 CPU、内存、亲和性、污点容忍、优先级和 PV 等条件进行过滤与评分。",voice:"调度器发现未绑定节点的 Pod，开始过滤和评分。"},
+   {from:"scheduler",to:"apiserver",label:"写入 Pod-Node Binding",protocol:"Bind",detail:"选择得分最高的节点后，Scheduler 向 API Server 创建绑定事件。若没有合适节点，Pod 不可调度并留在调度队列。",voice:"调度器选择目标节点，并将绑定结果写回 API Server。"},
+   {from:"apiserver",to:"kubelet",label:"目标节点获得 PodSpec",protocol:"Watch / TLS",detail:"目标节点 kubelet 观察到分配给自己的 Pod，读取 PodSpec，准备容器、卷、探针和环境配置。",voice:"目标节点的 kubelet 看到分配给自己的 Pod，按 PodSpec 准备运行环境。"},
+   {from:"kubelet",to:"runtime",label:"调用 CRI 启动容器",protocol:"CRI gRPC",detail:"kubelet 通过 CRI gRPC 请求运行时拉取镜像、创建和启动容器。",voice:"kubelet 通过 CRI gRPC 调用容器运行时。"},
+   {from:"runtime",to:"registry",label:"拉取容器镜像",protocol:"HTTPS / OCI Registry",detail:"运行时从配置的容器注册表拉取镜像；CRI-O 示例使用 containers/image 检查并获取镜像。",voice:"运行时从镜像仓库拉取镜像。"},
+   {from:"kubelet",to:"cni",label:"配置 Pod 网络",protocol:"CNI",detail:"CRI 插件与 CNI 插件交互，配置 Pod 网络接口和 IP；Pod IP 从节点 Pod CIDR 获取。",voice:"CNI 为 Pod 配置网络接口和 IP 地址。"},
+   {from:"apiserver",to:"proxy",label:"Service / Endpoint 变化",protocol:"Watch / TLS",detail:"kube-proxy 观察 Service 和 Endpoint 对象变化，更新本机 iptables 或 IPVS 等转发规则。",voice:"kube-proxy 观察 Service 和 Endpoint 变化并更新转发规则。"},
+   {from:"service",to:"endpoints",label:"Service 关联后端 Pod",protocol:"对象关联",detail:"Service 提供稳定 ClusterIP；Endpoints 维护后端 Pod IP 与端口。kube-proxy 根据这些信息实现转发。",voice:"Service 的稳定入口与 Endpoints 后端地址集合形成服务转发关系。"}
+  ]},
+  {id:"controlLoop",name:"核心控制循环：期望状态持续收敛",description:"突出声明式对象、Watch、控制器反复协调的核心思想。",steps:[
+   {from:"kubectl",to:"apiserver",label:"声明期望状态",protocol:"HTTP REST + TLS",detail:"用户声明 2 个副本、卷挂载和 ConfigMap 等配置；更新为 5 个副本时，期望状态也随之改变。",voice:"用户声明期望状态，例如运行两个副本。"},
+   {from:"apiserver",to:"etcd",label:"持久化对象",protocol:"gRPC / 存储",detail:"API Server 校验并保存 Deployment 等 Kubernetes 对象，etcd 保存配置、状态和元数据。",voice:"API Server 把对象状态持久化到 etcd。"},
+   {from:"etcd",to:"controller",label:"Watch 发现变化",protocol:"Watch",detail:"控制器观察资源变化，读取期望副本数与当前 Pod / ReplicaSet 状态。",voice:"控制器 watch 到对象变化，开始比较期望状态与实际状态。"},
+   {from:"controller",to:"apiserver",label:"协调并更新资源",protocol:"API Update",detail:"如果期望为 5 个副本而实际不足，Deployment / ReplicaSet controller 创建所需 Pod；若多于期望则缩减。",voice:"控制器通过 API 更新资源，使实际状态向五个副本收敛。"},
+   {from:"apiserver",to:"scheduler",label:"未调度 Pod 入队",protocol:"Watch",detail:"新建 Pod 等待调度；Scheduler 根据资源、亲和性、污点容忍、优先级、PV 等条件选择节点。",voice:"新 Pod 等待调度器选择合适节点。"},
+   {from:"scheduler",to:"apiserver",label:"绑定节点",protocol:"Bind",detail:"Scheduler 执行过滤、评分，选出最高分节点并创建绑定事件。",voice:"调度器完成节点选择与绑定。"},
+   {from:"apiserver",to:"kubelet",label:"节点执行 PodSpec",protocol:"Watch / TLS",detail:"目标 kubelet 观察到 Pod 分配，调用运行时并持续处理探针、卷挂载和状态上报。",voice:"kubelet 负责把 API 中的 PodSpec 落实到节点。"}
+  ]},
+  {id:"network",name:"网络调用链：Service → Pod Endpoint",description:"聚焦 ClusterIP、Endpoints、kube-proxy 与 CNI 的职责边界。",steps:[
+   {from:"kubectl",to:"apiserver",label:"创建 Service",protocol:"HTTP REST + TLS",detail:"客户端提交 Service 对象，API Server 校验并持久化对象。",voice:"首先创建 Service 对象。"},
+   {from:"apiserver",to:"etcd",label:"保存 Service 状态",protocol:"存储",detail:"Service 对象及相关元数据保存在 etcd。",voice:"Service 对象状态被保存。"},
+   {from:"controller",to:"apiserver",label:"维护 Endpoints",protocol:"Watch / API Update",detail:"Endpoints controller 维护 Service 后端 Pod IP 和端口列表。",voice:"端点控制器维护后端 Pod 地址和端口。"},
+   {from:"apiserver",to:"proxy",label:"Watch Service / Endpoint",protocol:"Watch / TLS",detail:"kube-proxy 获取 ClusterIP 与 Endpoint 信息，观察后续变化。",voice:"kube-proxy 获取服务入口和后端列表。"},
+   {from:"proxy",to:"service",label:"安装转发规则",protocol:"iptables / IPVS",detail:"kube-proxy 创建或更新规则，将进入 ClusterIP 的流量转到后端 Pod；iptables 模式按连接维持后端选择。",voice:"kube-proxy 安装规则，把 ClusterIP 流量导向后端 Pod。"},
+   {from:"service",to:"pod",label:"转发到实际 Pod IP",protocol:"TCP / UDP / SCTP",detail:"Service 是虚拟 IP，不能 ping；实际数据最终到达某个 Pod IP 和端口。kube-proxy 不理解 HTTP。",voice:"流量最终到达实际 Pod IP，而不是 ClusterIP 本身。"},
+   {from:"pod",to:"cni",label:"Pod 网络连通",protocol:"CNI / Overlay",detail:"CNI 为 Pod 配置网络；跨节点通信可通过 Overlay 网络实现，NetworkPolicy 可限制 Pod 和命名空间间流量。",voice:"CNI 保证 Pod 网络连通，并可提供网络隔离策略。"}
+  ]},
+  {id:"runtimePath",name:"容器启动链：kubelet → CRI → OCI → runc",description:"以 PDF 的 CRI-O 例子拆解容器运行时接口与 OCI 标准。",steps:[
+   {from:"apiserver",to:"kubelet",label:"PodSpec 到达节点",protocol:"Watch / TLS",detail:"kubelet 观察到分配给本节点的 PodSpec，开始执行 Pod 生命周期管理。",voice:"kubelet 获取 PodSpec。"},
+   {from:"kubelet",to:"runtime",label:"CRI gRPC 请求",protocol:"CRI gRPC",detail:"CRI 是 Kubernetes 与容器运行时之间的 API 接口，定义容器与镜像服务能力。",voice:"kubelet 通过 CRI gRPC 调用运行时。"},
+   {from:"runtime",to:"registry",label:"containers/image 拉取",protocol:"HTTPS / OCI Registry",detail:"CRI-O 使用 containers/image 检查并从配置的容器注册表拉取镜像。",voice:"CRI-O 检查并拉取所需镜像。"},
+   {from:"runtime",to:"runtime",label:"生成 OCI Runtime Spec",protocol:"OCI JSON",detail:"CRI-O 为容器生成 OCI 运行时规范 JSON。OCI 定义容器格式与运行时标准。",voice:"运行时生成 OCI 运行时规范 JSON。"},
+   {from:"runtime",to:"pod",label:"runc 启动容器进程",protocol:"OCI runtime",detail:"CRI-O 启动兼容 OCI 的 runc，根据运行时规范启动容器进程。",voice:"runc 按 OCI 规范启动容器进程。"},
+   {from:"kubelet",to:"cni",label:"配置 Pod 网络",protocol:"CNI",detail:"运行时的 CRI 插件与 CNI 插件交互，创建网络接口并分配 Pod IP。",voice:"容器启动过程中，CNI 插件配置 Pod 网络。"}
+  ]},
+  {id:"failure",name:"故障模拟：Pod 已运行，但 Service 无法访问",description:"模拟一个常见网络 / 服务发现故障链，按层定位，不把所有问题归因于 kube-proxy。",steps:[
+   {from:"kubectl",to:"apiserver",label:"检查 Service 对象",protocol:"HTTP REST",detail:"先确认 Service 是否存在、ClusterIP、端口、协议和 selector 是否符合预期。",voice:"排障第一步，确认 Service 对象和 selector。"},
+   {from:"apiserver",to:"controller",label:"核对 Endpoint 后端",protocol:"Watch / API",detail:"查看 Endpoint 是否为空；确认 Pod labels 与 Service selector 匹配，Pod 是否 Ready，后端端口是否正确。",voice:"第二步，检查 Endpoints 是否包含正确的 Pod IP 和端口。"},
+   {from:"controller",to:"endpoints",label:"端点为空或错误",protocol:"Endpoint reconcile",detail:"若 selector 不匹配、Pod 未 Ready 或端口配置错误，Endpoints 可能为空或不正确；修复标签、就绪状态和端口。",voice:"如果端点为空，检查标签选择器、Pod 就绪状态和端口。"},
+   {from:"apiserver",to:"proxy",label:"确认 kube-proxy 已观察变更",protocol:"Watch",detail:"检查 kube-proxy 是否正常运行、是否 watch 到 Service / Endpoint 变化，以及节点规则是否正确生成。",voice:"第三步，确认 kube-proxy 观察到对象变化并安装规则。"},
+   {from:"proxy",to:"service",label:"检查 iptables / IPVS",protocol:"iptables / IPVS",detail:"检查节点转发规则、后端选择、连接状态与端口协议。PDF 说明 kube-proxy 主要代理 UDP、TCP、SCTP，不理解 HTTP。",voice:"第四步，检查节点转发规则和端口协议。"},
+   {from:"pod",to:"cni",label:"验证 Pod 网络连通",protocol:"CNI / Overlay",detail:"若规则正确仍不通，检查 Pod IP、节点 Pod CIDR、CNI 插件、跨节点 Overlay、NetworkPolicy 和防火墙。",voice:"第五步，检查 CNI、Pod CIDR、Overlay 和网络策略。"},
+   {from:"coredns",to:"service",label:"区分 DNS 与 IP 连通",protocol:"DNS",detail:"若通过 IP 可访问而服务名不可访问，单独检查 CoreDNS 与 DNS 解析链路；不要把 DNS 故障误判为 kube-proxy。",voice:"如果 IP 可达但域名不可用，检查 CoreDNS DNS 解析。"}
+  ]}
+ ],
+ objects:[
+  {name:"Pod",group:"工作负载",desc:"最小调度单元，承载一个或多个容器。"},
+  {name:"Namespace",group:"组织与隔离",desc:"命名空间，组织集群对象。"},
+  {name:"ReplicaSet",group:"工作负载",desc:"维持指定数量的 Pod 副本。"},
+  {name:"Deployment",group:"工作负载",desc:"声明式管理应用副本与发布状态。"},
+  {name:"DaemonSet",group:"工作负载",desc:"在符合条件的节点上运行 Pod 副本；kube-proxy 以 DaemonSet 方式运行。"},
+  {name:"StatefulSet",group:"工作负载",desc:"管理有状态工作负载；PDF 还指出 etcd 是控制平面唯一 StatefulSet 组件。"},
+  {name:"Job / CronJob",group:"工作负载",desc:"一次性任务与定时任务。"},
+  {name:"ConfigMap / Secret",group:"配置",desc:"分别保存非敏感配置与敏感配置数据。"},
+  {name:"Service",group:"网络",desc:"稳定服务入口，可分配 ClusterIP。"},
+  {name:"Ingress",group:"网络",desc:"网络对象清单中列出的入口资源。"},
+  {name:"NetworkPolicy",group:"网络",desc:"控制 Pod 之间和命名空间之间的流量。"},
+  {name:"Endpoints",group:"网络",desc:"Service 后端 Pod IP 与端口列表。"},
+  {name:"PV / PVC / StorageClass",group:"存储",desc:"持久卷、存储申请和存储供给类别；CSI 负责配置存储卷。"},
+  {name:"CRD",group:"扩展",desc:"自定义资源定义，用于扩展 Kubernetes API。"},
+  {name:"自定义 Controller",group:"扩展",desc:"watch 自定义资源并执行控制循环。"}
+ ],
+ cheatsheet:[
+  {term:"kubectl → API Server",value:"HTTP REST + TLS",tip:"客户端提交对象 / 查询资源。"},
+  {term:"内部组件通信",value:"gRPC（PDF 原文概括）+ TLS",tip:"Scheduler、Controller 等与 API Server 交互。"},
+  {term:"API Server ↔ etcd",value:"唯一直接访问 etcd 的组件",tip:"etcd 使用 Raft、Watch、gRPC KV API。"},
+  {term:"etcd 对象路径",value:"/registry/...",tip:"示例 /registry/pods/default/nginx。"},
+  {term:"Scheduler",value:"Filter → Score → Bind",tip:"percentageOfNodesToScore：PDF 给出通常 50%，超大集群 5% 的描述。"},
+  {term:"kubelet ↔ Runtime",value:"CRI gRPC",tip:"Runtime Service + Image Service。"},
+  {term:"kubelet ↔ 存储",value:"CSI gRPC",tip:"配置块存储卷。"},
+  {term:"kubelet / Runtime ↔ 网络",value:"CNI",tip:"Pod IP、路由、防火墙规则与 Pod 网络。"},
+  {term:"kubelet 日志 / exec",value:"HTTP endpoint",tip:"日志流和 exec 会话。"},
+  {term:"Service",value:"ClusterIP 虚拟 IP",tip:"不能 ping；由 kube-proxy 规则转发。"},
+  {term:"kube-proxy",value:"iptables / IPVS / Userspace / Kernelspace",tip:"iptables 文档称默认；Userspace 旧且不推荐；Kernelspace 仅 Windows。"},
+  {term:"IPVS 算法",value:"rr / lc / dh / sh / sed / nq",tip:"rr 默认；lc 最少连接；dh 目标哈希；sh 源哈希；sed 最短预期延迟；nq 从不排队。"},
+  {term:"Pod 网络",value:"Pod CIDR + CNI + Overlay",tip:"支持同节点 / 跨节点 Pod 通信与 NetworkPolicy。"},
+  {term:"CRI vs OCI",value:"CRI 是接口；OCI 是标准",tip:"CRI-O 示例最终调用 runc 启动容器。"},
+  {term:"静态 Pod",value:"/etc/kubernetes/manifests",tip:"kubelet 直接读取文件，API Server 不直接管理静态 Pod。"},
+  {term:"etcd 宕机影响",value:"运行中应用通常继续；对象不可创建 / 更新",tip:"这是 PDF FAQ 的回答。"}
+ ],
+ objectsNotes:[
+  "控制平面节点可为一个或多个；工作节点可为虚拟机或裸机。",
+  "控制平面维护期望状态；工作节点运行实际负载。",
+  "CNI、CoreDNS、Metrics Server、Web UI 是插件能力，不属于控制平面核心组件。",
+  "云资源包括实例、负载均衡器、存储卷；CCM 负责其生命周期。",
+  "etcd 采用 Raft Leader 成员模式；文档强调强一致性、分布式键值存储与 Watch。",
+  "调度器使用过滤与评分；无节点满足条件时 Pod 不可调度并进入调度队列。",
+  "Pod 探针包括活跃度、准备情况和启动探测。",
+  "Kubelet 也可接受文件、HTTP endpoint 和 HTTP server 提供的 PodSpec。",
+  "Kube-proxy 主要代理 UDP、TCP、SCTP，不理解 HTTP。",
+  "CNI 可实现 Pod 网络、安全隔离与加密等能力；PDF 列出 Calico、Flannel、Weave Net、Cilium、Amazon VPC CNI、Azure CNI。"
+ ],
+ quizzes:[
+  {q:"Kubernetes 中哪个组件是唯一直接与 etcd 通信的组件？",options:["kube-scheduler","kube-apiserver","kubelet","kube-proxy"],answer:1,focus:["apiserver","etcd"],explain:"API Server 是集群 API 中心，也是唯一直接访问 etcd 的组件；其他组件经 API Server 读写对象状态。"},
+  {q:"Scheduler 为 Pod 选择节点的主要两阶段流程是什么？",options:["拉镜像 → 启动容器","认证 → 授权","过滤 Filter → 评分 Score","DNS → Service"],answer:2,focus:["scheduler"],explain:"Scheduler 先过滤出满足约束的节点，再通过调度插件评分并选择排名最高的节点，最后写入绑定结果。"},
+  {q:"kubelet 与容器运行时之间使用什么接口通信？",options:["CRI gRPC","HTTP REST","DNS","IPVS"],answer:0,focus:["kubelet","runtime"],explain:"kubelet 使用 CRI 的 gRPC 接口调用运行时；CRI 定义 Runtime Service 和 Image Service 等能力。"},
+  {q:"关于 ClusterIP，哪项说法正确？",options:["它是每个 Pod 的真实网卡 IP","它可以直接 ping 通","它是 Service 的虚拟 IP，通常用于集群内服务发现与转发","它由 CoreDNS 创建"],answer:2,focus:["service","proxy","endpoints"],explain:"ClusterIP 是 Service 虚拟 IP，不能 ping；kube-proxy 根据 Service 和 Endpoint 规则将流量转发到 Pod IP。"},
+  {q:"CNI 与 kube-proxy 的职责区别是什么？",options:["两者都负责 DNS","CNI 配置 Pod 网络；kube-proxy 实现 Service 转发规则","CNI 保存集群状态；kube-proxy 调度 Pod","kube-proxy 启动容器"],answer:1,focus:["cni","proxy"],explain:"CNI 负责 Pod 网络接口、IP 与跨节点连通；kube-proxy 观察 Service / Endpoint 并维护转发规则。"},
+  {q:"PDF 对 etcd 宕机的 FAQ 结论是什么？",options:["所有运行中的 Pod 立即停止","运行中的应用通常不受影响，但不能正常创建或更新对象","集群自动切换到 CoreDNS 存储","只影响 Dashboard"],answer:1,focus:["etcd","apiserver"],explain:"PDF 指出 etcd 中断时，正在运行的应用通常继续运行，但对象创建和更新无法正常进行。"},
+  {q:"静态 Pod 的典型 manifest 目录是什么？",options:["/registry/pods","/etc/kubernetes/manifests","/var/lib/etcd","/etc/cni/net.d"],answer:1,focus:["kubelet"],explain:"kubelet 可从 /etc/kubernetes/manifests 读取静态 PodSpec；控制平面组件也可通过静态 Pod 启动。"},
+  {q:"CRI 与 OCI 的关系，哪项正确？",options:["CRI 是网络插件，OCI 是 DNS","CRI 是 Kubernetes 与运行时的接口，OCI 是容器格式与运行时标准","CRI 和 OCI 都是数据库","OCI 负责调度节点"],answer:1,focus:["kubelet","runtime","registry"],explain:"CRI 让 Kubernetes 以统一接口调用不同容器运行时；OCI 规定容器格式与运行时标准，CRI-O 可生成 OCI spec 并调用 runc。"}
+ ]
+};
+window.SCENE_DATA = SCENE_DATA;
+// ===================== 渲染引擎：只消费 SCENE_DATA =====================
+</script>
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+import {OrbitControls} from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/controls/OrbitControls.js';
+const D=window.SCENE_DATA || SCENE_DATA;
+const host=document.getElementById('scene'), panel=document.getElementById('panel');
+const scene=new THREE.Scene(); scene.background=new THREE.Color('#081321'); scene.fog=new THREE.Fog('#081321',30,65);
+const camera=new THREE.PerspectiveCamera(48,1,.1,150); camera.position.set(17,19,25);
+const renderer=new THREE.WebGLRenderer({antialias:true,alpha:false}); renderer.setPixelRatio(Math.min(devicePixelRatio,2)); host.appendChild(renderer.domElement);
+const controls=new OrbitControls(camera,renderer.domElement); controls.enableDamping=true; controls.target.set(0,0,0); controls.maxPolarAngle=Math.PI*.49;
+scene.add(new THREE.HemisphereLight(0xaadfff,0x17243a,2.0));
+const key=new THREE.DirectionalLight(0xffffff,2.2); key.position.set(8,18,12); scene.add(key);
+const grid=new THREE.GridHelper(38,38,0x31506a,0x1b3046); grid.position.y=-3.55; scene.add(grid);
+const nodeMeshes=new Map(), zoneGroups=new Map(), labels=[];
+function mat(color,opacity=1,emissive=0x000000){return new THREE.MeshStandardMaterial({color,transparent:opacity<1,opacity,roughness:.45,metalness:.15,emissive,emissiveIntensity:.22})}
+function labelSprite(text,color="#eaf5ff"){
+ const c=document.createElement('canvas'),ctx=c.getContext('2d'); c.width=512;c.height=128;
+ ctx.fillStyle='rgba(5,15,28,.86)';ctx.strokeStyle='rgba(94,190,220,.75)';ctx.lineWidth=4;
+ ctx.beginPath();ctx.roundRect(5,5,502,118,18);ctx.fill();ctx.stroke();
+ ctx.font='bold 34px sans-serif';ctx.fillStyle=color;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(text,256,64,470);
+ const tex=new THREE.CanvasTexture(c);const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true,depthTest:false}));
+ sp.scale.set(4.0,1,1);return sp;
+}
+function createGeometry(n){
+ const color=n.color||"#8bb";let g, m=mat(color,1,new THREE.Color(color).getHex());
+ switch(n.shape){
+ case "database":g=new THREE.CylinderGeometry(.85,.85,1.45,32);break;
+ case "core":g=new THREE.BoxGeometry(1.55,1.25,1.35);m=mat(color,1,new THREE.Color(color).getHex());break;
+ case "plugin":g=new THREE.OctahedronGeometry(.95,0);break;
+ case "pod":g=new THREE.DodecahedronGeometry(.9,0);break;
+ case "logic":g=new THREE.BoxGeometry(1.65,1.1,1.35);m=mat(color,.32);break;
+ case "terminal":g=new THREE.BoxGeometry(1.3,.9,.7);break;
+ case "external":g=new THREE.IcosahedronGeometry(.85,1);break;
+ default:g=new THREE.BoxGeometry(1.2,1.2,1.2);
+ }
+ const mesh=new THREE.Mesh(g,m);mesh.position.set(...n.pos);mesh.userData.nodeId=n.id;
+ if(n.shape==="logic"){const edges=new THREE.EdgesGeometry(g);mesh.add(new THREE.LineSegments(edges,new THREE.LineBasicMaterial({color,transparent:true,opacity:.9})));}
+ if(n.shape==="core"){const glow=new THREE.PointLight(color,1.1,4);mesh.add(glow);}
+ scene.add(mesh);
+ const sp=labelSprite(n.name);sp.position.set(n.pos[0],n.pos[1]+1.35,n.pos[2]);scene.add(sp);labels.push(sp);
+ nodeMeshes.set(n.id,mesh);
+}
+D.zones.forEach(z=>{
+ const group=new THREE.Group();const geo=new THREE.BoxGeometry(...z.size);
+ const base=new THREE.Mesh(geo,mat(z.color,.11));base.position.set(...z.center);group.add(base);
+ const edges=new THREE.EdgesGeometry(geo);const wire=new THREE.LineSegments(edges,new THREE.LineBasicMaterial({color:z.color,transparent:true,opacity:.65}));wire.position.copy(base.position);group.add(wire);
+ const tag=labelSprite(z.name,z.color);tag.position.set(z.center[0],3.15,z.center[2]);tag.scale.set(4.8,1.1,1);group.add(tag);
+ scene.add(group);zoneGroups.set(z.id,group);
+});
+D.nodes.forEach(createGeometry);
+const linkGroup=new THREE.Group();scene.add(linkGroup);
+const flowBall=new THREE.Mesh(new THREE.SphereGeometry(.24,20,20),new THREE.MeshBasicMaterial({color:0xffffff,emissive:0x55ddff}));scene.add(flowBall);flowBall.visible=false;
+const ray=new THREE.PointLight(0x44dfff,2,7);flowBall.add(ray);
+let selectedNode=null, scenario=D.scenarios[0], stepIndex=0, playing=false, timer=0, voiceOn=true, speechDone=true, quizIndex=0, answered=false;
+let activeTab='detail', tween=0, curve=null;
+function clearLinks(){while(linkGroup.children.length){const o=linkGroup.children.pop();o.geometry?.dispose();}}
+function addLine(a,b,color=0x4c7897,opacity=.45){const pts=[new THREE.Vector3(...a),new THREE.Vector3(...b)];const geo=new THREE.BufferGeometry().setFromPoints(pts);linkGroup.add(new THREE.Line(geo,new THREE.LineBasicMaterial({color,transparent:true,opacity})));}
+function drawBaseLinks(){
+ clearLinks();
+ D.nodes.forEach(n=>{const near=D.nodes.filter(m=>m.zone===n.zone&&m.id!==n.id).sort((a,b)=>dist(a.pos,n.pos)-dist(b.pos,n.pos)).slice(0,1);near.forEach(m=>addLine(n.pos,m.pos));});
+ D.scenarios.forEach(s=>s.steps.forEach(st=>{const a=D.nodes.find(n=>n.id===st.from),b=D.nodes.find(n=>n.id===st.to);if(a&&b)addLine(a.pos,b.pos,0x25415a,.12);}));
+}
+function dist(a,b){return Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2]);}
+drawBaseLinks();
+function speak(text){if(!voiceOn||!('speechSynthesis'in window)){speechDone=true;return;}speechSynthesis.cancel();speechDone=false;const u=new SpeechSynthesisUtterance(text);u.lang='zh-CN';u.rate=Number(document.getElementById('rate').value);u.onend=()=>{speechDone=true;};u.onerror=()=>{speechDone=true;};speechSynthesis.speak(u);}
+function toast(t){const el=document.getElementById('toast');el.textContent=t;el.style.display='block';setTimeout(()=>el.style.display='none',1700);}
+function focusNodes(ids){
+ D.nodes.forEach(n=>{const m=nodeMeshes.get(n.id);if(!m)return;const active=ids.includes(n.id);m.material.emissive?.set(active?new THREE.Color(n.color).getHex():0x000000);m.material.emissiveIntensity=active?.75:.12;m.scale.setScalar(active?1.18:1);});
+}
+function selectNode(id,read=true){selectedNode=D.nodes.find(n=>n.id===id);if(!selectedNode)return;focusNodes([id]);activeTab='detail';setTabUI();renderPanel();if(read)speak(selectedNode.voice);}
+function currentStep(){return scenario.steps[stepIndex]||null;}
+function setStep(i,read=true){
+ stepIndex=Math.max(0,Math.min(scenario.steps.length-1,i));const s=currentStep();
+ document.getElementById('progress').max=Math.max(0,scenario.steps.length-1);document.getElementById('progress').value=stepIndex;
+ document.getElementById('stepcount').textContent=`${stepIndex+1} / ${scenario.steps.length}`;
+ document.getElementById('stepLabel').textContent=s?`${s.label}`:'场景无步骤';
+ if(s){focusNodes([s.from,s.to]);const a=D.nodes.find(n=>n.id===s.from),b=D.nodes.find(n=>n.id===s.to);if(a&&b){const v1=new THREE.Vector3(...a.pos),v2=new THREE.Vector3(...b.pos);curve=new THREE.QuadraticBezierCurve3(v1,new THREE.Vector3((v1.x+v2.x)/2,Math.max(v1.y,v2.y)+2.2,(v1.z+v2.z)/2),v2);flowBall.visible=true;flowBall.position.copy(curve.getPoint(0));tween=0;}activeTab='step';setTabUI();renderPanel();if(read)speak(s.voice);}
+}
+function setScenario(id){scenario=D.scenarios.find(s=>s.id===id)||D.scenarios[0];playing=false;document.getElementById('play').textContent='▶ 播放';stepIndex=0;setStep(0,false);}
+function setTabUI(){document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('active',b.dataset.tab===activeTab));}
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function list(items){return `<ul>${(items||[]).map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`;}
+function renderPanel(){
+ if(activeTab==='detail'){
+  const n=selectedNode||D.nodes.find(x=>x.id==='apiserver');
+  panel.innerHTML=`<div class="eyebrow">Component · ${esc(n.zone)}</div><h2>${esc(n.name)}</h2><p>${esc(n.role)}</p><div>${n.protocol.map(p=>`<span class="pill">${esc(p)}</span>`).join('')}</div><h3>关键参数 / 配置</h3>${list(n.params)}<h3>易混淆点</h3><div class="card">${esc(n.confuse)}</div><h3>安全与生产提醒</h3><div class="card">${esc(n.safety)}</div><button class="primary" id="speakNode">▶ 朗读组件讲解</button>`;
+  document.getElementById('speakNode').onclick=()=>speak(n.voice);
+ }else if(activeTab==='step'){
+  const s=currentStep();panel.innerHTML=s?`<div class="eyebrow">Data Flow · ${stepIndex+1}/${scenario.steps.length}</div><h2>${esc(s.label)}</h2><p>${esc(scenario.name)}</p><div class="card"><div class="kv"><label>起点</label><b>${esc(D.nodes.find(n=>n.id===s.from)?.name||s.from)}</b></div><div class="kv"><label>终点</label><b>${esc(D.nodes.find(n=>n.id===s.to)?.name||s.to)}</b></div><div class="kv"><label>协议 / 机制</label><span>${esc(s.protocol)}</span></div></div><h3>步骤解析</h3><p>${esc(s.detail)}</p><h3>语音文案</h3><div class="card">${esc(s.voice)}</div><button class="primary" id="speakStep">▶ 重播本步骤</button>`:`<p>当前场景没有步骤。</p>`;
+  document.getElementById('speakStep')?.addEventListener('click',()=>speak(s.voice));
+ }else if(activeTab==='cheat'){
+  panel.innerHTML=`<div class="eyebrow">Reference · PDF 速查</div><h2>协议、参数与概念</h2>${D.cheatsheet.map(c=>`<div class="card"><b>${esc(c.term)}</b><div style="color:#7de0e9;margin:4px 0">${esc(c.value)}</div><p>${esc(c.tip)}</p></div>`).join('')}<h3>原生对象清单</h3>${D.objects.map(o=>`<div class="kv"><label>${esc(o.group)}</label><div><b>${esc(o.name)}</b><div class="muted">${esc(o.desc)}</div></div></div>`).join('')}<h3>补充架构要点</h3>${list(D.objectsNotes)}`;
+ }else if(activeTab==='quiz'){
+  const q=D.quizzes[quizIndex];panel.innerHTML=`<div class="eyebrow">Knowledge Check · ${quizIndex+1}/${D.quizzes.length}</div><h2>${esc(q.q)}</h2>${q.options.map((o,i)=>`<button class="quiz-option" data-opt="${i}">${String.fromCharCode(65+i)}. ${esc(o)}</button>`).join('')}<div id="feedback"></div><div style="display:flex;gap:8px;margin-top:12px"><button id="prevQuiz">上一题</button><button id="nextQuiz" class="primary">下一题</button></div>`;
+  panel.querySelectorAll('[data-opt]').forEach(btn=>btn.onclick=()=>{if(answered)return;answered=true;const i=Number(btn.dataset.opt),ok=i===q.answer;btn.classList.add(ok?'correct':'wrong');panel.querySelectorAll('[data-opt]')[q.answer].classList.add('correct');document.getElementById('feedback').innerHTML=`<div class="card"><b style="color:${ok?'#6de0ae':'#ff9aa8'}">${ok?'回答正确':'回答不正确'}</b><p>${esc(q.explain)}</p></div>`;focusNodes(q.focus);q.focus.forEach(id=>{});speak(q.explain);});
+  document.getElementById('prevQuiz').onclick=()=>{quizIndex=(quizIndex-1+D.quizzes.length)%D.quizzes.length;answered=false;renderPanel();};
+  document.getElementById('nextQuiz').onclick=()=>{quizIndex=(quizIndex+1)%D.quizzes.length;answered=false;renderPanel();};
+ }
+}
+document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>{activeTab=b.dataset.tab;setTabUI();renderPanel();}));
+const raycaster=new THREE.Raycaster(),mouse=new THREE.Vector2();
+renderer.domElement.addEventListener('pointerdown',e=>{const r=renderer.domElement.getBoundingClientRect();mouse.x=((e.clientX-r.left)/r.width)*2-1;mouse.y=-((e.clientY-r.top)/r.height)*2+1;raycaster.setFromCamera(mouse,camera);const hits=raycaster.intersectObjects([...nodeMeshes.values()],false);if(hits.length)selectNode(hits[0].object.userData.nodeId);});
+document.getElementById('scenarioSelect').innerHTML=D.scenarios.map(s=>`<option value="${s.id}">${esc(s.name)}</option>`).join('');
+document.getElementById('scenarioSelect').onchange=e=>setScenario(e.target.value);
+document.getElementById('prev').onclick=()=>{playing=false;document.getElementById('play').textContent='▶ 播放';setStep(stepIndex-1);};
+document.getElementById('next').onclick=()=>{playing=false;document.getElementById('play').textContent='▶ 播放';setStep(stepIndex+1);};
+document.getElementById('progress').oninput=e=>{playing=false;document.getElementById('play').textContent='▶ 播放';setStep(Number(e.target.value));};
+document.getElementById('play').onclick=()=>{playing=!playing;document.getElementById('play').textContent=playing?'Ⅱ 暂停':'▶ 播放';if(playing){const s=currentStep();if(s)speak(s.voice);}};
+document.getElementById('voiceBtn').onclick=()=>{voiceOn=!voiceOn;document.getElementById('voiceBtn').textContent=`语音：${voiceOn?'开':'关'}`;if(!voiceOn&&'speechSynthesis'in window)speechSynthesis.cancel();};
+document.getElementById('jsonBtn').onclick=()=>{document.getElementById('jsonText').value=JSON.stringify(D,null,2);document.getElementById('modal').classList.add('show');};
+document.getElementById('closeModal').onclick=()=>document.getElementById('modal').classList.remove('show');
+document.getElementById('copyJson').onclick=async()=>{try{await navigator.clipboard.writeText(document.getElementById('jsonText').value);toast('JSON 已复制');}catch(e){document.getElementById('jsonText').select();document.execCommand('copy');toast('已尝试复制 JSON');}};
+function resize(){const w=host.clientWidth,h=host.clientHeight;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h);}
+window.addEventListener('resize',resize);resize();
+let last=performance.now();
+function animate(now){requestAnimationFrame(animate);const dt=Math.min((now-last)/1000,.05);last=now;controls.update();
+ if(playing&&scenario.steps.length){timer+=dt;if(timer>.25&&speechDone){timer=0;if(stepIndex<scenario.steps.length-1){stepIndex++;setStep(stepIndex,true);}else{playing=false;document.getElementById('play').textContent='▶ 播放';toast('场景播放完成');}}}
+ if(flowBall.visible&&curve){tween=Math.min(1,tween+dt*.42);flowBall.position.copy(curve.getPoint(tween));flowBall.scale.setScalar(1+.18*Math.sin(now*.012));}
+ labels.forEach(l=>l.quaternion.copy(camera.quaternion));
+ renderer.render(scene,camera);
+}
+setScenario(D.scenarios[0].id);selectNode('apiserver',false);requestAnimationFrame(animate);
+</script>
+</body>
+</html>
