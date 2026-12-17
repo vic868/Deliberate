@@ -14,12 +14,28 @@
  *   'cards'    { items: {tag,title,desc}[] }卡片网格
  *   'steps'    { items: {n,title,desc}[] }  流程步骤（带连线）
  *   'pills'    { items: {label,text}[] }    关键词条
+ *   'api'      { items: LcApiClass[] }      类文档（类名 + import + 方法表）
  */
 
 export type CalloutTone = 'tldr' | 'info' | 'tip' | 'important' | 'warning' | 'danger'
 
+export interface LcApiMethod {
+  sig: string      // 方法签名，如 .invoke(input)
+  desc: string     // 作用
+  note?: string    // 可选补充
+}
+
+export interface LcApiClass {
+  name: string         // 类名，如 ChatOpenAI
+  importPath: string   // import 路径，如 langchain_openai
+  symbol?: string      // import 的具体符号；省略则由 name 推断（聚合类需显式写）
+  role: string         // 一句话定位
+  methods: LcApiMethod[]
+  note?: string        // 类级提醒
+}
+
 export interface LcBlock {
-  type: 'callout' | 'paragraph' | 'table' | 'code' | 'cards' | 'steps' | 'pills'
+  type: 'callout' | 'paragraph' | 'table' | 'code' | 'cards' | 'steps' | 'pills' | 'api'
   tone?: CalloutTone
   title?: string
   text?: string
@@ -28,6 +44,7 @@ export interface LcBlock {
   lang?: string
   code?: string
   items?: Array<{ tag?: string; title?: string; desc?: string; label?: string; n?: string; text?: string }>
+  classes?: LcApiClass[]
 }
 
 export interface LcSection {
@@ -336,8 +353,248 @@ agent = create_agent(
     ],
   },
   {
-    id: 'sources',
+    id: 'classes',
     num: '08',
+    tag: 'CLASS REFERENCE',
+    title: '核心类速查 · 方法手册',
+    desc: '按类组织当前 V1.x 常用 API：类名 + import 路径 + 方法签名 + 作用。只收 V1.0 当前写法；原理回看前几章，完整代码片段见 Obsidian 笔记 09。',
+    blocks: [
+      {
+        type: 'callout',
+        tone: 'info',
+        title: '包分工（决定 import 路径）',
+        text: 'langchain_core.* = 抽象接口（Runnable / Prompt / Parser）；langchain.* = Agent 高层 API；langchain_community.* = 第三方集成；langgraph.* = 状态持久化；langserve = 部署。看到 from langchain.chains / prompts / llms import 就是旧代码。',
+      },
+      {
+        type: 'api',
+        title: '① 模型与消息',
+        classes: [
+          {
+            name: 'ChatOpenAI', importPath: 'langchain_openai',
+            role: 'OpenAI 兼容端点对话模型（阿里百炼 / DeepSeek / 混元都用它，换 base_url + model 即可）',
+            methods: [
+              { sig: 'ChatOpenAI(api_key, base_url, model, temperature)', desc: '构造客户端', note: 'API-KEY 从环境变量读，不写进代码' },
+              { sig: '.invoke(messages)', desc: '同步单次调用，返回 AIMessage' },
+              { sig: '.stream(messages)', desc: '流式输出，逐块 yield' },
+              { sig: '.batch([m1, m2])', desc: '批量调用' },
+              { sig: '.bind_tools(tools)', desc: '绑定工具，只拿到调用请求、不执行' },
+              { sig: '.with_structured_output(schema)', desc: '结构化输出' },
+            ],
+          },
+          {
+            name: 'init_chat_model', importPath: 'langchain.chat_models',
+            role: '非 OpenAI 兼容模型的通用工厂',
+            methods: [
+              { sig: 'init_chat_model(model, ...)', desc: '按模型名自动选提供商', note: '讲义只给选型未给完整示例，签名以装的版本为准' },
+            ],
+          },
+          {
+            name: 'Message 家族', importPath: 'langchain.messages',
+            symbol: 'SystemMessage, HumanMessage, AIMessage, ToolMessage',
+            role: '四类消息，构成 Agent 的 messages 状态',
+            methods: [
+              { sig: 'SystemMessage(content)', desc: '角色 / 行为准则 / 约束' },
+              { sig: 'HumanMessage(content)', desc: '用户输入' },
+              { sig: 'AIMessage(content)', desc: '模型回复，含 tool_calls、content_blocks' },
+              { sig: 'ToolMessage(content)', desc: '工具执行结果，回灌给模型' },
+            ],
+          },
+          {
+            name: 'DashScopeEmbeddings', importPath: 'langchain_community.embeddings',
+            role: '文本向量化（与对话模型不是同一个客户端）',
+            methods: [
+              { sig: 'DashScopeEmbeddings(model, dashscope_api_key)', desc: '构造嵌入模型', note: '常用 model=text-embedding-v3' },
+              { sig: '.embed_documents(texts)', desc: '批量文档向量' },
+              { sig: '.embed_query(text)', desc: '单条查询向量' },
+            ],
+          },
+        ],
+      },
+      {
+        type: 'api',
+        title: '② 提示词与输出解析（Model I/O）',
+        classes: [
+          {
+            name: 'ChatPromptTemplate', importPath: 'langchain_core.prompts',
+            role: '多角色消息模板（V1.0 主用）',
+            methods: [
+              { sig: '.from_messages([...])', desc: '从消息列表建模板，支持 ("system"/"human", "...") 元组简写' },
+              { sig: '.from_template(s)', desc: '单模板快速创建' },
+              { sig: '.format(**kw)', desc: '得到纯字符串，角色语义会丢失', note: '多轮 / 工具调用别用这个' },
+              { sig: '.format_messages(**kw)', desc: '得到消息列表，保留角色' },
+              { sig: '.format_prompt(**kw)', desc: '得到 PromptValue；LCEL 链里自动走它' },
+              { sig: '.partial(**kw)', desc: '先固定部分变量，运行时再填其余' },
+            ],
+          },
+          {
+            name: 'MessagesPlaceholder', importPath: 'langchain_core.prompts',
+            role: '在模板里预留历史消息的槽位',
+            methods: [
+              { sig: 'MessagesPlaceholder(variable_name="history")', desc: '配合 session_id / thread_id 注入多轮历史' },
+            ],
+          },
+          {
+            name: 'StrOutputParser', importPath: 'langchain_core.output_parsers',
+            role: '去掉 AIMessage 外壳取纯字符串（最常用）',
+            methods: [
+              { sig: 'StrOutputParser()', desc: '作为链的最后一环：prompt | client | StrOutputParser()' },
+            ],
+            note: '同家族还有 JsonOutputParser / CommaSeparatedListOutputParser / DatetimeOutputParser / XMLOutputParser；带格式约束的要先 parser.get_format_instructions() 注入提示词。',
+          },
+        ],
+      },
+      {
+        type: 'api',
+        title: '③ LCEL 组合层（Runnable）',
+        classes: [
+          {
+            name: 'Runnable（统一接口）', importPath: 'langchain_core.runnables',
+            role: '所有组件的组合协议；所有 Runnable 都有这些方法',
+            methods: [
+              { sig: '.invoke(x) / .ainvoke(x)', desc: '单次同步 / 异步调用' },
+              { sig: '.stream(x) / .astream(x)', desc: '流式输出' },
+              { sig: '.batch([..]) / .abatch(..)', desc: '批量调用' },
+              { sig: '.bind(**kw)', desc: '固定额外参数' },
+              { sig: '.with_types(input_type, output_type)', desc: '声明输入输出 schema' },
+              { sig: '`|` 管道', desc: '把多个 Runnable 串成链，输出类型须匹配下一步输入' },
+            ],
+            note: 'V1.0 没有废弃 LCEL——它是地基，create_agent 也建立在这套抽象上。',
+          },
+          {
+            name: 'RunnableLambda / @chain', importPath: 'langchain_core.runnables',
+            role: '把普通函数变成 Runnable',
+            methods: [
+              { sig: 'RunnableLambda(func)', desc: '包装函数入链' },
+              { sig: '@chain', desc: '装饰器写法，等价效果' },
+            ],
+          },
+          {
+            name: 'RunnableParallel', importPath: 'langchain_core.runnables',
+            role: '并行准备多个字段；字典字面量 {..} 会自动转成它',
+            methods: [
+              { sig: 'RunnableParallel(a=r1, b=r2)', desc: '并行执行，输出 dict', note: '每个值必须是 Runnable 或可调用对象' },
+            ],
+          },
+          {
+            name: 'RunnablePassthrough', importPath: 'langchain_core.runnables',
+            role: '原样透传输入，常用来把用户问题动态送进提示词',
+            methods: [
+              { sig: 'RunnablePassthrough()', desc: '原样透传' },
+              { sig: '.assign(query=...)', desc: '透传同时追加字段' },
+            ],
+          },
+        ],
+      },
+      {
+        type: 'api',
+        title: '④ RAG 数据连接',
+        classes: [
+          {
+            name: '文档加载器 Loader', importPath: 'langchain_community.document_loaders',
+            symbol: 'WebBaseLoader, PyPDFLoader, TextLoader, CSVLoader, DirectoryLoader',
+            role: '统一接口 load() → Document 列表',
+            methods: [
+              { sig: 'WebBaseLoader(web_path=[..]).load()', desc: '网页' },
+              { sig: 'PyPDFLoader(path).load()', desc: 'PDF' },
+              { sig: 'TextLoader / CSVLoader / JSONLoader', desc: 'TXT / CSV / JSON' },
+              { sig: 'DirectoryLoader(path).load()', desc: '整目录' },
+            ],
+          },
+          {
+            name: 'RecursiveCharacterTextSplitter', importPath: 'langchain_text_splitters',
+            role: '按字符递归切分文档',
+            methods: [
+              { sig: 'RecursiveCharacterTextSplitter(chunk_size, chunk_overlap)', desc: '构造切分器' },
+              { sig: '.split_documents(docs)', desc: '切分 Document 列表' },
+              { sig: '.split_text(text)', desc: '切分纯文本' },
+            ],
+          },
+          {
+            name: 'Chroma（向量库）', importPath: 'langchain_chroma',
+            role: '向量存储与检索',
+            methods: [
+              { sig: 'Chroma.from_documents(documents, embedding)', desc: '用 Document 列表建库' },
+              { sig: '.similarity_search(query)', desc: '相似检索' },
+              { sig: '.similarity_search_with_score(query)', desc: '带分数（Chroma 默认 L2，越小越近）' },
+              { sig: '.as_retriever()', desc: '转成统一 Retriever，换库不改查询代码' },
+            ],
+            note: '同层还有 FAISS（需 faiss-cpu）、BM25Retriever（需 rank_bm25，精确术语）、EnsembleRetriever（混合检索，weights 调权重）。',
+          },
+        ],
+      },
+      {
+        type: 'api',
+        title: '⑤ Agent 与工具（V1.0 主战场）',
+        classes: [
+          {
+            name: '@tool', importPath: 'langchain.tools',
+            role: '把函数变成工具；docstring 就是给模型看的说明书',
+            methods: [
+              { sig: '@tool\n def fn(...):', desc: '装饰函数，类型标注自动生成 JSON Schema', note: 'docstring 写含糊会选错工具' },
+            ],
+          },
+          {
+            name: 'create_agent', importPath: 'langchain.agents',
+            role: 'V1.0 唯一的 Agent 创建入口（底层 LangGraph 循环）',
+            methods: [
+              { sig: 'create_agent(model, tools, system_prompt, checkpointer, middleware, response_format)', desc: '创建 Agent', note: '返回可 invoke 的图对象' },
+              { sig: '.invoke({"messages": [...]}, config={"configurable": {"thread_id": ...}})', desc: '调用；config 传 thread_id 区分会话' },
+              { sig: 'result["messages"][-1].content', desc: '取最终答案（返回是含中间步骤的 dict）' },
+              { sig: 'result["structured_response"]', desc: '传 response_format 后取校验对象' },
+            ],
+          },
+          {
+            name: 'InMemorySaver', importPath: 'langgraph.checkpoint.memory',
+            role: 'checkpointer：状态持久化，实现多轮记忆',
+            methods: [
+              { sig: 'InMemorySaver()', desc: '内存版，传给 create_agent(checkpointer=...)', note: '生产换持久化 saver；副作用节点要幂等键' },
+            ],
+          },
+          {
+            name: 'AgentMiddleware', importPath: 'langchain.agents.middleware',
+            role: '自定义中间件基类，可挂多个钩子',
+            methods: [
+              { sig: '.before_model(state)', desc: '模型调用前' },
+              { sig: '.after_model(state)', desc: '模型调用后' },
+              { sig: '.before_agent / .after_agent', desc: '整次 invoke 各一次' },
+              { sig: '.wrap_model_call / .wrap_tool_call', desc: '包裹型，可重试 / 短路' },
+            ],
+            note: '优先用内置：PIIMiddleware / SummarizationMiddleware / HumanInTheLoopMiddleware / ModelCallLimitMiddleware / ToolCallLimitMiddleware。钩子签名曾变动，落地前核对版本。',
+          },
+        ],
+      },
+      {
+        type: 'api',
+        title: '⑥ 服务化（LangServe）',
+        classes: [
+          {
+            name: 'add_routes', importPath: 'langserve',
+            role: '把 Runnable / 链挂成 REST API',
+            methods: [
+              { sig: 'add_routes(app, chain, path="/qa")', desc: '一行部署，自动生成 /invoke /stream /batch /playground 与 /docs' },
+            ],
+            note: '请求体别猜：单输入链与多变量字典链的 schema 不同，打开 /docs 看该端点生成的 schema 照着填。',
+          },
+          {
+            name: 'RemoteRunnable', importPath: 'langserve',
+            role: '客户端调用远端服务，实现 Runnable 接口',
+            methods: [
+              { sig: 'RemoteRunnable(url).invoke({..})', desc: '远程调用，也能 .batch() / .stream()' },
+            ],
+          },
+        ],
+      },
+      {
+        type: 'callout',
+        tone: 'warning',
+        title: '落地前核对',
+        text: '① import 路径按装的版本验（core / langchain / community / langgraph 各有归属）；② 请求体打开 /docs 看 schema；③ response_format 与自定义中间件钩子签名讲义只给机制、曾变动；④ Python 3.10+，部分检索器要额外装 rank_bm25 / faiss-cpu。',
+      },
+    ],
+  },
+  {
+    id: 'sources',
+    num: '09',
     tag: 'SOURCES',
     title: '来源与可信度',
     desc: '这些不是"公认排名"（无独立评测可量化），而是按一手性、版本标注、可复现性、结构完整性筛出来的。',

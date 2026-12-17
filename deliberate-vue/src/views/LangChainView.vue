@@ -32,6 +32,64 @@ function cellLines(s: string): string[] {
   return s.split('\n')
 }
 
+/** HTML 转义（高亮器先转义每段文本，避免注入） */
+function esc(s: string): string {
+  return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+}
+
+const PY_KEYWORDS = new Set([
+  'from', 'import', 'as', 'def', 'class', 'return', 'if', 'elif', 'else',
+  'for', 'in', 'not', 'and', 'or', 'is', 'None', 'True', 'False',
+  'await', 'async', 'pass', 'with', 'try', 'except', 'finally', 'while',
+  'lambda', 'yield', 'raise', 'assert', 'del', 'global', 'nonlocal',
+  'break', 'continue',
+])
+const PY_BUILTINS = new Set([
+  'print', 'len', 'str', 'int', 'float', 'list', 'dict', 'set', 'tuple',
+  'range', 'isinstance', 'super', 'self', 'type', 'bool',
+])
+
+/**
+ * 轻量 Python 语法高亮：单遍 token 化，每段文本都先转义，安全零依赖。
+ * 顺序：注释 → 字符串 → 装饰器 → 数字 → 标识符（关键字/内置/函数名）。
+ */
+function highlightPython(code: string): string {
+  const re = /(#[^\n]*)|("""[\s\S]*?"""|'''[\s\S]*?'''|"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*')|(@[A-Za-z_]\w*)|(\b\d+(?:\.\d+)?\b)|([A-Za-z_]\w*)/g
+  const wrap = (cls: string, txt: string) => `<span class="tok-${cls}">${esc(txt)}</span>`
+  let out = ''
+  let last = 0
+  let m: RegExpExecArray | null
+  while ((m = re.exec(code)) !== null) {
+    out += esc(code.slice(last, m.index))
+    const t = m[0]
+    if (m[1]) out += wrap('comment', t)
+    else if (m[2]) out += wrap('string', t)
+    else if (m[3]) out += wrap('decorator', t)
+    else if (m[4]) out += wrap('number', t)
+    else if (m[5]) {
+      if (PY_KEYWORDS.has(t)) out += wrap('keyword', t)
+      else if (PY_BUILTINS.has(t)) out += wrap('builtin', t)
+      else if (code[re.lastIndex] === '(') out += wrap('func', t)
+      else out += esc(t)
+    }
+    last = re.lastIndex
+  }
+  out += esc(code.slice(last))
+  return out
+}
+
+/** 按语言分派高亮；未知语言纯转义 */
+function highlightCode(code: string, lang?: string): string {
+  const l = (lang || '').toLowerCase()
+  if (l === 'python' || l === 'py') return highlightPython(code)
+  return esc(code)
+}
+
+/** 从类名推断 import 的标识符（处理「Message 家族」「Runnable（统一接口）」等展示名） */
+function importSymbol(name: string): string {
+  return name.replace(/\s.*$/, '').replace(/（.*$/, '').replace(/@/, '')
+}
+
 /** 滚动到章节并高亮导航 */
 function goSection(id: string) {
   activeId.value = id
@@ -171,7 +229,7 @@ const totalBlocks = computed(() => sections.reduce((n, s) => n + s.blocks.length
                     {{ copiedIdx === bi ? '✓ COPIED' : '⧉ COPY' }}
                   </button>
                 </div>
-                <pre><code>{{ block.code }}</code></pre>
+                <pre><code v-html="highlightCode(block.code || '', block.lang)"></code></pre>
               </div>
 
               <!-- CARDS -->
@@ -201,6 +259,32 @@ const totalBlocks = computed(() => sections.reduce((n, s) => n + s.blocks.length
                   <span class="pill-label mono">{{ p.label }}</span>
                   <span class="pill-text">{{ p.text }}</span>
                 </div>
+              </div>
+
+              <!-- API 类文档 -->
+              <div v-else-if="block.type === 'api'" class="api-group">
+                <div v-if="block.title" class="api-group-title mono">// {{ block.title }}</div>
+                <article v-for="(cls, ci) in block.classes" :key="ci" class="api-class">
+                  <header class="api-class-head">
+                    <div class="api-class-name">
+                      <span class="api-bracket mono">&lt;</span>
+                      <span class="mono">{{ cls.name }}</span>
+                      <span class="api-bracket mono">&gt;</span>
+                    </div>
+                    <div class="api-import mono">from {{ cls.importPath }} import {{ cls.symbol || importSymbol(cls.name) }}</div>
+                  </header>
+                  <p class="api-role">{{ cls.role }}</p>
+                  <div class="api-methods">
+                    <div v-for="(meth, mi) in cls.methods" :key="mi" class="api-method">
+                      <div class="api-sig mono">{{ meth.sig }}</div>
+                      <div class="api-method-body">
+                        <span class="api-desc">{{ meth.desc }}</span>
+                        <span v-if="meth.note" class="api-note">↳ {{ meth.note }}</span>
+                      </div>
+                    </div>
+                  </div>
+                  <div v-if="cls.note" class="api-class-note mono">! {{ cls.note }}</div>
+                </article>
               </div>
             </template>
           </div>
@@ -423,6 +507,14 @@ const totalBlocks = computed(() => sections.reduce((n, s) => n + s.blocks.length
 .copy-btn:hover { color: var(--c); border-color: var(--c); }
 .code-block pre { margin: 0; padding: 16px 18px; overflow-x: auto; }
 .code-block code { font-family: var(--font-mono); font-size: 12px; line-height: 1.7; color: #b9d4ff; white-space: pre; }
+/* 语法高亮 token（v-html 注入，需 :deep） */
+.code-block :deep(.tok-keyword)   { color: #ff7edb; font-weight: 600; }
+.code-block :deep(.tok-string)    { color: #9ae88a; }
+.code-block :deep(.tok-comment)   { color: #6b7b9c; font-style: italic; }
+.code-block :deep(.tok-number)    { color: #f5b971; }
+.code-block :deep(.tok-decorator) { color: #7ee0ff; }
+.code-block :deep(.tok-func)      { color: #7fd1ff; }
+.code-block :deep(.tok-builtin)   { color: #c9a7ff; }
 
 /* CARDS */
 .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; }
@@ -460,6 +552,35 @@ const totalBlocks = computed(() => sections.reduce((n, s) => n + s.blocks.length
 .pill { display: flex; align-items: center; gap: 9px; padding: 8px 12px; border: 1px solid var(--line); background: rgba(255,255,255,0.02); }
 .pill-label { font-size: 9px; color: var(--c); padding: 2px 7px; border: 1px solid color-mix(in srgb, var(--c) 40%, transparent); }
 .pill-text { font-size: 12px; color: #d5e0f7; }
+
+/* API 类文档 */
+.api-group { display: flex; flex-direction: column; gap: 14px; }
+.api-group-title { font-size: 11px; letter-spacing: 0.12em; color: var(--c); padding-bottom: 4px; }
+.api-class {
+  border: 1px solid var(--line);
+  background: linear-gradient(115deg, color-mix(in srgb, var(--c) 4%, transparent), transparent 35%), var(--bg-panel);
+  padding: 16px 18px;
+  clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 12px, 100% 100%, 0 100%);
+  transition: border-color 0.2s;
+}
+.api-class:hover { border-color: color-mix(in srgb, var(--c) 40%, transparent); }
+.api-class-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 10px 18px; margin-bottom: 8px; }
+.api-class-name { display: flex; align-items: center; gap: 3px; font-size: 17px; font-weight: 700; color: #fff; text-shadow: 0 0 12px color-mix(in srgb, var(--c) 40%, transparent); }
+.api-bracket { color: var(--c); font-size: 14px; }
+.api-import { font-size: 10px; color: var(--text-dim); word-break: break-all; }
+.api-import::first-line { color: var(--c); }
+.api-role { font-size: 12px; line-height: 1.6; color: var(--text-secondary); margin-bottom: 14px; }
+.api-methods { display: flex; flex-direction: column; border-top: 1px solid var(--line); }
+.api-method { display: grid; grid-template-columns: minmax(180px, 40%) 1fr; gap: 14px; padding: 9px 0; border-bottom: 1px solid var(--line); align-items: start; }
+.api-method:last-child { border-bottom: none; }
+.api-sig { font-size: 11px; color: #7fd1ff; line-height: 1.5; word-break: break-word; }
+.api-method-body { display: flex; flex-direction: column; gap: 3px; }
+.api-desc { font-size: 11.5px; color: #d5e0f7; line-height: 1.55; }
+.api-note { font-size: 10.5px; color: #f5b971; line-height: 1.5; }
+.api-class-note { margin-top: 12px; padding: 8px 11px; font-size: 10.5px; line-height: 1.6; color: #f5b971; border-left: 2px solid #f59e0b; background: rgba(245,158,11,0.06); }
+@media (max-width: 640px) {
+  .api-method { grid-template-columns: 1fr; gap: 4px; }
+}
 
 /* FOOTER */
 .lc-footer {
