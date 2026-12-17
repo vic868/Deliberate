@@ -134,6 +134,15 @@ groups:
         path: '/mq'
         count: 23
         desc: 'Kafka · RabbitMQ · RocketMQ'
+      - id: 'kafka'
+        name: 'Kafka 3D 沙盘'
+        en: 'KAFKA 3D'
+        icon: '≋'
+        color: '#38bdf8'
+        path: '/kafka'
+        count: 11
+        desc: '3D 架构沙盘 · 生产消费 · 副本数据流'
+        ready: true
       - id: 'bigdata'
         name: '大数据'
         en: 'BIG DATA'

@@ -19,8 +19,10 @@ function toggleGroup(en: string) {
   openGroups.value[en] = !openGroups.value[en]
 }
 
-/** K8s 沙盘页（原 HTML iframe 版 + Vue 组件版）：主内容区铺满，无内边距 */
-const isSandbox = computed(() => route.name === 'k8s' || route.name === 'k8s-3d')
+/** 沙盘页（K8s iframe 版 / K8s Vue 组件版 / Kafka 版）：主内容区铺满，无内边距 */
+const isSandbox = computed(
+  () => route.name === 'k8s' || route.name === 'k8s-3d' || route.name === 'kafka',
+)
 
 /** 切换沙盘抽屉菜单；点击菜单项导航后自动收起 */
 function toggleSandboxNav() {

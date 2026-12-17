@@ -18,6 +18,11 @@ const specialComponentRoutes = [
     name: 'k8s-3d',
     component: () => import('../components/K8sSandbox3D.vue'),
   },
+  {
+    path: '/kafka',
+    name: 'kafka',
+    component: () => import('../views/KafkaView.vue'),
+  },
 ]
 
 /** 已由专属组件接管的 id，不再生成通用分类页，避免路由重复 */

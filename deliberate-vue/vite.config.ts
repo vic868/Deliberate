@@ -5,13 +5,20 @@ import { defineConfig, type Plugin } from 'vite'
 import vue from '@vitejs/plugin-vue'
 import vueJsx from '@vitejs/plugin-vue-jsx'
 import vueDevTools from 'vite-plugin-vue-devtools'
+import KAFKA_SCENE from './src/data/kafkaScene'
 
 /** 原始 K8s 3D 沙盘源文件（保持内容与效果 100% 不变） */
 const K8S_SANDBOX_SOURCE = fileURLToPath(
   new URL('../9-k8s/kubernetes_3d.html', import.meta.url),
 )
 
+/** 通用 3D 知识引擎源文件（3d (1).html，作为 Kafka 沙盘底座） */
+const KAFKA_SANDBOX_SOURCE = fileURLToPath(
+  new URL('../3-mq/2-Kafka/3d (1).html', import.meta.url),
+)
+
 const SANDBOX_ROUTE = '/k8s-sandbox.html'
+const KAFKA_ROUTE = '/kafka-sandbox.html'
 
 /**
  * 读取沙盘 HTML，并在不改动磁盘源文件的前提下注入通信脚本：
@@ -48,6 +55,30 @@ function readSandboxHtml(): string {
     html = html.replace(deselectAnchor, deselectBridge)
   }
 
+  return html
+}
+
+/**
+ * 读取通用 3D 引擎 HTML，在不改动磁盘源文件的前提下注入 Kafka 场景：
+ * 在 `const loadedThemes = [...BUILTIN_SCENES];` 之后把 Kafka 场景 unshift 到首位，
+ * 引擎启动时 loadScene(loadedThemes[0]) 即默认渲染 Kafka，主题下拉框仍可切回 K8s/RAG。
+ * 引擎自带的 3D/数据流/语音/详情/测验全部保留。
+ */
+function readKafkaHtml(): string {
+  let html = fs.readFileSync(KAFKA_SANDBOX_SOURCE, 'utf-8')
+
+  const anchor = 'const loadedThemes = [...BUILTIN_SCENES];'
+  const sceneJson = JSON.stringify(KAFKA_SCENE)
+  const injection =
+    anchor +
+    '\n    // === 知识库注入：Kafka 场景设为默认主题 ===' +
+    '\n    try { loadedThemes.unshift(' + sceneJson + '); } catch (e) { console.warn("Kafka 场景注入失败", e); }'
+
+  if (html.includes(anchor)) {
+    html = html.replace(anchor, injection)
+  } else {
+    console.warn('[kafka-sandbox] 未找到注入锚点，将加载引擎默认场景')
+  }
   return html
 }
 
@@ -101,9 +132,59 @@ function k8sSandboxPlugin(): Plugin {
   }
 }
 
+/**
+ * Vite 插件：把通用 3D 引擎（含注入的 Kafka 场景）挂载到知识库。
+ * - dev / preview：中间件读盘返回注入后的 HTML
+ * - build：emitFile 注入到 dist 产物
+ */
+function kafkaSandboxPlugin(): Plugin {
+  return {
+    name: 'kafka-sandbox',
+    configureServer(server) {
+      server.middlewares.use((req, res, next) => {
+        if ((req.url || '').split('?')[0] !== KAFKA_ROUTE) return next()
+        try {
+          res.statusCode = 200
+          res.setHeader('Content-Type', 'text/html; charset=utf-8')
+          res.setHeader('Cache-Control', 'no-store')
+          res.end(readKafkaHtml())
+        } catch {
+          res.statusCode = 500
+          res.setHeader('Content-Type', 'text/plain; charset=utf-8')
+          res.end('[kafka-sandbox] 无法读取源文件：' + KAFKA_SANDBOX_SOURCE)
+        }
+      })
+    },
+    configurePreviewServer(server) {
+      server.middlewares.use((req, res, next) => {
+        if ((req.url || '').split('?')[0] !== KAFKA_ROUTE) return next()
+        try {
+          res.statusCode = 200
+          res.setHeader('Content-Type', 'text/html; charset=utf-8')
+          res.end(readKafkaHtml())
+        } catch {
+          res.statusCode = 500
+          res.end('[kafka-sandbox] 无法读取源文件')
+        }
+      })
+    },
+    generateBundle() {
+      try {
+        this.emitFile({
+          type: 'asset',
+          fileName: 'kafka-sandbox.html',
+          source: readKafkaHtml(),
+        })
+      } catch {
+        console.warn('[kafka-sandbox] 构建时未找到源文件，已跳过注入。')
+      }
+    },
+  }
+}
+
 // https://vite.dev/config/
 export default defineConfig({
-  plugins: [vue(), vueJsx(), vueDevTools(), k8sSandboxPlugin()],
+  plugins: [vue(), vueJsx(), vueDevTools(), k8sSandboxPlugin(), kafkaSandboxPlugin()],
   resolve: {
     alias: {
       '@': fileURLToPath(new URL('./src', import.meta.url)),

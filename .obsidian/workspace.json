@@ -25,12 +25,14 @@
             "id": "fc008af45dd48025",
             "type": "leaf",
             "state": {
-              "type": "excalidraw",
+              "type": "markdown",
               "state": {
-                "file": "9-k8s/k8s.excalidraw.md"
+                "file": "2-redis/一次讲透Redis（详细整理版）.md",
+                "mode": "preview",
+                "source": true
               },
-              "icon": "excalidraw-icon",
-              "title": "k8s.excalidraw"
+              "icon": "lucide-file",
+              "title": "一次讲透Redis（详细整理版）"
             }
           }
         ],
@@ -341,29 +343,28 @@
           }
         ],
         "direction": "vertical",
-        "x": 388,
-        "y": 121,
-        "width": 1024,
-        "height": 800,
-        "maximize": true,
+        "x": 0,
+        "y": 39,
+        "width": 1743,
+        "height": 1130,
+        "maximize": false,
         "zoom": 0
       }
     ]
   },
   "active": "fc008af45dd48025",
   "lastOpenFiles": [
+    "9-k8s/k8s.excalidraw.md",
+    "deliberate-vue/src/views/KafkaView.vue",
+    "deliberate-vue/__unconfig_vite.config.ts",
+    "deliberate-vue/src/data/kafkaScene.ts",
     "deliberate-vue/src/components/K8sSandbox3D.vue.txt",
     "deliberate-vue/src/data/menu.yaml",
     "deliberate-vue/src/components/K8sSandbox3D.vue",
     "9-k8s/10 张图，说透 Kubernetes 架构和数据流 - 快猫星云Flashcat.pdf",
-    "9-k8s/k8s.excalidraw.md",
-    "deliberate-vue/__unconfig_vite.config.ts",
     "deliberate-vue/src/views/K8sView.vue",
     "deliberate-vue/src/views/CategoryView.vue",
     "deliberate-vue/src/data/knowledge.ts",
-    "deliberate-vue/src/data",
-    "deliberate-vue/pnpm-lock.yaml",
-    "deliberate-vue/node_modules/@vue",
     "deliberate-vue/node_modules/@rolldown/pluginutils/README.md",
     "deliberate-vue/node_modules/@babel/helper-module-transforms/README.md",
     "deliberate-vue/node_modules/@babel/types/README.md",
