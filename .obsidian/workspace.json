@@ -25,12 +25,14 @@
             "id": "fc008af45dd48025",
             "type": "leaf",
             "state": {
-              "type": "excalidraw",
+              "type": "markdown",
               "state": {
-                "file": "9-k8s/k8s.excalidraw.md"
+                "file": "2-redis/一次讲透Redis（详细整理版）.md",
+                "mode": "preview",
+                "source": true
               },
-              "icon": "excalidraw-icon",
-              "title": "k8s.excalidraw"
+              "icon": "lucide-file",
+              "title": "一次讲透Redis（详细整理版）"
             }
           }
         ],
@@ -352,9 +354,13 @@
   },
   "active": "fc008af45dd48025",
   "lastOpenFiles": [
-    "2-redis/redis_3d.html",
+    "3-mq/2-Kafka/apache_kafka_3d.html",
+    "2-redis/一次讲透Redis.md",
     "4-db/mysql_3d (1).html",
     "4-db/mysql_3d.html",
+    "9-k8s/k8s.excalidraw.md",
+    "9-k8s/10 张图，说透 Kubernetes 架构和数据流 - 快猫星云Flashcat.pdf",
+    "2-redis/redis_3d.html",
     "4-db/MYSQL.excalidraw.md",
     "4-db/0-MySQL总览.md",
     "4-db/1-架构与执行流程.md",
@@ -376,20 +382,16 @@
     "9-k8s/Docker编排到底难在哪？ (1).md",
     "9-k8s/Docker编排到底难在哪？（详细整理版）.md",
     "9-k8s/k8s-port-metaphor-detailed.drawio",
-    "9-k8s/k8s.excalidraw.md",
     "9-k8s/kubernetes_3d.html",
     "Pasted image 20261217104853.png",
-    "9-k8s/10 张图，说透 Kubernetes 架构和数据流 - 快猫星云Flashcat.pdf",
     "9-k8s/K8s避坑指南：从入门到生产实战.md",
     "Pasted image 20261216233249.png",
     "9-k8s/K8s避坑指南：从入门到生产实战（详细整理版）.md",
     "9-k8s/K8s从入门到精通：港口隐喻全解.md",
-    "9-k8s/k8s.drawio",
     "1-java/1-juc/ConcurrentHashMap特点解析（详细整理版）.md",
     "6-ai/LLM大模型Agent应用开发实战课程/05-第39章起 RAG企业知识库/RAG.excalidraw.md",
     "6-ai/LLM大模型Agent应用开发实战课程/05-第39章起 RAG企业知识库/大模型总幻觉？RAG 一次讲透（详细整理版）.md",
     "6-ai/LLM大模型Agent应用开发实战课程/05-第39章起 RAG企业知识库/大模型总幻觉？RAG 一次讲透.md",
-    "6-ai/LLM大模型Agent应用开发实战课程/05-第39章起 RAG企业知识库/第 42 章｜Embedding 与 Vector Database-(框架版本)（向量化与向量数据库实战）-obisidian.md",
     "2-redis/Redis-架构与面试-总览.png",
     "6-ai/LLM大模型Agent应用开发实战课程/03-第20-28章 LangChain/StateGraph数据结构-P1构建期.drawio.svg",
     "6-ai/LLM大模型Agent应用开发实战课程/03-第20-28章 LangChain/StateGraph数据结构-P1构建期.drawio.png",
