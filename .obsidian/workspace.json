@@ -41,10 +41,10 @@
             "state": {
               "type": "excalidraw",
               "state": {
-                "file": "2-redis/redis.excalidraw.md"
+                "file": "3-mq/2-Kafka/0-概念脑图.excalidraw.md"
               },
               "icon": "excalidraw-icon",
-              "title": "redis.excalidraw"
+              "title": "0-概念脑图.excalidraw"
             }
           }
         ],
@@ -366,10 +366,11 @@
   },
   "active": "cbd20d16adbf3456",
   "lastOpenFiles": [
+    "Pasted image 20261217192937.png",
+    "9-k8s/k8s.excalidraw.md",
+    "2-redis/redis.excalidraw.md",
     "Pasted image 20261217192703.png",
     "2-redis/一次讲透Redis（详细整理版）.md",
-    "2-redis/redis.excalidraw.md",
-    "9-k8s/k8s.excalidraw.md",
     "deliberate-vue/src/views/KafkaView.vue",
     "deliberate-vue/__unconfig_vite.config.ts",
     "deliberate-vue/src/data/kafkaScene.ts",
@@ -411,7 +412,6 @@
     "6-ai/LLM大模型Agent应用开发实战课程/电商服务-V2-LangChain聊天入口.drawio.png",
     "Pasted image 20261209132943.png",
     "Pasted image 20261209132631.png",
-    "6-ai/LLM大模型Agent应用开发实战课程/电商服务-V1-基础流程.drawio.png",
     "8-spring/spring-logback/未命名.canvas",
     "未命名.canvas"
   ]
