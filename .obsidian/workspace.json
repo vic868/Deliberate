@@ -359,13 +359,15 @@
         "y": 39,
         "width": 1743,
         "height": 1130,
-        "maximize": false,
+        "maximize": true,
         "zoom": 0
       }
     ]
   },
-  "active": "cbd20d16adbf3456",
+  "active": "de095baaa25706ad",
   "lastOpenFiles": [
+    "1-java/1-juc/虚拟线程凭什么扛住万级并发.md",
+    "3-mq/2-Kafka/0-概念脑图.excalidraw.md",
     "Pasted image 20261217192937.png",
     "9-k8s/k8s.excalidraw.md",
     "2-redis/redis.excalidraw.md",
@@ -402,7 +404,6 @@
     "deliberate-vue/node_modules/npm-normalize-package-bin/README.md",
     "deliberate-vue/node_modules/read-package-json-fast/README.md",
     "deliberate-vue/node_modules/cross-spawn/README.md",
-    "deliberate-vue/node_modules/argsclopts/README.md",
     "deliberate-vue/src/assets/logo.svg",
     "Pasted image 20261217104853.png",
     "Pasted image 20261216233249.png",
@@ -411,7 +412,6 @@
     "6-ai/LLM大模型Agent应用开发实战课程/03-第20-28章 LangChain/StateGraph数据结构-P1构建期.drawio.png",
     "6-ai/LLM大模型Agent应用开发实战课程/电商服务-V2-LangChain聊天入口.drawio.png",
     "Pasted image 20261209132943.png",
-    "Pasted image 20261209132631.png",
     "8-spring/spring-logback/未命名.canvas",
     "未命名.canvas"
   ]
