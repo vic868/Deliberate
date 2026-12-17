@@ -1,0 +1,1676 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MySQL 3D Interactive Architecture & Observability Sandbox</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; user-select: none; }
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
+      background: radial-gradient(circle at 50% 42%, #141d2e 0%, #0a0f1a 100%);
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+      color: #e2e8f0;
+    }
+    #canvas-container { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 1; }
+    .hud-glass {
+      background: rgba(13, 19, 33, 0.78);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(148, 163, 184, 0.18);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+    }
+    .nav-tab {
+      position: relative;
+      color: #94a3b8;
+      transition: color 0.2s;
+    }
+    .nav-tab:hover { color: #e2e8f0; }
+    .nav-tab.active { color: #38bdf8; font-weight: 600; }
+    .nav-tab.active::after {
+      content: "";
+      position: absolute;
+      left: 0; right: 0; bottom: -8px; height: 2px;
+      background: linear-gradient(90deg, #38bdf8, #6366f1);
+      box-shadow: 0 0 8px rgba(56, 189, 248, 0.8);
+      border-radius: 2px;
+    }
+    .pill-btn.active {
+      background: rgba(56, 189, 248, 0.22);
+      color: #7dd3fc;
+      border-color: rgba(56, 189, 248, 0.5);
+    }
+    /* 语音声波动画 */
+    .wave-bar {
+      display: inline-block; width: 2.5px; height: 9px; margin: 0 1px;
+      background: #38bdf8; border-radius: 2px;
+      animation: wavePulse 0.8s infinite ease-in-out;
+    }
+    .wave-bar:nth-child(2) { animation-delay: 0.15s; }
+    .wave-bar:nth-child(3) { animation-delay: 0.3s; }
+    .wave-bar:nth-child(4) { animation-delay: 0.45s; }
+    .wave-paused .wave-bar { animation: none; height: 3px; background: #64748b; }
+    @keyframes wavePulse {
+      0%, 100% { height: 3px; }
+      50% { height: 13px; }
+    }
+    /* 渐变进度滑块 */
+    input[type="range"].cyber-slider {
+      -webkit-appearance: none; appearance: none;
+      height: 5px; border-radius: 999px;
+      background: linear-gradient(90deg, #0284c7 0%, #38bdf8 50%, #334155 100%);
+      outline: none;
+    }
+    input[type="range"].cyber-slider::-webkit-slider-thumb {
+      -webkit-appearance: none; appearance: none;
+      width: 14px; height: 14px; border-radius: 50%;
+      background: #38bdf8; border: 2px solid #e0f2fe;
+      box-shadow: 0 0 10px rgba(56, 189, 248, 0.9);
+      cursor: pointer;
+    }
+    ::-webkit-scrollbar { width: 4px; height: 4px; }
+    ::-webkit-scrollbar-track { background: rgba(15, 23, 42, 0.3); }
+    ::-webkit-scrollbar-thumb { background: rgba(100, 116, 139, 0.5); border-radius: 3px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(148, 163, 184, 0.8); }
+  </style>
+</head>
+<body>
+  <!-- 3D 渲染画布 -->
+  <div id="canvas-container"></div>
+
+  <!-- 顶部双层磨砂导航栏 -->
+  <header class="fixed top-0 left-0 right-0 z-30 hud-glass border-t-0 border-x-0">
+    <!-- 第一行：品牌标题 + 语音与 JSON 控制 -->
+    <div class="px-4 py-2 flex flex-wrap items-center justify-between gap-2 border-b border-slate-700/50">
+      <div class="flex items-center gap-2.5">
+        <div class="w-7 h-7 rounded-lg bg-gradient-to-br from-sky-500 via-blue-600 to-indigo-600 flex items-center justify-center shadow-[0_0_14px_rgba(56,189,248,0.5)]">
+          <svg class="w-4 h-4 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <ellipse cx="12" cy="5" rx="8" ry="3" stroke-width="2" />
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 5v14c0 1.66 3.58 3 8 3s8-1.34 8-3V5M4 12c0 1.66 3.58 3 8 3s8-1.34 8-3" />
+          </svg>
+        </div>
+        <div class="flex items-baseline gap-2">
+          <span class="text-xs font-bold tracking-wide text-sky-400">InnoSight</span>
+          <span class="text-slate-600 text-xs">|</span>
+          <h1 class="text-xs sm:text-sm font-semibold text-slate-100 tracking-tight">MySQL 3D Interactive Architecture &amp; Observability Sandbox</h1>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <!-- 语音控制胶囊 -->
+        <div class="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-900/80 border border-slate-700/80">
+          <button id="btn-voice-toggle" class="flex items-center gap-1.5 text-[11px] font-medium text-sky-300 hover:text-sky-200 cursor-pointer">
+            <span id="top-wave" class="wave-paused inline-flex items-center h-3.5">
+              <span class="wave-bar"></span><span class="wave-bar"></span><span class="wave-bar"></span><span class="wave-bar"></span>
+            </span>
+            <span id="voice-label">语音讲解: 关</span>
+          </button>
+          <span class="text-slate-700">|</span>
+          <select id="voice-speed" class="bg-transparent text-[10.5px] text-slate-300 focus:outline-none cursor-pointer" title="朗读语速">
+            <option value="0.8" class="bg-slate-900">0.8x</option>
+            <option value="1.0" class="bg-slate-900" selected>1.0x</option>
+            <option value="1.2" class="bg-slate-900">1.2x</option>
+            <option value="1.5" class="bg-slate-900">1.5x</option>
+          </select>
+        </div>
+
+        <button id="btn-json" class="px-2.5 py-1 rounded-lg text-[11px] font-medium bg-slate-800/90 hover:bg-slate-700 text-emerald-300 border border-slate-700/80 transition cursor-pointer">
+          { } JSON 拓扑
+        </button>
+      </div>
+    </div>
+
+    <!-- 第二行：视图模式 Tab + 版本场景切换胶囊 -->
+    <div class="px-4 py-1.5 flex flex-wrap items-center justify-between gap-2 bg-slate-950/35">
+      <nav class="flex items-center gap-5 text-xs">
+        <button data-tab="topology" class="nav-tab active py-0.5 cursor-pointer">Cluster Topology</button>
+        <button data-tab="trace" class="nav-tab py-0.5 cursor-pointer">Data Flow Trace</button>
+        <button data-tab="quiz" class="nav-tab py-0.5 cursor-pointer">故障排障闯关 (Quiz Mode)</button>
+        <button data-tab="cheat" class="nav-tab py-0.5 cursor-pointer">核心速查 (Cheatsheet)</button>
+      </nav>
+
+      <div class="flex items-center gap-2">
+        <span class="text-[10.5px] text-slate-400 hidden sm:inline">演进场景:</span>
+        <select id="scenario-select" class="bg-slate-900/90 text-sky-200 text-[11px] font-medium rounded-full px-3 py-1 border border-slate-700/80 focus:outline-none focus:border-sky-500 cursor-pointer max-w-[270px]"></select>
+      </div>
+    </div>
+  </header>
+
+  <!-- 左侧悬浮玻璃面板：AI Agent & Component Health -->
+  <aside id="left-panel" class="fixed top-[92px] left-3 z-20 w-64 hud-glass rounded-xl overflow-hidden flex flex-col max-h-[calc(100vh-175px)] transition-all">
+    <div class="px-3 py-2 border-b border-slate-700/60 flex items-center justify-between bg-slate-900/40">
+      <span class="text-[11px] font-semibold text-slate-200">AI Agent &amp; Component Health</span>
+      <button id="btn-collapse-left" class="text-slate-400 hover:text-white text-xs px-1 cursor-pointer" title="折叠面板">◀</button>
+    </div>
+
+    <div class="p-2.5 overflow-y-auto flex-1 space-y-3">
+      <!-- AI Agent 智能分析卡片 -->
+      <div class="rounded-lg bg-slate-900/75 border border-sky-500/30 p-2.5 space-y-1.5">
+        <div class="flex items-center gap-2">
+          <div class="w-5 h-5 rounded-md bg-indigo-500/25 border border-indigo-400/40 flex items-center justify-center text-[11px]">🤖</div>
+          <span class="text-[11px] font-bold text-sky-300">AI Agent 智能诊断</span>
+        </div>
+        <p id="ai-agent-text" class="text-[10.5px] text-slate-300 leading-relaxed">
+          AI 智能分析：当前 InnoDB 引擎运行平稳，Buffer Pool 命中率 99.4%，Redo Log 刷盘延迟 0.8ms。
+        </p>
+      </div>
+
+      <!-- 组件健康列表（按分区动态生成） -->
+      <div id="health-list" class="space-y-2.5"></div>
+    </div>
+  </aside>
+  <button id="btn-expand-left" class="hidden fixed top-[92px] left-3 z-20 hud-glass rounded-xl px-2.5 py-2 text-[11px] font-semibold text-sky-300 cursor-pointer">
+    AI 监控 ▶
+  </button>
+
+  <!-- 右侧悬浮玻璃面板：交互学习与演练 Interactive Practice -->
+  <aside id="right-panel" class="fixed top-[92px] right-3 z-20 w-80 sm:w-[335px] hud-glass rounded-xl overflow-hidden flex flex-col max-h-[calc(100vh-175px)] transition-all">
+    <div class="px-3 py-2 border-b border-slate-700/60 flex items-center justify-between bg-slate-900/40">
+      <span class="text-[11px] font-semibold text-slate-200">交互学习与演练 (Interactive Practice)</span>
+      <button id="btn-collapse-right" class="text-slate-400 hover:text-white text-xs px-1 cursor-pointer" title="折叠面板">▶</button>
+    </div>
+
+    <!-- 顶部场景概览 + 3 个快捷操作按钮 -->
+    <div class="p-3 border-b border-slate-700/60 space-y-2 bg-slate-950/30">
+      <div class="text-[10.5px] text-slate-400">
+        当前场景：<span id="right-scenario-name" class="text-sky-300 font-semibold">-</span>
+      </div>
+      <div class="grid grid-cols-1 gap-1.5">
+        <button id="btn-start-fault" class="w-full py-1.5 rounded-lg text-[11px] font-semibold bg-gradient-to-r from-blue-600 to-sky-600 hover:from-blue-500 hover:to-sky-500 text-white shadow-md transition cursor-pointer">
+          开始排障演练 (v5.0 锁表与延迟)
+        </button>
+        <div class="grid grid-cols-2 gap-1.5">
+          <button id="btn-single-step" class="py-1.5 rounded-lg text-[10.5px] font-medium bg-slate-800/90 hover:bg-slate-700 text-slate-200 border border-slate-700 transition cursor-pointer">
+            单步调试 Data Flow
+          </button>
+          <button id="btn-submodule-mode" class="py-1.5 rounded-lg text-[10.5px] font-medium bg-slate-800/90 hover:bg-slate-700 text-purple-300 border border-purple-500/40 transition cursor-pointer">
+            子模块: 按点击展开
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 动态内容区（随顶部 4 个 Tab 切换） -->
+    <div class="p-3 overflow-y-auto flex-1 text-xs space-y-3">
+      <div id="panel-topology" class="space-y-3"></div>
+      <div id="panel-trace" class="hidden space-y-2.5"></div>
+      <div id="panel-quiz" class="hidden space-y-3"></div>
+      <div id="panel-cheat" class="hidden space-y-3"></div>
+    </div>
+  </aside>
+  <button id="btn-expand-right" class="hidden fixed top-[92px] right-3 z-20 hud-glass rounded-xl px-2.5 py-2 text-[11px] font-semibold text-sky-300 cursor-pointer">
+    ◀ 演练面板
+  </button>
+
+  <!-- 底部居中媒体播放控制条 -->
+  <footer class="fixed bottom-3 left-1/2 -translate-x-1/2 z-20 flex flex-col items-center w-[94vw] max-w-xl pointer-events-none">
+    <!-- 当前步骤精简提示 -->
+    <div class="hud-glass rounded-lg px-3.5 py-1 mb-1.5 text-center pointer-events-auto max-w-full">
+      <span id="step-badge" class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-sky-500/20 text-sky-300 border border-sky-500/30 mr-1.5">Step 1/8</span>
+      <span id="step-title" class="text-[11px] font-semibold text-white">初始化...</span>
+    </div>
+
+    <!-- 媒体控制条 -->
+    <div class="hud-glass rounded-xl px-3 py-1.5 flex items-center gap-2 w-full pointer-events-auto">
+      <button id="btn-prev" title="上一步" class="p-1 rounded hover:bg-slate-700/70 text-slate-300 hover:text-white transition cursor-pointer">
+        <svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 24 24"><path d="M6 6h2v12H6zm3.5 6l8.5 6V6z"/></svg>
+      </button>
+      <button id="btn-play" title="播放/暂停" class="p-1 rounded bg-sky-600/90 hover:bg-sky-500 text-white transition cursor-pointer">
+        <span id="play-icon" class="text-xs px-1 font-bold">⏸</span>
+      </button>
+      <button id="btn-next" title="下一步" class="p-1 rounded hover:bg-slate-700/70 text-slate-300 hover:text-white transition cursor-pointer">
+        <svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 24 24"><path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z"/></svg>
+      </button>
+
+      <input id="step-slider" type="range" min="0" max="7" value="0" class="cyber-slider flex-1 mx-1 cursor-pointer" />
+
+      <div class="flex items-center gap-1 border-l border-slate-700/70 pl-2">
+        <button id="btn-reset-cam" title="重置视角" class="p-1 rounded hover:bg-slate-700/70 text-slate-300 hover:text-white text-xs cursor-pointer">↺</button>
+        <button id="btn-zoom-in" title="放大视角" class="p-1 rounded hover:bg-slate-700/70 text-slate-300 hover:text-white text-xs cursor-pointer">⊕</button>
+        <button id="btn-zoom-out" title="缩小视角" class="p-1 rounded hover:bg-slate-700/70 text-slate-300 hover:text-white text-xs cursor-pointer">⊖</button>
+      </div>
+    </div>
+  </footer>
+
+  <!-- 右下角视图切换胶囊 -->
+  <div class="fixed bottom-3 right-3 z-20 hud-glass rounded-xl p-1 hidden md:flex items-center gap-1 text-[10.5px]">
+    <button id="pill-3d" class="pill-btn active px-2.5 py-1 rounded-lg border border-transparent font-medium transition cursor-pointer">3D View</button>
+    <button id="pill-drill" class="pill-btn px-2.5 py-1 rounded-lg border border-transparent text-slate-400 hover:text-white font-medium transition cursor-pointer">Component Drilldown</button>
+    <button id="pill-json" class="pill-btn px-2.5 py-1 rounded-lg border border-transparent text-slate-400 hover:text-white font-medium transition cursor-pointer">JSON / SQL View</button>
+  </div>
+
+  <!-- JSON / SQL 拓扑查看弹窗 -->
+  <div id="json-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm p-3">
+    <div class="hud-glass rounded-2xl w-full max-w-3xl max-h-[84vh] flex flex-col overflow-hidden border border-slate-600/60">
+      <div class="px-4 py-3 border-b border-slate-700/80 flex items-center justify-between">
+        <div>
+          <h3 class="text-sm font-bold text-white">SCENE_DATA JSON 拓扑数据源</h3>
+          <p class="text-[11px] text-slate-400">数据与渲染严格分离，可保存为 Git 版本文件或数据库 JSONB</p>
+        </div>
+        <button id="btn-close-json" class="text-slate-400 hover:text-white px-2 py-1 rounded-lg hover:bg-slate-800 cursor-pointer">✕</button>
+      </div>
+      <div class="p-4 overflow-y-auto bg-slate-950/90 flex-1">
+        <pre id="json-content" class="text-[11px] font-mono text-emerald-300 whitespace-pre-wrap leading-relaxed"></pre>
+      </div>
+      <div class="px-4 py-2.5 border-t border-slate-700/80 flex justify-end gap-2">
+        <button id="btn-copy-json" class="px-3 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-xs font-medium cursor-pointer">复制 JSON</button>
+        <button id="btn-close-json-2" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium cursor-pointer">关闭</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. SCENE_DATA — 完整 MySQL 3D 架构、子模块、5 场景与测验 JSON 模型
+    // =========================================================================
+    const SCENE_DATA = {
+      zones: [
+        { id: "client", name: "Client & Proxy", cn: "客户端接入区", x: -16.8, z: -2.2, w: 4.8, d: 7.4, color: "#38bdf8" },
+        { id: "server", name: "MySQL Server Layer", cn: "SQL 与逻辑服务层", x: -7.8, z: -3.2, w: 10.6, d: 9.6, color: "#22d3ee" },
+        { id: "memory", name: "InnoDB Memory & Engine", cn: "内存缓冲与锁机制", x: 4.4, z: -3.2, w: 10.6, d: 9.6, color: "#a855f7" },
+        { id: "disk", name: "InnoDB Disk & Logs", cn: "磁盘表空间与日志", x: 4.4, z: 6.2, w: 10.6, d: 6.8, color: "#f59e0b" },
+        { id: "ha", name: "Replication Cluster", cn: "主从复制与高可用", x: -7.8, z: 6.2, w: 10.6, d: 6.8, color: "#10b981" }
+      ],
+      nodes: [
+        // 1. Client & Proxy
+        {
+          id: "client", name: "App / JDBC Pool", zone: "client", pos: [-16.8, 1.0, -2.2], model: "glass_pod", color: "#38bdf8",
+          protocol: "TCP / MySQL 3306", role: "业务应用、JDBC 连接池（HikariCP）与代理层，复用长连接发起 SQL。",
+          details: "合理配置最大连接数与空闲回收，避免频繁 TCP 握手与认证开销。",
+          keyParams: "maxPoolSize、connectionTimeout、maxLifetime。",
+          pitfalls: "长连接若长期不重置，可能导致 MySQL Server 端会话内存持续上涨。",
+          aiHint: "客户端连接池当前活跃连接 42/200，长连接复用率 98.2%，无排队阻塞。",
+          voiceText: "客户端接入层包含业务应用和 JDBC 连接池，通过 3306 端口复用长连接向 MySQL 发起 SQL 请求。"
+        },
+
+        // 2. MySQL Server Layer
+        {
+          id: "connector", name: "Connector (连接器)", zone: "server", pos: [-10.8, 1.0, -6.0], model: "chip_router", color: "#38bdf8",
+          protocol: "TCP Handshake / Auth", role: "建立客户端连接、身份认证、加载权限表并管理会话生命周期。",
+          details: "认证通过后缓存当前用户权限，后续该连接内的权限判断均依赖此快照。",
+          keyParams: "max_connections、wait_timeout（默认 28800s）。",
+          pitfalls: "修改用户权限后，已存在的长连接不会立刻生效，需新建连接。",
+          aiHint: "连接器鉴权耗时 <0.2ms，当前连接数占 max_connections 的 21%。",
+          voiceText: "连接器负责 TCP 握手、身份认证和权限加载，并通过 wait_timeout 回收空闲连接。",
+          subModules: [
+            { id: "conn-tcp", name: "TCP 握手认证", role: "建立连接与密码校验", detail: "支持 caching_sha2_password 认证插件。", params: "失败报 Access Denied", color: "#7dd3fc", offset: [-1.5, 2.2, -0.8] },
+            { id: "conn-priv", name: "权限表加载", role: "缓存会话权限", detail: "从 mysql.user 读取权限并绑定至当前会话。", params: "重连后新权限生效", color: "#38bdf8", offset: [1.5, 2.2, -0.8] },
+            { id: "conn-wait", name: "wait_timeout", role: "空闲连接回收", detail: "超时自动断开防止连接打满。", params: "默认 8 小时", color: "#0284c7", offset: [0, 2.3, 1.0] }
+          ]
+        },
+        {
+          id: "parser", name: "Parser (分析器)", zone: "server", pos: [-4.8, 1.0, -6.0], model: "holo_screen", color: "#f97316",
+          protocol: "Lexical / Syntax AST", role: "对 SQL 进行词法与语法分析生成抽象语法树（AST）并做预处理校验。",
+          details: "MySQL 8.0 已彻底移除查询缓存，请求直接进入分析器校验语法与表列存在性。",
+          keyParams: "词法 Tokenize → 语法 AST → 语义预处理。",
+          pitfalls: "表名或列名拼错在预处理阶段就会报错，不会进入执行器。",
+          aiHint: "SQL 分析器平均解析耗时 0.05ms，无语法异常激增。",
+          voiceText: "分析器对 SQL 进行词法分析和语法分析，生成抽象语法树并校验表和列是否存在。",
+          subModules: [
+            { id: "par-lex", name: "词法分析", role: "拆分 SQL Token", detail: "识别 SELECT、WHERE 等关键字与标识符。", params: "输出 Token 流", color: "#fdba74", offset: [-1.5, 2.2, -0.8] },
+            { id: "par-ast", name: "语法分析 AST", role: "构建抽象语法树", detail: "校验语法合法性，非法报 Syntax Error。", params: "标准 AST 结构", color: "#f97316", offset: [1.5, 2.2, -0.8] },
+            { id: "par-pre", name: "预处理校验", role: "核对库表列存在", detail: "检查表名、字段名并展开通配符。", params: "Unknown column 报错点", color: "#ea580c", offset: [0, 2.3, 1.0] }
+          ]
+        },
+        {
+          id: "optimizer", name: "Optimizer (优化器)", zone: "server", pos: [-10.8, 1.05, -2.0], model: "crystal_core", color: "#38bdf8",
+          protocol: "Cost-Based Optimizer", role: "基于成本模型（IO + CPU）选择最优索引、决定 Join 顺序并生成执行计划。",
+          details: "利用统计信息采样评估代价，支持索引下推（ICP）减少回表。",
+          keyParams: "使用 EXPLAIN 查看 type、key、rows 与 Extra。",
+          pitfalls: "统计信息失真会导致选错索引，可执行 ANALYZE TABLE 重新采样。",
+          aiHint: "优化器 CBO 成本模型正常，近期慢 SQL 中 92% 已命中二级索引。",
+          voiceText: "优化器基于成本估算选择最优索引和 Join 顺序，是决定查询性能的核心大脑。",
+          subModules: [
+            { id: "opt-cbo", name: "CBO 成本估算", role: "计算 IO 与 CPU 代价", detail: "依据索引基数决定走索引还是全表扫描。", params: "ANALYZE TABLE 更新", color: "#7dd3fc", offset: [-1.6, 2.2, -0.8] },
+            { id: "opt-icp", name: "索引下推 ICP", role: "引擎层提前过滤", detail: "联合索引中直接过滤非首列条件，减少回表。", params: "Using index condition", color: "#38bdf8", offset: [1.6, 2.2, -0.8] },
+            { id: "opt-join", name: "Join 顺序优化", role: "小表驱动大表", detail: "支持 NLJ 与 MySQL 8.0 Hash Join。", params: "过滤后小表作驱动表", color: "#0ea5e9", offset: [0, 2.3, 1.0] }
+          ]
+        },
+        {
+          id: "executor", name: "Executor (执行器)", zone: "server", pos: [-4.8, 1.05, -2.0], model: "crystal_core", color: "#22d3ee",
+          protocol: "Handler Storage API", role: "复核表级权限后，按执行计划循环调用 InnoDB 引擎接口读写数据。",
+          details: "通过标准 Handler API 与存储引擎解耦，流式组装结果集返回客户端。",
+          keyParams: "慢日志 rows_examined 记录执行器扫描行数。",
+          pitfalls: "无索引更新会逐行扫描并触发 InnoDB 全表加锁。",
+          aiHint: "执行器吞吐稳定，当前平均单次查询扫描行数 14 行。",
+          voiceText: "执行器复核表权限后，循环调用 InnoDB 接口读取或修改数据行并返回结果集。",
+          subModules: [
+            { id: "exe-acl", name: "表权限复核", role: "执行前校验表权限", detail: "防止视图或触发器越权操作。", params: "无权立即终止", color: "#67e8f9", offset: [-1.5, 2.2, -0.8] },
+            { id: "exe-api", name: "Handler 接口", role: "调用存储引擎", detail: "统一调用 ha_index_read / ha_rnd_next。", params: "插件式引擎解耦", color: "#22d3ee", offset: [1.5, 2.2, -0.8] },
+            { id: "exe-res", name: "结果集流式返回", role: "发送数据至客户端", detail: "写入 net_buffer 逐步回传避免 OOM。", params: "支持游标流式读", color: "#06b6d4", offset: [0, 2.3, 1.0] }
+          ]
+        },
+        {
+          id: "binlog", name: "Binlog (归档日志)", zone: "server", pos: [-7.8, 1.0, 0.4], model: "gold_disk", color: "#f59e0b",
+          protocol: "Server Logical Log", role: "Server 层逻辑归档日志，用于主从复制与基于时间点的数据恢复（PITR）。",
+          details: "追加写入，配合 Redo Log 完成两阶段提交（2PC）。",
+          keyParams: "binlog_format=ROW，sync_binlog=1（双 1 之一）。",
+          pitfalls: "Binlog 单独不具备 Crash-Safe 能力，必须与 Redo Log 协同。",
+          aiHint: "Binlog 落盘策略 sync_binlog=1 已启用，当前日志写入速率 18MB/s。",
+          voiceText: "Binlog 是 Server 层的逻辑归档日志，负责主从复制与时间点恢复，生产环境强制使用 ROW 格式。",
+          subModules: [
+            { id: "bin-row", name: "ROW 格式", role: "记录行变更镜像", detail: "精确记录修改前后行数据，避免主从函数不一致。", params: "生产必选 ROW", color: "#fde68a", offset: [-1.5, 2.2, -0.8] },
+            { id: "bin-sync", name: "sync_binlog=1", role: "每次提交 fsync", detail: "确保事务提交时 Binlog 持久化落盘。", params: "防宕机丢日志", color: "#f59e0b", offset: [1.5, 2.2, -0.8] },
+            { id: "bin-2pc", name: "两阶段提交 2PC", role: "保证主从一致", detail: "Redo Prepare → 写 Binlog → Redo Commit。", params: "核心一致性协议", color: "#d97706", offset: [0, 2.3, 1.0] }
+          ]
+        },
+
+        // 3. InnoDB Memory & Engine
+        {
+          id: "buffer_pool", name: "Buffer Pool (缓冲池)", zone: "memory", pos: [1.6, 1.1, -5.6], model: "crystal_core", color: "#10b981",
+          protocol: "16KB Page Cache", role: "InnoDB 最核心的内存缓冲池，缓存热点数据页与索引页，大幅减少随机磁盘 I/O。",
+          details: "通过分代 LRU（Young 5/8 + Old 3/8）防止全表扫描污染热点缓存。",
+          keyParams: "innodb_buffer_pool_size 建议设为物理内存 60%~80%。",
+          pitfalls: "脏页比例过高时，后台刷盘可能引发短暂 I/O 抖动。",
+          aiHint: "Buffer Pool 命中率 99.4%，脏页占比 8.2%，LRU Old 区防污染正常生效。",
+          voiceText: "Buffer Pool 是 InnoDB 的核心内存加速层，通过 16KB 数据页缓存与分代 LRU 链表极大降低磁盘 I/O。",
+          subModules: [
+            { id: "bp-lru", name: "LRU 分代链表", role: "Young(5/8) / Old(3/8)", detail: "新页先入 Old 区，停留超 1 秒再访问才晋升 Young 区。", params: "防全表扫描污染", color: "#6ee7b7", offset: [-1.8, 2.3, -0.9] },
+            { id: "bp-free", name: "Free 空闲链表", role: "管理空闲内存页", detail: "加载新页时优先从 Free 链表分配槽位。", params: "O(1) 分配", color: "#34d399", offset: [1.8, 2.3, -0.9] },
+            { id: "bp-flush", name: "Flush 脏页链表", role: "追踪已修改未刷盘页", detail: "由 Page Cleaner 后台线程按节奏异步刷盘。", params: "控制脏页比例", color: "#10b981", offset: [-1.5, 2.4, 1.1] },
+            { id: "bp-ahi", name: "Adaptive Hash", role: "自适应哈希索引", detail: "自动为高频等值查询建立内存哈希加速。", params: "O(1) 热点命中", color: "#059669", offset: [1.5, 2.4, 1.1] }
+          ]
+        },
+        {
+          id: "mvcc_lock", name: "MVCC & Lock Manager", zone: "memory", pos: [7.2, 1.0, -5.6], model: "turbine_ring", color: "#f43f5e",
+          protocol: "ReadView / Next-Key Lock", role: "管理 MVCC 多版本快照读以及行锁、间隙锁与临键锁，保障高并发事务隔离。",
+          details: "普通 SELECT 走快照读不加锁；UPDATE / FOR UPDATE 走当前读并加 Next-Key Lock。",
+          keyParams: "RC 每次查询新建 ReadView；RR 仅在首次快照读生成并复用。",
+          pitfalls: "更新条件无索引时，行锁会退化为锁住聚簇索引全表记录与间隙，极易死锁！",
+          aiHint: "锁管理器当前无死锁告警，活跃事务数 12，最大行锁等待 0ms。",
+          voiceText: "MVCC 与锁管理器通过 ReadView 支撑高并发快照读，用 Next-Key Lock 临键锁在可重复读级别彻底防止幻读。",
+          subModules: [
+            { id: "mv-rv", name: "ReadView 视图", role: "判断历史版本可见性", detail: "维护活跃事务数组 m_ids、min_trx_id 与 max_trx_id。", params: "RC 新建 / RR 复用", color: "#fda4af", offset: [-1.7, 2.2, -0.8] },
+            { id: "mv-col", name: "trx_id / roll_ptr", role: "行隐藏列版本链", detail: "每行记录隐藏最近修改事务 ID 与 Undo 回滚指针。", params: "串联历史版本", color: "#fb7185", offset: [1.7, 2.2, -0.8] },
+            { id: "mv-nkl", name: "Next-Key Lock", role: "行锁 + 间隙锁", detail: "左开右闭区间锁定，RR 下当前读防幻读核心。", params: "无索引将锁全表", color: "#f43f5e", offset: [-1.4, 2.3, 1.0] },
+            { id: "mv-dl", name: "死锁检测引擎", role: "主动回滚小事务", detail: "发现等待环路立即回滚 Undo 量较小的事务。", params: "SHOW ENGINE INNODB STATUS", color: "#e11d48", offset: [1.4, 2.3, 1.0] }
+          ]
+        },
+        {
+          id: "log_buffer", name: "Log Buffer", zone: "memory", pos: [1.6, 1.0, -0.8], model: "glass_pod", color: "#14b8a6",
+          protocol: "In-Memory Redo Queue", role: "暂存事务产生的 Redo Log，按策略批量顺序刷盘，减少小事务高频 I/O。",
+          details: "默认 16MB，大事务可适当调大以减少刷盘次数。",
+          keyParams: "受 innodb_flush_log_at_trx_commit 策略控制。",
+          pitfalls: "设为 0 或 2 时主机断电可能丢失最多 1 秒的已提交事务。",
+          aiHint: "Log Buffer 使用率 14%，顺序刷盘队列通畅。",
+          voiceText: "Log Buffer 在内存中暂存待落盘的 Redo Log，将随机写转化为高效的顺序写。"
+        },
+        {
+          id: "change_buffer", name: "Change Buffer", zone: "memory", pos: [7.2, 1.0, -0.8], model: "chip_router", color: "#a855f7",
+          protocol: "Deferred Secondary Index", role: "针对非唯一二级索引的写缓冲，目标页不在内存时先暂存于此，后续读取时再合并。",
+          details: "将写多读少场景的二级索引随机读盘转化为内存操作。",
+          keyParams: "innodb_change_buffer_max_size 默认占 Buffer Pool 25%。",
+          pitfalls: "唯一索引（Unique Index）无法使用 Change Buffer，必须读盘校验唯一性。",
+          aiHint: "Change Buffer 合并速率平稳，有效拦截 68% 的二级索引随机读。",
+          voiceText: "Change Buffer 针对非唯一二级索引做延迟合并，大幅减少写多读少场景的随机磁盘 I/O。"
+        },
+
+        // 4. InnoDB Disk & Logs
+        {
+          id: "ibd_btree", name: ".ibd / B+Tree", zone: "disk", pos: [1.4, 1.0, 4.8], model: "gold_disk", color: "#f59e0b",
+          protocol: "16KB B+Tree Pages", role: "持久化表空间文件，包含聚簇索引（主键+整行）与二级索引。",
+          details: "3 层 B+Tree 即可支撑约 2000 万行，最多 3 次磁盘 I/O 即可命中。",
+          keyParams: "推荐使用趋势递增主键，减少页分裂；覆盖索引可避免回表。",
+          pitfalls: "二级索引叶子节点仅存主键 ID，查非索引列必须二次查聚簇索引（回表）。",
+          aiHint: "表空间 .ibd 页分裂率低于 0.3%，B+Tree 树高维持在 3 层以内。",
+          voiceText: "表空间 .ibd 文件基于 16KB 页构建 B+Tree，聚簇索引存整行数据，二级索引存主键，查非索引列需要回表。",
+          subModules: [
+            { id: "bt-clu", name: "聚簇索引", role: "主键 + 完整行数据", detail: "叶子节点直接保存整行记录，按主键有序排列。", params: "每表有且仅有一个", color: "#fde68a", offset: [-1.6, 2.2, -0.8] },
+            { id: "bt-sec", name: "二级索引/回表", role: "索引列 + 主键 ID", detail: "若所需列全在二级索引中即为覆盖索引，免回表。", params: "Extra: Using index", color: "#f59e0b", offset: [1.6, 2.2, -0.8] },
+            { id: "bt-spl", name: "页分裂与合并", role: "维护 B+Tree 平衡", detail: "UUID 随机主键易导致频繁页分裂与磁盘碎片。", params: "推荐自增 BIGINT", color: "#d97706", offset: [0, 2.3, 1.0] }
+          ]
+        },
+        {
+          id: "redo_log", name: "Redo Log (重做日志)", zone: "disk", pos: [7.4, 1.0, 4.8], model: "gold_disk", color: "#ef4444",
+          protocol: "WAL Physical Log", role: "InnoDB 物理重做日志，基于 WAL 预写日志保障数据库 Crash-Safe 持久性。",
+          details: "固定大小环形写入，write_pos 推进写入，checkpoint 推进擦除并刷脏。",
+          keyParams: "innodb_flush_log_at_trx_commit=1（双 1 核心）。",
+          pitfalls: "write_pos 追上 checkpoint 时，系统被迫暂停写入强制刷脏，引发性能抖动。",
+          aiHint: "Redo Log 环形空间健康，checkpoint 推进平稳，无刷脏阻塞。",
+          voiceText: "Redo Log 是物理重做日志，通过 WAL 预写日志与环形写机制保障数据库崩溃不丢数据。",
+          subModules: [
+            { id: "rd-wal", name: "WAL 预写日志", role: "先写顺序日志再刷盘", detail: "将随机写数据页转为顺序写日志，极大提升写入吞吐。", params: "Crash-Safe 基石", color: "#fca5a5", offset: [-1.6, 2.2, -0.8] },
+            { id: "rd-pos", name: "write_pos / checkpoint", role: "环形写入指针", detail: "write_pos 追上 checkpoint 会触发同步刷脏阻塞。", params: "合理配置日志文件大小", color: "#ef4444", offset: [1.6, 2.2, -0.8] },
+            { id: "rd-fls", name: "双 1 刷盘策略", role: "每次提交 fsync", detail: "核心业务必须设为 1，保证零数据丢失。", params: "flush_log_at_trx_commit=1", color: "#dc2626", offset: [0, 2.3, 1.0] }
+          ]
+        },
+        {
+          id: "undo_log", name: "Undo Log (回滚日志)", zone: "disk", pos: [1.4, 1.0, 8.0], model: "glass_pod", color: "#f97316",
+          protocol: "Logical Rollback & MVCC", role: "逻辑回滚日志，记录数据修改前旧值，保障事务原子性并串联 MVCC 版本链。",
+          details: "无任何活跃 ReadView 引用旧版本后，由 Purge 后台线程异步清理。",
+          keyParams: "独立 undo 表空间，支持在线 truncate 回收。",
+          pitfalls: "长事务不提交会导致 Undo Log 持续膨胀无法回收。",
+          aiHint: "Undo Log History List 长度 310，Purge 清理线程无积压。",
+          voiceText: "Undo Log 记录修改前的旧值，既用于事务回滚保障原子性，又支撑 MVCC 多版本链。",
+          subModules: [
+            { id: "un-seg", name: "事务回滚段", role: "保障 ACID 原子性", detail: "ROLLBACK 时按旧值逐条逆向恢复数据。", params: "独立表空间", color: "#fdba74", offset: [-1.5, 2.2, -0.8] },
+            { id: "un-mvcc", name: "MVCC 版本链", role: "支撑非阻塞快照读", detail: "通过 roll_pointer 串联同一行的多个历史版本。", params: "长事务会拉长链表", color: "#f97316", offset: [1.5, 2.2, -0.8] },
+            { id: "un-prg", name: "Purge 清理线程", role: "回收过期版本", detail: "确认无 ReadView 依赖后释放空间。", params: "防表空间暴涨", color: "#c2410c", offset: [0, 2.3, 1.0] }
+          ]
+        },
+        {
+          id: "doublewrite", name: "Doublewrite Buffer", zone: "disk", pos: [7.4, 1.0, 8.0], model: "glass_pod", color: "#eab308",
+          protocol: "16KB Page Integrity", role: "双写缓冲，脏页写入 .ibd 前先顺序拷贝到此，防止部分写失效（Partial Page Write）。",
+          details: "解决 OS 4KB 块与 InnoDB 16KB 页不一致导致的断电页损坏问题。",
+          keyParams: "innodb_doublewrite=ON（默认开启）。",
+          pitfalls: "崩溃重启若发现 .ibd 页损坏，先从 Doublewrite 恢复完好页再重放 Redo Log。",
+          aiHint: "Doublewrite 双写保护已开启，磁盘页校验和 100% 完整。",
+          voiceText: "Doublewrite 双写缓冲在脏页落盘前先做顺序备份，防止 16KB 页写到一半断电损坏。"
+        },
+
+        // 5. Replication Cluster
+        {
+          id: "slave_io", name: "Slave I/O Thread", zone: "ha", pos: [-10.8, 1.0, 5.2], model: "chip_router", color: "#10b981",
+          protocol: "Binlog Dump / Semi-Sync", role: "连接主库 Binlog Dump 线程，拉取 Binlog 事件并写入从库本地中继日志。",
+          details: "半同步模式下写完 Relay Log 立即返回 ACK 给主库。",
+          keyParams: "rpl_semi_sync_master_wait_point=AFTER_SYNC。",
+          pitfalls: "网络抖动或大事务瞬间产生海量 Binlog 会引发拉取积压。",
+          aiHint: "从库 I/O 线程已连接主库，半同步 ACK 往返耗时 1.1ms。",
+          voiceText: "从库 I/O 线程向主库拉取 Binlog 并写入中继日志，在半同步模式下及时返回确认。",
+          subModules: [
+            { id: "sio-dmp", name: "Binlog Dump 订阅", role: "拉取增量事件流", detail: "支持 GTID 自动定位复制位点。", params: "GTID_MODE=ON", color: "#6ee7b7", offset: [-1.5, 2.2, -0.8] },
+            { id: "sio-ack", name: "半同步 ACK", role: "高可用零丢失", detail: "从库落盘 Relay Log 后主库才响应客户端。", params: "Semi-Sync", color: "#10b981", offset: [1.5, 2.2, -0.8] }
+          ]
+        },
+        {
+          id: "relay_log", name: "Relay Log (中继日志)", zone: "ha", pos: [-7.8, 1.0, 7.6], model: "chip_router", color: "#34d399",
+          protocol: "Slave Local Buffer", role: "从库本地中转日志，解耦 I/O 线程网络拉取与 SQL 线程本地重放。",
+          details: "格式与 Binlog 一致，执行完毕后自动清理过期文件。",
+          keyParams: "relay_log_recovery=ON 保障从库崩溃安全。",
+          pitfalls: "SQL 线程严重滞后时 Relay Log 堆积可能占满从库磁盘。",
+          aiHint: "Relay Log 积压量 0MB，中转队列健康。",
+          voiceText: "Relay Log 是从库本地的中继日志，用于解耦网络拉取和本地重放。"
+        },
+        {
+          id: "slave_sql", name: "Slave SQL Thread", zone: "ha", pos: [-4.8, 1.0, 5.2], model: "holo_screen", color: "#10b981",
+          protocol: "WRITESET Parallel Apply", role: "读取 Relay Log 事件并并发重放至从库 InnoDB，维持主从数据最终一致。",
+          details: "支持基于 WRITESET 的多线程并行复制，大幅降低主从延迟。",
+          keyParams: "slave_parallel_type=LOGICAL_CLOCK、WRITESET。",
+          pitfalls: "主库大事务或表无主键会导致 Seconds_Behind_Master 延迟飙升。",
+          aiHint: "从库并行复制 8 线程运行中，当前 Seconds_Behind_Master = 0s。",
+          voiceText: "从库 SQL 线程读取中继日志并通过 WRITESET 并行复制重放到从库，有效降低主从延迟。",
+          subModules: [
+            { id: "ssql-ws", name: "WRITESET 并行复制", role: "无冲突事务并发回放", detail: "按行哈希判断无写冲突即可多线程并行应用。", params: "slave_parallel_workers", color: "#6ee7b7", offset: [-1.5, 2.2, -0.8] },
+            { id: "ssql-sbm", name: "Seconds_Behind_Master", role: "主从延迟核心指标", detail: "衡量从库 SQL 重放落后主库的时间差。", params: "SHOW SLAVE STATUS", color: "#10b981", offset: [1.5, 2.2, -0.8] }
+          ]
+        }
+      ],
+      edges: [
+        ["client", "connector", "#38bdf8"],
+        ["connector", "parser", "#38bdf8"],
+        ["parser", "optimizer", "#f97316"],
+        ["optimizer", "executor", "#22d3ee"],
+        ["executor", "buffer_pool", "#10b981"],
+        ["executor", "mvcc_lock", "#f43f5e"],
+        ["executor", "binlog", "#f59e0b"],
+        ["buffer_pool", "ibd_btree", "#f59e0b"],
+        ["buffer_pool", "change_buffer", "#a855f7"],
+        ["buffer_pool", "doublewrite", "#eab308"],
+        ["doublewrite", "ibd_btree", "#eab308"],
+        ["buffer_pool", "log_buffer", "#14b8a6"],
+        ["log_buffer", "redo_log", "#ef4444"],
+        ["mvcc_lock", "undo_log", "#f97316"],
+        ["executor", "undo_log", "#f97316"],
+        ["binlog", "slave_io", "#10b981"],
+        ["slave_io", "relay_log", "#34d399"],
+        ["relay_log", "slave_sql", "#10b981"],
+        ["slave_sql", "buffer_pool", "#10b981"]
+      ],
+      scenarios: [
+        {
+          id: "v1", name: "v1.0 SELECT 查询与索引回表",
+          faultNodes: {},
+          aiSummary: "当前场景：SELECT 二级索引查询与回表链路。建议关注优化器索引下推（ICP）及覆盖索引优化。",
+          steps: [
+            { from: "client", to: "connector", badge: "① SQL 请求", title: "1. JDBC 发起 SELECT 请求", desc: "应用通过连接池复用长连接，向 MySQL 3306 端口发送查询语句。", voice: "第一步，应用通过 JDBC 连接池向连接器发送查询语句。" },
+            { from: "connector", to: "parser", badge: "② 鉴权", title: "2. 连接器认证与权限校验", desc: "连接器校验会话合法性与用户权限后交由分析器。", voice: "第二步，连接器完成身份认证与权限校验。" },
+            { from: "parser", to: "optimizer", badge: "③ AST", title: "3. 分析器构建 AST", desc: "词法与语法分析生成抽象语法树，预处理核对库表列。", voice: "第三步，分析器生成抽象语法树并校验表列存在性。" },
+            { from: "optimizer", to: "executor", badge: "④ CBO 计划", title: "4. 优化器选定二级索引", desc: "基于成本模型（CBO）选定最优二级索引并启用索引下推（ICP）。", voice: "第四步，优化器基于成本估算选定二级索引并生成执行计划。" },
+            { from: "executor", to: "buffer_pool", badge: "⑤ 引擎读取", title: "5. 执行器调用 InnoDB 接口", desc: "复核表权限后，通过 Handler 接口向 Buffer Pool 请求索引页。", voice: "第五步，执行器调用 InnoDB 接口读取目标索引页。" },
+            { from: "buffer_pool", to: "ibd_btree", badge: "⑥ 查二级索引", title: "6. 未命中则从 .ibd 加载页", desc: "若索引页不在内存，从 .ibd 磁盘加载 16KB 页至 LRU Old 区。", voice: "第六步，若缓冲池未命中，则从 .ibd 磁盘加载 16KB 数据页。" },
+            { from: "ibd_btree", to: "buffer_pool", badge: "⑦ 回表聚簇", title: "7. 拿主键 ID 回表查聚簇索引", desc: "从二级索引取得主键后，再查聚簇索引取整行（覆盖索引可免此步）。", voice: "第七步，拿到主键 ID 后回表查询聚簇索引获取整行数据。" },
+            { from: "executor", to: "client", badge: "⑧ 返回结果", title: "8. 组装结果集返回客户端", desc: "执行器将过滤后的完整数据行流式发送回应用程序。", voice: "第八步，执行器组装结果集返回客户端，查询完成。" }
+          ]
+        },
+        {
+          id: "v2", name: "v2.0 UPDATE 两阶段提交 2PC",
+          faultNodes: {},
+          aiSummary: "当前场景：UPDATE 事务与两阶段提交（2PC）。Redo Log 与 Binlog 严格保序，保障主从与崩溃一致。",
+          steps: [
+            { from: "executor", to: "buffer_pool", badge: "① 读原行", title: "1. 执行器读取待更新行", desc: "将目标 16KB 数据页加载至 Buffer Pool 内存。", voice: "第一步，执行器读取待更新的原数据行到缓冲池。" },
+            { from: "executor", to: "undo_log", badge: "② Undo 旧值", title: "2. 写入 Undo Log 记录旧值", desc: "修改前先记录旧值至 Undo Log，保障原子性回滚与 MVCC。", voice: "第二步，先将旧值写入 Undo Log，确保可回滚并维护版本链。" },
+            { from: "executor", to: "buffer_pool", badge: "③ 内存脏页", title: "3. 修改内存形成脏页", desc: "直接更新 Buffer Pool 中的行数据，标记为脏页加入 Flush 链表。", voice: "第三步，在 Buffer Pool 中直接修改内存数据形成脏页。" },
+            { from: "buffer_pool", to: "log_buffer", badge: "④ Redo Prep", title: "4. 写入 Redo Log (Prepare)", desc: "将物理页修改写入 Log Buffer 并标记为 Prepare 状态。", voice: "第四步，写入 Redo Log 并标记为 Prepare 状态。" },
+            { from: "log_buffer", to: "redo_log", badge: "⑤ WAL 落盘", title: "5. Redo Log Prepare 持久化", desc: "WAL 预写日志顺序刷盘，保障内存脏页断电不丢。", voice: "第五步，Redo Log Prepare 状态持久化落盘。" },
+            { from: "executor", to: "binlog", badge: "⑥ 写 Binlog", title: "6. 写入 Binlog 并 fsync", desc: "Server 层生成 ROW 格式 Binlog，双 1 配置下强制刷盘。", voice: "第六步，Server 层写入 ROW 格式 Binlog 并强制刷盘。" },
+            { from: "binlog", to: "redo_log", badge: "⑦ 2PC Commit", title: "7. Redo Log 标记 Commit", desc: "引擎层将 Redo Log 改为 Commit，两阶段提交完成，返回成功。", voice: "第七步，Redo Log 标记为 Commit，两阶段提交完成。" },
+            { from: "buffer_pool", to: "doublewrite", badge: "⑧ 双写缓冲", title: "8. 后台刷脏先写 Doublewrite", desc: "脏页落盘前先顺序拷贝至双写缓冲，防 16KB 页部分写损坏。", voice: "第八步，后台刷脏前先写入双写缓冲防止页损坏。" },
+            { from: "doublewrite", to: "ibd_btree", badge: "⑨ 落盘 .ibd", title: "9. 脏页最终落盘 .ibd", desc: "脏页安全写入 .ibd 表空间，推进 Redo Log checkpoint。", voice: "第九步，脏页最终落盘至 .ibd 文件，更新闭环完成。" }
+          ]
+        },
+        {
+          id: "v3", name: "v3.0 MVCC 快照读与幻读防护",
+          faultNodes: {},
+          aiSummary: "当前场景：MVCC 多版本并发控制。普通 SELECT 靠 ReadView 快照读，FOR UPDATE 靠 Next-Key Lock 防幻读。",
+          steps: [
+            { from: "client", to: "mvcc_lock", badge: "① 建 ReadView", title: "1. 事务 A 首次快照读生成 ReadView", desc: "RR 隔离级别下，首次普通 SELECT 生成并固化 ReadView。", voice: "第一步，事务 A 在可重复读级别首次快照读，生成并固化 ReadView。" },
+            { from: "executor", to: "buffer_pool", badge: "② 新 trx_id", title: "2. 并发事务 B 更新并提交", desc: "事务 B 修改同一行提交，写入新的隐藏列 trx_id。", voice: "第二步，并发事务 B 更新同一行并提交，写入新的事务 ID。" },
+            { from: "buffer_pool", to: "undo_log", badge: "③ 版本链", title: "3. roll_pointer 串联 Undo 版本链", desc: "新记录通过回滚指针指向 Undo Log 中的历史旧版本。", voice: "第三步，通过隐藏回滚指针将新旧版本在 Undo Log 中串成链表。" },
+            { from: "mvcc_lock", to: "undo_log", badge: "④ 沿链回溯", title: "4. 事务 A 再次查询沿链读旧值", desc: "发现新 trx_id 对 ReadView 不可见，沿链回溯实现可重复读。", voice: "第四步，事务 A 再次查询时沿版本链回溯读到旧值，实现可重复读。" },
+            { from: "client", to: "executor", badge: "⑤ 当前读", title: "5. 发起 FOR UPDATE 当前读", desc: "事务 A 执行当前读，要求读取最新已提交记录并加锁。", voice: "第五步，若事务 A 执行 FOR UPDATE 当前读，则不再走快照读。" },
+            { from: "executor", to: "mvcc_lock", badge: "⑥ 临键锁", title: "6. 施加 Next-Key Lock 临键锁", desc: "同时锁定扫描到的索引记录及记录间的间隙。", voice: "第六步，InnoDB 施加临键锁，同时锁住记录本身及间隙。" },
+            { from: "mvcc_lock", to: "buffer_pool", badge: "⑦ 阻塞幻读", title: "7. 阻塞并发插入彻底防幻读", desc: "其他事务尝试向锁定区间 INSERT 新行时被阻塞，消除幻读。", voice: "第七步，其他事务向锁定间隙插入新行时被阻塞，彻底防护幻读。" }
+          ]
+        },
+        {
+          id: "v4", name: "v4.0 主从复制全链路",
+          faultNodes: {},
+          aiSummary: "当前场景：主从半同步复制与 WRITESET 并行回放。当前主从延迟 0s，高可用链路畅通。",
+          steps: [
+            { from: "executor", to: "binlog", badge: "① 主库 Binlog", title: "1. 主库提交写入 Binlog", desc: "主库完成 2PC 提交，增量变更以 ROW 格式落盘 Binlog。", voice: "第一步，主库事务提交后，将变更记录写入本地 Binlog。" },
+            { from: "binlog", to: "slave_io", badge: "② Dump 推送", title: "2. Binlog Dump 推送事件", desc: "主库 Dump 线程实时将新事件流推送至从库 I/O 线程。", voice: "第二步，主库 Binlog Dump 线程将增量日志推送给从库。" },
+            { from: "slave_io", to: "relay_log", badge: "③ 写 RelayLog", title: "3. 从库 I/O 线程写中继日志", desc: "从库 I/O 线程接收网络流并顺序写入本地 Relay Log。", voice: "第三步，从库 I/O 线程接收事件并写入本地中继日志。" },
+            { from: "slave_io", to: "binlog", badge: "④ 半同步 ACK", title: "4. 半同步模式返回 ACK", desc: "开启 Semi-Sync 时，写完 Relay Log 即向主库回发 ACK。", voice: "第四步，半同步模式下从库写完中继日志即向主库返回确认。" },
+            { from: "relay_log", to: "slave_sql", badge: "⑤ 并行分发", title: "5. SQL 线程按 WRITESET 分发", desc: "从库 SQL 线程解析中继日志，无冲突事务分发给多线程。", voice: "第五步，从库 SQL 线程读取中继日志并按 WRITESET 并行分发。" },
+            { from: "slave_sql", to: "buffer_pool", badge: "⑥ 从库重放", title: "6. 并发重放至从库 InnoDB", desc: "工作线程将变更应用到从库 Buffer Pool，达成主从一致。", voice: "第六步，变更并发重放到从库 InnoDB 中，主从数据达成一致。" }
+          ]
+        },
+        {
+          id: "v5", name: "v5.0 故障模拟：无索引锁表与延迟",
+          faultNodes: { mvcc_lock: "error", optimizer: "warn", slave_sql: "error", buffer_pool: "warn" },
+          aiSummary: "🚨 严重告警：检测到无索引 UPDATE 触发全表 Next-Key Lock，已引发锁等待超时！同时大事务导致从库延迟飙升至 48s！",
+          steps: [
+            { from: "client", to: "optimizer", badge: "① 无索引 SQL", title: "1. ⚠️ 缺失索引 UPDATE 触发全表扫描", desc: "WHERE 条件未命中索引，优化器被迫选择 type=ALL 全表扫描。", voice: "警告！一条缺失索引的更新语句被迫触发全表扫描。" },
+            { from: "ibd_btree", to: "buffer_pool", badge: "② 冷页冲击", title: "2. 海量冷页涌入冲击缓冲池", desc: "全表扫描将大量冷页拉入 Buffer Pool，磁盘 I/O 飙升。", voice: "第二步，全表扫描导致海量冷页涌入缓冲池，磁盘 I/O 飙升。" },
+            { from: "executor", to: "mvcc_lock", badge: "③ 全表锁表!", title: "3. ❌ 全表加 Next-Key Lock 引发死锁", desc: "RR 级别下无索引更新对聚簇索引全表加锁，并发请求大面积超时！", voice: "第三步，致命故障爆发！无索引更新给全表加锁，引发大面积阻塞和死锁。" },
+            { from: "executor", to: "binlog", badge: "④ 巨型 Binlog", title: "4. 大事务产生数百 MB Binlog", desc: "大批量修改在提交瞬间生成海量 ROW 格式 Binlog。", voice: "第四步，大事务在提交瞬间产生海量 ROW 格式 Binlog。" },
+            { from: "relay_log", to: "slave_sql", badge: "⑤ 从库延迟!", title: "5. 从库回放缓慢致延迟雪崩", desc: "从库 SQL 线程回放跟不上，Seconds_Behind_Master 飙升至 48s。", voice: "第五步，从库回放缓慢，导致主从延迟指标持续飙升。" },
+            { from: "client", to: "connector", badge: "⑥ 根治方案", title: "6. ✅ 诊断与根治方案", desc: "用 EXPLAIN 与 SHOW ENGINE INNODB STATUS 定位；补齐索引、拆分大事务并开启 WRITESET 并行复制！", voice: "第六步，通过 EXPLAIN 定位，补齐索引、拆分大事务并开启并行复制即可彻底根治。" }
+          ]
+        }
+      ],
+      cheatsheet: [
+        {
+          title: "1. InnoDB 日志三件套对比",
+          headers: ["日志", "所属层", "类型", "核心作用"],
+          rows: [
+            ["Redo Log", "InnoDB", "物理日志", "WAL 环形写，保障崩溃恢复 (Crash-Safe)"],
+            ["Undo Log", "InnoDB", "逻辑日志", "事务回滚 (原子性) + MVCC 多版本链"],
+            ["Binlog", "Server 层", "逻辑日志", "主从复制 + 基于时间点恢复 (PITR)"]
+          ]
+        },
+        {
+          title: "2. 事务隔离级别与 MVCC",
+          headers: ["隔离级别", "脏读", "不可重复读", "幻读", "ReadView"],
+          rows: [
+            ["RU", "有", "有", "有", "不用"],
+            ["RC", "无", "有", "有", "每次快照读新建"],
+            ["RR (默认)", "无", "无", "防住*", "首次快照读固化"],
+            ["Serializable", "无", "无", "无", "全加锁串行"]
+          ],
+          note: "*RR 快照读靠 MVCC，当前读靠 Next-Key Lock 彻底防幻读。"
+        },
+        {
+          title: "3. 索引与回表优化速查",
+          headers: ["概念", "EXPLAIN 特征", "优化意义"],
+          rows: [
+            ["覆盖索引", "Extra: Using index", "二级索引含全部查询列，免回表"],
+            ["索引下推 ICP", "Extra: Using index condition", "引擎层提前过滤，大幅减少回表"],
+            ["全表扫描", "type: ALL", "生产红线！必须补索引或改写 SQL"]
+          ]
+        },
+        {
+          title: "4. 主从复制与锁排查命令",
+          headers: ["排查目标", "核心命令"],
+          rows: [
+            ["查看最近死锁现场", "SHOW ENGINE INNODB STATUS\\G"],
+            ["查看当前锁等待", "SELECT * FROM performance_schema.data_lock_waits;"],
+            ["查看主从延迟状态", "SHOW SLAVE STATUS\\G (关注 Seconds_Behind_Master)"],
+            ["查看执行计划", "EXPLAIN SELECT ..."]
+          ]
+        }
+      ],
+      quizzes: [
+        { q: "1. MySQL 为什么需要 Redo Log 与 Binlog 的两阶段提交（2PC）？", opts: ["提高 SQL 解析速度", "保证崩溃恢复与主从复制的数据一致性", "减少内存占用"], ans: 1, highlightNodeId: "binlog", exp: "若无 2PC，先写 Redo 或先写 Binlog 在中途崩溃时，会导致主库与从库数据不一致。" },
+        { q: "2. 查询字段全在二级索引中、无需再查聚簇索引，叫什么？", opts: ["索引下推 ICP", "覆盖索引 (Covering Index)", "自适应哈希"], ans: 1, highlightNodeId: "ibd_btree", exp: "覆盖索引在 EXPLAIN Extra 中显示 Using index，避免昂贵的回表操作。" },
+        { q: "3. Buffer Pool 将 LRU 分为 Young 和 Old 区的主要目的是？", opts: ["加速连接认证", "防止全表扫描将热点数据页挤出内存", "存储 Binlog"], ans: 1, highlightNodeId: "buffer_pool", exp: "新加载页先入 Old 区（3/8），停留超 1 秒再访问才晋升 Young 区。" },
+        { q: "4. RR 级别下，执行 SELECT ... FOR UPDATE 靠什么防幻读？", opts: ["仅靠 ReadView", "Next-Key Lock (临键锁)", "表级意向锁"], ans: 1, highlightNodeId: "mvcc_lock", exp: "当前读通过 Next-Key Lock 锁住记录本身及间隙，阻塞并发插入。" },
+        { q: "5. 关于 Undo Log、Redo Log 和 Binlog，哪项正确？", opts: ["三者都是 InnoDB 独有", "Redo 是物理日志，Undo 和 Binlog 是逻辑日志", "Binlog 负责事务回滚"], ans: 1, highlightNodeId: "redo_log", exp: "Redo（物理）和 Undo（逻辑）属 InnoDB；Binlog（逻辑）属 Server 层。" },
+        { q: "6. 生产「双 1 配置」是指哪两个参数都设为 1？", opts: ["max_connections 与 wait_timeout", "innodb_flush_log_at_trx_commit 与 sync_binlog", "page_size 与 old_blocks_time"], ans: 1, highlightNodeId: "log_buffer", exp: "双 1 确保每次提交 Redo Log 与 Binlog 均 fsync 落盘，保障零丢失。" },
+        { q: "7. 导致主从复制延迟飙升的常见原因不包括？", opts: ["主库执行超大事务", "表缺主键致 ROW 模式全表扫描", "开启 WRITESET 并行复制"], ans: 2, highlightNodeId: "slave_sql", exp: "开启 WRITESET 并行复制是降低主从延迟的有效优化手段。" },
+        { q: "8. 线上发生 InnoDB 死锁后，优先执行哪条命令看现场？", opts: ["SHOW PROCESSLIST", "SHOW ENGINE INNODB STATUS", "ANALYZE TABLE"], ans: 1, highlightNodeId: "mvcc_lock", exp: "SHOW ENGINE INNODB STATUS 会详细记录死锁事务、持有锁与等待锁。" }
+      ]
+    };
+
+    // =========================================================================
+    // 2. Web Speech API 中文语音讲解引擎
+    // =========================================================================
+    const synth = window.speechSynthesis || null;
+    let voiceEnabled = false;
+    let voiceRate = 1.0;
+
+    function setWaveActive(active) {
+      document.getElementById("top-wave").classList.toggle("wave-paused", !active);
+    }
+    function stopSpeaking() {
+      if (synth) synth.cancel();
+      setWaveActive(false);
+    }
+    function speakText(text, onEnd) {
+      if (!synth || !voiceEnabled || !text) { if (onEnd) onEnd(); return; }
+      synth.cancel();
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = "zh-CN";
+      u.rate = voiceRate;
+      const zh = synth.getVoices().find(v => v.lang === "zh-CN" || v.lang.startsWith("zh"));
+      if (zh) u.voice = zh;
+      u.onstart = () => setWaveActive(true);
+      u.onend = () => { setWaveActive(false); if (onEnd) onEnd(); };
+      u.onerror = () => setWaveActive(false);
+      synth.speak(u);
+    }
+
+    // =========================================================================
+    // 3. Three.js r128 赛博工业雕塑 3D 场景初始化
+    // =========================================================================
+    const container = document.getElementById("canvas-container");
+    const scene = new THREE.Scene();
+    scene.fog = new THREE.FogExp2("#0b1120", 0.011);
+
+    const camera = new THREE.PerspectiveCamera(38, window.innerWidth / window.innerHeight, 0.1, 220);
+    const DEFAULT_CAM_POS = new THREE.Vector3(-2.5, 21.5, 29.5);
+    const DEFAULT_TARGET = new THREE.Vector3(-1.8, 0.5, 1.0);
+    camera.position.copy(DEFAULT_CAM_POS);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.15;
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    container.appendChild(renderer.domElement);
+
+    const controls = new THREE.OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.06;
+    controls.maxPolarAngle = Math.PI / 2 - 0.06;
+    controls.minDistance = 10;
+    controls.maxDistance = 62;
+    controls.target.copy(DEFAULT_TARGET);
+
+    // 柔和三点布光：半球环境光 + 冷蓝主光 + 暖橙轮廓光
+    scene.add(new THREE.HemisphereLight("#bae6fd", "#0f172a", 0.85));
+    const keyLight = new THREE.DirectionalLight("#e0f2fe", 1.25);
+    keyLight.position.set(16, 30, 20);
+    keyLight.castShadow = true;
+    keyLight.shadow.mapSize.width = 1024;
+    keyLight.shadow.mapSize.height = 1024;
+    scene.add(keyLight);
+
+    const warmRim = new THREE.PointLight("#fb923c", 1.4, 52);
+    warmRim.position.set(14, 10, -10);
+    scene.add(warmRim);
+
+    const coolRim = new THREE.PointLight("#38bdf8", 1.5, 55);
+    coolRim.position.set(-16, 11, 10);
+    scene.add(coolRim);
+
+    // 精致微弱网格地板
+    const grid = new THREE.GridHelper(72, 72, "#1e293b", "#0f172a");
+    grid.position.y = -0.36;
+    grid.material.opacity = 0.45;
+    grid.material.transparent = true;
+    scene.add(grid);
+
+    // 程序化贴图工具：径向光晕贴图（假体积辉光）
+    const glowTexCache = new Map();
+    function getGlowTexture(hexColor) {
+      if (glowTexCache.has(hexColor)) return glowTexCache.get(hexColor);
+      const c = document.createElement("canvas");
+      c.width = 128; c.height = 128;
+      const ctx = c.getContext("2d");
+      const g = ctx.createRadialGradient(64, 64, 4, 64, 64, 62);
+      g.addColorStop(0, hexColor);
+      g.addColorStop(0.35, hexColor + "88");
+      g.addColorStop(1, hexColor + "00");
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, 128, 128);
+      const tex = new THREE.CanvasTexture(c);
+      glowTexCache.set(hexColor, tex);
+      return tex;
+    }
+
+    // 程序化平台表面电路格栅纹理
+    function createCircuitTexture(borderColor) {
+      const c = document.createElement("canvas");
+      c.width = 256; c.height = 256;
+      const ctx = c.getContext("2d");
+      ctx.fillStyle = "#162033";
+      ctx.fillRect(0, 0, 256, 256);
+      ctx.strokeStyle = "rgba(148, 163, 184, 0.08)";
+      ctx.lineWidth = 1;
+      for (let i = 0; i <= 256; i += 32) {
+        ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i, 256); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(0, i); ctx.lineTo(256, i); ctx.stroke();
+      }
+      ctx.strokeStyle = borderColor + "28";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(20, 40); ctx.lineTo(90, 40); ctx.lineTo(110, 60); ctx.lineTo(220, 60);
+      ctx.moveTo(30, 200); ctx.lineTo(130, 200); ctx.lineTo(150, 180); ctx.lineTo(230, 180);
+      ctx.stroke();
+      const tex = new THREE.CanvasTexture(c);
+      tex.wrapS = THREE.RepeatWrapping;
+      tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(2, 2);
+      return tex;
+    }
+
+    // 创建圆角矩形 Shape
+    function createRoundedRectShape(w, h, r) {
+      const s = new THREE.Shape();
+      const x = -w / 2, y = -h / 2;
+      s.moveTo(x + r, y);
+      s.lineTo(x + w - r, y);
+      s.quadraticCurveTo(x + w, y, x + w, y + r);
+      s.lineTo(x + w, y + h - r);
+      s.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+      s.lineTo(x + r, y + h);
+      s.quadraticCurveTo(x, y + h, x, y + h - r);
+      s.lineTo(x, y + r);
+      s.quadraticCurveTo(x, y, x + r, y);
+      return s;
+    }
+
+    // 创建高清 Canvas Sprite 标签
+    function createSpriteLabel(text, bg, border, fg, scaleX, scaleY, fontSize = 26) {
+      const c = document.createElement("canvas");
+      c.width = 512; c.height = 96;
+      const ctx = c.getContext("2d");
+      ctx.fillStyle = bg; ctx.strokeStyle = border; ctx.lineWidth = 3.5;
+      ctx.beginPath(); ctx.roundRect(8, 12, 496, 72, 16); ctx.fill(); ctx.stroke();
+      ctx.font = `bold ${fontSize}px Inter, PingFang SC, Microsoft YaHei, sans-serif`;
+      ctx.fillStyle = fg; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.fillText(text, 256, 48);
+      const tex = new THREE.CanvasTexture(c);
+      const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false }));
+      sp.scale.set(scaleX, scaleY, 1);
+      return sp;
+    }
+
+    // 全息仪表屏纹理
+    function createHoloScreenTexture(accentHex, label) {
+      const c = document.createElement("canvas");
+      c.width = 256; c.height = 160;
+      const ctx = c.getContext("2d");
+      ctx.fillStyle = "rgba(15, 23, 42, 0.85)";
+      ctx.strokeStyle = accentHex; ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.roundRect(6, 6, 244, 148, 14); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = accentHex;
+      ctx.font = "bold 20px Inter, sans-serif";
+      ctx.fillText(label, 22, 36);
+      const bars = [0.82, 0.64, 0.91];
+      bars.forEach((v, i) => {
+        ctx.fillStyle = "rgba(148,163,184,0.22)";
+        ctx.fillRect(22, 56 + i * 30, 210, 14);
+        ctx.fillStyle = accentHex;
+        ctx.fillRect(22, 56 + i * 30, 210 * v, 14);
+      });
+      return new THREE.CanvasTexture(c);
+    }
+
+    // 1) 渲染 5 块圆角斜切金属玻璃底座（Zones）
+    SCENE_DATA.zones.forEach(z => {
+      const shape = createRoundedRectShape(z.w, z.d, 0.9);
+      const extrudeGeo = new THREE.ExtrudeGeometry(shape, {
+        depth: 0.36, bevelEnabled: true, bevelSegments: 3, steps: 1, bevelSize: 0.14, bevelThickness: 0.14
+      });
+      extrudeGeo.rotateX(Math.PI / 2);
+
+      const mat = new THREE.MeshStandardMaterial({
+        map: createCircuitTexture(z.color),
+        color: "#cbd5e1",
+        roughness: 0.32,
+        metalness: 0.55,
+        transparent: true,
+        opacity: 0.9
+      });
+      const baseMesh = new THREE.Mesh(extrudeGeo, mat);
+      baseMesh.position.set(z.x, 0.14, z.z);
+      baseMesh.receiveShadow = true;
+      scene.add(baseMesh);
+
+      // 平台边缘霓虹灯带
+      const pts = shape.getPoints(48).map(p => new THREE.Vector3(p.x, 0.29, p.y));
+      const neonLoop = new THREE.LineLoop(
+        new THREE.BufferGeometry().setFromPoints(pts),
+        new THREE.LineBasicMaterial({ color: z.color, transparent: true, opacity: 0.9 })
+      );
+      neonLoop.position.set(z.x, 0, z.z);
+      scene.add(neonLoop);
+
+      // 平台正面分区铭牌
+      const plaque = createSpriteLabel(`${z.name} · ${z.cn}`, "rgba(7, 11, 20, 0.88)", z.color, "#e2e8f0", 5.2, 0.78, 22);
+      plaque.position.set(z.x, 0.42, z.z + z.d / 2 + 0.62);
+      scene.add(plaque);
+    });
+
+    // 2) 多部件 3D 组件雕塑工厂
+    const nodeGroupMap = new Map();
+    const clickableNodeMeshes = [];
+    const animatedParts = [];
+    const pulseRings = [];
+    const subModuleGroupMap = new Map();
+    const subModuleMeshes = [];
+    const subModuleRingMap = new Map();
+
+    function buildSculpture(n) {
+      const grp = new THREE.Group();
+      grp.position.set(n.pos[0], n.pos[1], n.pos[2]);
+
+      // 底座下方假体积辉光 Sprite
+      const glow = new THREE.Sprite(new THREE.SpriteMaterial({
+        map: getGlowTexture(n.color), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0.65
+      }));
+      glow.scale.set(3.8, 3.8, 1);
+      glow.position.y = -0.55;
+      grp.add(glow);
+
+      // 通用金属斜切底盘
+      const padGeo = new THREE.BoxGeometry(2.1, 0.24, 1.7);
+      const padMat = new THREE.MeshStandardMaterial({ color: "#1e293b", roughness: 0.3, metalness: 0.75 });
+      const pad = new THREE.Mesh(padGeo, padMat);
+      pad.position.y = -0.55;
+      pad.castShadow = true;
+      grp.add(pad);
+
+      let hitMesh = pad;
+
+      if (n.model === "crystal_core") {
+        // 水晶能量核心盒
+        const outerGeo = new THREE.BoxGeometry(1.75, 1.45, 1.75);
+        const outerMat = new THREE.MeshStandardMaterial({
+          color: n.color, emissive: n.color, emissiveIntensity: 0.25,
+          roughness: 0.15, metalness: 0.2, transparent: true, opacity: 0.34
+        });
+        const outer = new THREE.Mesh(outerGeo, outerMat);
+        outer.position.y = 0.28;
+        outer.add(new THREE.LineSegments(new THREE.EdgesGeometry(outerGeo), new THREE.LineBasicMaterial({ color: n.color, transparent: true, opacity: 0.9 })));
+        grp.add(outer);
+
+        const crystal = new THREE.Mesh(
+          new THREE.OctahedronGeometry(0.55, 0),
+          new THREE.MeshStandardMaterial({ color: "#ffffff", emissive: n.color, emissiveIntensity: 1.1, roughness: 0.1, metalness: 0.3 })
+        );
+        crystal.position.y = 0.3;
+        grp.add(crystal);
+        animatedParts.push({ mesh: crystal, type: "spin_float", baseY: 0.3 });
+        hitMesh = outer;
+      } else if (n.model === "gold_disk") {
+        // 多层发光金盘圆柱
+        const stack = new THREE.Group();
+        for (let i = 0; i < 3; i++) {
+          const disk = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.88, 0.92, 0.32, 32),
+            new THREE.MeshStandardMaterial({ color: n.color, emissive: n.color, emissiveIntensity: 0.28, roughness: 0.25, metalness: 0.72 })
+          );
+          disk.position.y = -0.2 + i * 0.44;
+          stack.add(disk);
+          const ring = new THREE.Mesh(
+            new THREE.TorusGeometry(0.92, 0.04, 10, 32),
+            new THREE.MeshBasicMaterial({ color: "#fef3c7" })
+          );
+          ring.rotation.x = Math.PI / 2;
+          ring.position.y = -0.02 + i * 0.44;
+          stack.add(ring);
+        }
+        grp.add(stack);
+        const hitBox = new THREE.Mesh(new THREE.CylinderGeometry(0.95, 0.95, 1.45, 16), new THREE.MeshBasicMaterial({ visible: false }));
+        hitBox.position.y = 0.25;
+        grp.add(hitBox);
+        hitMesh = hitBox;
+      } else if (n.model === "turbine_ring") {
+        // 涡轮齿轮环底座
+        const base = new THREE.Mesh(
+          new THREE.CylinderGeometry(1.05, 1.15, 0.35, 24),
+          new THREE.MeshStandardMaterial({ color: n.color, emissive: n.color, emissiveIntensity: 0.35, roughness: 0.3, metalness: 0.6 })
+        );
+        base.position.y = -0.25;
+        grp.add(base);
+
+        const torus = new THREE.Mesh(
+          new THREE.TorusGeometry(0.75, 0.12, 14, 32),
+          new THREE.MeshStandardMaterial({ color: "#fda4af", emissive: n.color, emissiveIntensity: 0.9, roughness: 0.2 })
+        );
+        torus.rotation.x = Math.PI / 2;
+        torus.position.y = 0.15;
+        grp.add(torus);
+        animatedParts.push({ mesh: torus, type: "spin_z" });
+
+        const core = new THREE.Mesh(
+          new THREE.SphereGeometry(0.32, 20, 20),
+          new THREE.MeshStandardMaterial({ color: "#ffffff", emissive: n.color, emissiveIntensity: 1.2 })
+        );
+        core.position.y = 0.25;
+        grp.add(core);
+        hitMesh = base;
+      } else if (n.model === "holo_screen") {
+        // 带全息仪表屏的斜切模块
+        const body = new THREE.Mesh(
+          new THREE.BoxGeometry(1.75, 0.52, 1.35),
+          new THREE.MeshStandardMaterial({ color: n.color, emissive: n.color, emissiveIntensity: 0.35, roughness: 0.28, metalness: 0.55 })
+        );
+        body.position.y = -0.15;
+        grp.add(body);
+
+        const screen = new THREE.Mesh(
+          new THREE.PlaneGeometry(1.65, 1.02),
+          new THREE.MeshBasicMaterial({ map: createHoloScreenTexture(n.color, n.name.split(" ")[0]), transparent: true, opacity: 0.92, side: THREE.DoubleSide })
+        );
+        screen.position.set(0, 0.72, -0.15);
+        screen.rotation.x = -0.22;
+        grp.add(screen);
+        hitMesh = body;
+      } else if (n.model === "chip_router") {
+        // 电路路由芯片块
+        const chip = new THREE.Mesh(
+          new THREE.BoxGeometry(1.65, 0.42, 1.45),
+          new THREE.MeshStandardMaterial({ color: n.color, emissive: n.color, emissiveIntensity: 0.38, roughness: 0.25, metalness: 0.65 })
+        );
+        chip.position.y = -0.18;
+        chip.add(new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(1.68, 0.44, 1.48)), new THREE.LineBasicMaterial({ color: "#e2e8f0", transparent: true, opacity: 0.55 })));
+        grp.add(chip);
+
+        const cross1 = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.06, 0.1), new THREE.MeshBasicMaterial({ color: "#ffffff" }));
+        cross1.position.y = 0.06; cross1.rotation.y = Math.PI / 4;
+        const cross2 = cross1.clone(); cross2.rotation.y = -Math.PI / 4;
+        grp.add(cross1, cross2);
+        hitMesh = chip;
+      } else {
+        // 磨砂玻璃容器舱 (glass_pod)
+        const pod = new THREE.Mesh(
+          new THREE.BoxGeometry(1.55, 1.25, 1.4),
+          new THREE.MeshStandardMaterial({ color: n.color, emissive: n.color, emissiveIntensity: 0.2, roughness: 0.18, transparent: true, opacity: 0.35 })
+        );
+        pod.position.y = 0.2;
+        pod.add(new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(1.55, 1.25, 1.4)), new THREE.LineBasicMaterial({ color: n.color, transparent: true, opacity: 0.85 })));
+        grp.add(pod);
+
+        const inner = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.36, 0.36, 0.82, 20),
+          new THREE.MeshStandardMaterial({ color: "#ffffff", emissive: n.color, emissiveIntensity: 0.95 })
+        );
+        inner.position.y = 0.15;
+        grp.add(inner);
+        hitMesh = pod;
+      }
+
+      // 告警/选中脉冲底环
+      const ring = new THREE.Mesh(
+        new THREE.RingGeometry(1.22, 1.44, 36),
+        new THREE.MeshBasicMaterial({ color: n.color, side: THREE.DoubleSide, transparent: true, opacity: 0 })
+      );
+      ring.rotation.x = -Math.PI / 2;
+      ring.position.y = -0.64;
+      grp.add(ring);
+      pulseRings.push({ id: n.id, mesh: ring, baseColor: n.color });
+
+      // 悬浮组件名牌
+      const lbl = createSpriteLabel(n.name, "rgba(10, 15, 28, 0.9)", n.color, "#f8fafc", 3.9, 0.68, 25);
+      lbl.position.y = 1.62;
+      grp.add(lbl);
+
+      hitMesh.userData = { nodeData: n };
+      clickableNodeMeshes.push(hitMesh);
+      scene.add(grp);
+      nodeGroupMap.set(n.id, grp);
+
+      // 子模块 3D 爆炸视图组
+      if (n.subModules && n.subModules.length) {
+        const sGrp = new THREE.Group();
+        sGrp.position.set(n.pos[0], n.pos[1] + 0.3, n.pos[2]);
+        sGrp.visible = false;
+        scene.add(sGrp);
+
+        n.subModules.forEach((sm, idx) => {
+          const sGeo = idx % 2 === 0 ? new THREE.BoxGeometry(0.46, 0.36, 0.46) : new THREE.OctahedronGeometry(0.3, 0);
+          const sMat = new THREE.MeshStandardMaterial({
+            color: sm.color, emissive: sm.color, emissiveIntensity: 0.55,
+            roughness: 0.2, metalness: 0.5, transparent: true, opacity: 0.92
+          });
+          const sMesh = new THREE.Mesh(sGeo, sMat);
+          sMesh.userData = { subModule: sm, parentNode: n, targetOffset: new THREE.Vector3(...sm.offset), phase: idx * 1.3 };
+          sMesh.add(new THREE.LineSegments(new THREE.EdgesGeometry(sGeo), new THREE.LineBasicMaterial({ color: "#ffffff", transparent: true, opacity: 0.5 })));
+          sGrp.add(sMesh);
+
+          const sLbl = createSpriteLabel(sm.name, "rgba(10, 15, 28, 0.94)", sm.color, "#f1f5f9", 2.8, 0.48, 23);
+          sLbl.position.set(0, 0.56, 0);
+          sMesh.add(sLbl);
+
+          const sRing = new THREE.Mesh(
+            new THREE.RingGeometry(0.42, 0.52, 20),
+            new THREE.MeshBasicMaterial({ color: "#ffffff", side: THREE.DoubleSide, transparent: true, opacity: 0 })
+          );
+          sRing.rotation.x = -Math.PI / 2;
+          sRing.position.y = -0.32;
+          sMesh.add(sRing);
+          subModuleRingMap.set(sm.id, sRing);
+
+          const lGeo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, 0, 0), new THREE.Vector3(...sm.offset)]);
+          const lMat = new THREE.LineDashedMaterial({ color: sm.color, dashSize: 0.18, gapSize: 0.1, transparent: true, opacity: 0.7 });
+          const line = new THREE.Line(lGeo, lMat);
+          line.computeLineDistances();
+          line.userData = { targetMesh: sMesh };
+          sGrp.add(line);
+
+          subModuleMeshes.push(sMesh);
+        });
+        subModuleGroupMap.set(n.id, sGrp);
+      }
+    }
+
+    SCENE_DATA.nodes.forEach(buildSculpture);
+
+    // 3) 霓虹双层发光数据流光管（白色细内芯 + 半透明彩色外发光管套）
+    const edgeCurveMap = new Map();
+    SCENE_DATA.edges.forEach(([from, to, color]) => {
+      const g1 = nodeGroupMap.get(from);
+      const g2 = nodeGroupMap.get(to);
+      if (!g1 || !g2) return;
+      const p1 = g1.position.clone(); p1.y += 0.1;
+      const p2 = g2.position.clone(); p2.y += 0.1;
+      const mid = p1.clone().add(p2).multiplyScalar(0.5);
+      mid.y += Math.max(0.75, p1.distanceTo(p2) * 0.12);
+      const curve = new THREE.QuadraticBezierCurve3(p1, mid, p2);
+
+      // 内芯
+      scene.add(new THREE.Mesh(
+        new THREE.TubeGeometry(curve, 24, 0.025, 6, false),
+        new THREE.MeshBasicMaterial({ color: "#ffffff", transparent: true, opacity: 0.45 })
+      ));
+      // 外发光管套
+      scene.add(new THREE.Mesh(
+        new THREE.TubeGeometry(curve, 24, 0.085, 8, false),
+        new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.24, blending: THREE.AdditiveBlending, depthWrite: false })
+      ));
+
+      edgeCurveMap.set(`${from}->${to}`, curve);
+      edgeCurveMap.set(`${to}->${from}`, new THREE.QuadraticBezierCurve3(p2, mid, p1));
+    });
+
+    function getFlowCurve(from, to) {
+      const c = edgeCurveMap.get(`${from}->${to}`);
+      if (c) return c;
+      const g1 = nodeGroupMap.get(from);
+      const g2 = nodeGroupMap.get(to);
+      if (!g1 || !g2) return null;
+      const p1 = g1.position.clone(); const p2 = g2.position.clone();
+      const mid = p1.clone().add(p2).multiplyScalar(0.5);
+      mid.y += Math.max(1.2, p1.distanceTo(p2) * 0.18);
+      return new THREE.QuadraticBezierCurve3(p1, mid, p2);
+    }
+
+    // 激活路径的 3 个带光晕能量光球 + 路径中段编号步骤徽章
+    const flowOrbs = [];
+    for (let i = 0; i < 3; i++) {
+      const orb = new THREE.Mesh(
+        new THREE.SphereGeometry(0.18, 14, 14),
+        new THREE.MeshBasicMaterial({ color: "#ffffff" })
+      );
+      const halo = new THREE.Sprite(new THREE.SpriteMaterial({
+        map: getGlowTexture("#38bdf8"), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false
+      }));
+      halo.scale.set(1.5, 1.5, 1);
+      orb.add(halo);
+      scene.add(orb);
+      flowOrbs.push({ mesh: orb, offset: i * 0.33 });
+    }
+    let stepBadgeSprite = null;
+
+    function updateStepBadge(curve, text) {
+      if (stepBadgeSprite) { scene.remove(stepBadgeSprite); stepBadgeSprite = null; }
+      if (!curve || !text) return;
+      stepBadgeSprite = createSpriteLabel(text, "rgba(15, 23, 42, 0.94)", "#38bdf8", "#7dd3fc", 3.1, 0.56, 24);
+      const midPt = curve.getPointAt(0.5);
+      stepBadgeSprite.position.set(midPt.x, midPt.y + 0.72, midPt.z);
+      scene.add(stepBadgeSprite);
+    }
+
+    // =========================================================================
+    // 4. HUD 状态管理、平滑镜头飞行与交互逻辑
+    // =========================================================================
+    let currentTab = "topology";
+    let currentScenarioIdx = 0;
+    let currentStepIdx = 0;
+    let isPlaying = true;
+    let stepTimer = 0;
+    const STEP_DURATION = 3.2;
+    let waitingSpeech = false;
+    let subModuleMode = "click"; // "click" | "all" | "off"
+    let selectedNodeId = "buffer_pool";
+    let selectedSubModuleId = null;
+    let activeFlowCurve = null;
+    let activeFromId = null;
+    let activeToId = null;
+    let targetCamPos = null;
+    let targetLookAt = null;
+    const quizPicked = {};
+
+    function flyToNode(nodeId) {
+      const n = SCENE_DATA.nodes.find(x => x.id === nodeId);
+      if (!n) return;
+      targetLookAt = new THREE.Vector3(n.pos[0], n.pos[1] + 0.5, n.pos[2]);
+      targetCamPos = new THREE.Vector3(n.pos[0] + 6.5, n.pos[1] + 9.5, n.pos[2] + 11.5);
+    }
+
+    function updateSubModuleVisibility() {
+      subModuleGroupMap.forEach((grp, id) => {
+        if (subModuleMode === "all") grp.visible = true;
+        else if (subModuleMode === "click") grp.visible = (id === selectedNodeId);
+        else grp.visible = false;
+      });
+      document.getElementById("pill-drill").classList.toggle("active", subModuleMode === "all");
+      document.getElementById("pill-3d").classList.toggle("active", subModuleMode !== "all");
+    }
+
+    function switchTab(tab) {
+      currentTab = tab;
+      document.querySelectorAll(".nav-tab").forEach(b => b.classList.toggle("active", b.dataset.tab === tab));
+      ["topology", "trace", "quiz", "cheat"].forEach(t => {
+        document.getElementById(`panel-${t}`).classList.toggle("hidden", t !== tab);
+      });
+      document.getElementById("right-panel").classList.remove("hidden");
+      document.getElementById("btn-expand-right").classList.add("hidden");
+    }
+
+    function renderHealthList() {
+      const sc = SCENE_DATA.scenarios[currentScenarioIdx];
+      const box = document.getElementById("health-list");
+      box.innerHTML = SCENE_DATA.zones.map(z => {
+        const items = SCENE_DATA.nodes.filter(n => n.zone === z.id);
+        return `
+          <div class="space-y-1">
+            <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400 px-1">${z.name}</div>
+            ${items.map(n => {
+              const st = sc.faultNodes[n.id] || "ok";
+              const dotCls = st === "error" ? "bg-rose-500 shadow-[0_0_8px_#f43f5e]" : (st === "warn" ? "bg-amber-400 shadow-[0_0_8px_#fbbf24]" : "bg-emerald-400 shadow-[0_0_6px_#34d399]");
+              const activeCls = n.id === selectedNodeId ? "bg-sky-500/20 border-sky-500/50 text-white" : "bg-slate-900/50 border-slate-800/80 text-slate-300 hover:bg-slate-800/80";
+              return `
+                <button data-nid="${n.id}" class="health-btn w-full flex items-center justify-between px-2 py-1.5 rounded-lg border text-[11px] transition cursor-pointer ${activeCls}">
+                  <span class="flex items-center gap-2 truncate">
+                    <span class="w-2 h-2 rounded-full shrink-0 ${dotCls}"></span>
+                    <span class="truncate">${n.name}</span>
+                  </span>
+                  <span class="text-[9.5px] font-mono ${st === "error" ? "text-rose-400" : (st === "warn" ? "text-amber-300" : "text-emerald-400")}">
+                    ${st === "error" ? "ERR" : (st === "warn" ? "WARN" : "OK")}
+                  </span>
+                </button>`;
+            }).join("")}
+          </div>`;
+      }).join("");
+
+      document.querySelectorAll(".health-btn").forEach(b => {
+        b.onclick = () => {
+          const nid = b.dataset.nid;
+          renderNodeDetail(nid);
+          flyToNode(nid);
+          switchTab("topology");
+          const nd = SCENE_DATA.nodes.find(x => x.id === nid);
+          if (nd && voiceEnabled) speakText(nd.voiceText);
+        };
+      });
+    }
+
+    function renderNodeDetail(nodeId) {
+      const n = SCENE_DATA.nodes.find(x => x.id === nodeId);
+      if (!n) return;
+      selectedNodeId = nodeId;
+      selectedSubModuleId = null;
+      updateSubModuleVisibility();
+      renderHealthList();
+
+      document.getElementById("ai-agent-text").textContent = `AI 诊断 [${n.name}]：${n.aiHint}`;
+
+      const subsHtml = (n.subModules && n.subModules.length)
+        ? `<div class="pt-2 border-t border-slate-700/60 space-y-1.5">
+            <div class="text-[10px] font-semibold text-purple-300">内部子模块（点击联动 3D 高亮与语音）</div>
+            ${n.subModules.map(sm => `
+              <button data-sm="${sm.id}" class="sm-btn w-full text-left px-2.5 py-1.5 rounded-lg bg-slate-900/80 hover:bg-slate-800 border border-slate-700/70 hover:border-sky-500/60 transition cursor-pointer">
+                <div class="text-[11px] font-semibold text-white flex items-center gap-1.5">
+                  <span class="w-2 h-2 rounded-full" style="background:${sm.color}"></span>${sm.name}
+                </div>
+                <div class="text-[10px] text-slate-400 truncate">${sm.role}</div>
+              </button>
+            `).join("")}
+          </div>` : "";
+
+      document.getElementById("panel-topology").innerHTML = `
+        <div class="flex items-start justify-between gap-2">
+          <div>
+            <span class="inline-block text-[10px] px-2 py-0.5 rounded-full bg-sky-500/20 text-sky-300 border border-sky-500/30 mb-1">${n.protocol}</span>
+            <h2 class="text-sm font-bold text-white">${n.name}</h2>
+          </div>
+          <button id="btn-spk-node" class="px-2 py-1 rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-[10px] shrink-0 cursor-pointer">🔊 朗读</button>
+        </div>
+        <p class="text-[11px] text-slate-200 leading-relaxed">${n.role}</p>
+        <div class="bg-slate-900/75 rounded-lg p-2 border border-slate-700/60 text-[11px] text-slate-300">${n.details}</div>
+        <div class="bg-emerald-950/40 rounded-lg p-2 border border-emerald-500/35 text-[11px] text-emerald-200"><strong>核心参数：</strong>${n.keyParams}</div>
+        <div class="bg-rose-950/45 rounded-lg p-2 border border-rose-500/35 text-[11px] text-rose-200"><strong>生产避坑：</strong>${n.pitfalls}</div>
+        ${subsHtml}
+      `;
+
+      document.getElementById("btn-spk-node").onclick = () => {
+        const p = voiceEnabled; voiceEnabled = true;
+        speakText(n.voiceText, () => { if (!p) voiceEnabled = false; });
+      };
+      document.querySelectorAll(".sm-btn").forEach(b => {
+        b.onclick = () => {
+          const sm = n.subModules.find(x => x.id === b.dataset.sm);
+          if (sm) renderSubModuleDetail(n, sm);
+        };
+      });
+    }
+
+    function renderSubModuleDetail(parent, sm) {
+      selectedNodeId = parent.id;
+      selectedSubModuleId = sm.id;
+      activeFromId = parent.id;
+      activeToId = parent.id;
+      updateSubModuleVisibility();
+
+      document.getElementById("panel-topology").innerHTML = `
+        <button id="btn-back-node" class="text-[10.5px] text-sky-400 hover:underline cursor-pointer">← 返回父组件：${parent.name}</button>
+        <div class="flex items-start justify-between gap-2">
+          <h2 class="text-sm font-bold text-white flex items-center gap-1.5">
+            <span class="w-2.5 h-2.5 rounded-full" style="background:${sm.color}"></span>${sm.name}
+          </h2>
+          <button id="btn-spk-sm" class="px-2 py-1 rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-[10px] shrink-0 cursor-pointer">🔊 朗读</button>
+        </div>
+        <div class="bg-slate-900/75 rounded-lg p-2.5 border border-slate-700/60 text-[11px] text-slate-200"><strong>子模块职责：</strong>${sm.role}</div>
+        <p class="text-[11px] text-slate-300 leading-relaxed">${sm.detail}</p>
+        <div class="bg-emerald-950/40 rounded-lg p-2 border border-emerald-500/35 text-[11px] text-emerald-200"><strong>关键参数：</strong>${sm.params}</div>
+      `;
+
+      document.getElementById("btn-back-node").onclick = () => renderNodeDetail(parent.id);
+      const txt = `${parent.name} 内部子模块 ${sm.name}。${sm.role}。${sm.detail}`;
+      document.getElementById("btn-spk-sm").onclick = () => {
+        const p = voiceEnabled; voiceEnabled = true;
+        speakText(txt, () => { if (!p) voiceEnabled = false; });
+      };
+      if (voiceEnabled) speakText(txt);
+    }
+
+    function applyStep(idx, allowSpeak) {
+      const sc = SCENE_DATA.scenarios[currentScenarioIdx];
+      currentStepIdx = ((idx % sc.steps.length) + sc.steps.length) % sc.steps.length;
+      const st = sc.steps[currentStepIdx];
+      activeFromId = st.from;
+      activeToId = st.to;
+      activeFlowCurve = getFlowCurve(st.from, st.to);
+      updateStepBadge(activeFlowCurve, st.badge);
+
+      document.getElementById("right-scenario-name").textContent = sc.name;
+      document.getElementById("step-badge").textContent = `Step ${currentStepIdx + 1}/${sc.steps.length}`;
+      document.getElementById("step-title").textContent = st.title;
+      document.getElementById("step-slider").max = sc.steps.length - 1;
+      document.getElementById("step-slider").value = currentStepIdx;
+      document.getElementById("ai-agent-text").textContent = sc.aiSummary;
+
+      // 更新 Data Flow Trace 时间线面板
+      document.getElementById("panel-trace").innerHTML = sc.steps.map((s, i) => `
+        <button data-sidx="${i}" class="trace-step-btn w-full text-left p-2 rounded-lg border transition cursor-pointer ${i === currentStepIdx ? "bg-sky-500/20 border-sky-500/60 text-white" : "bg-slate-900/60 border-slate-800 text-slate-400 hover:bg-slate-800/80"}">
+          <div class="text-[11px] font-semibold ${i === currentStepIdx ? "text-sky-300" : "text-slate-200"}">${s.title}</div>
+          <div class="text-[10px] mt-0.5 leading-snug">${s.desc}</div>
+        </button>
+      `).join("");
+      document.querySelectorAll(".trace-step-btn").forEach(b => {
+        b.onclick = () => { stepTimer = 0; applyStep(parseInt(b.dataset.sidx, 10), voiceEnabled); };
+      });
+
+      if (allowSpeak && voiceEnabled && st.voice) {
+        waitingSpeech = true;
+        speakText(st.voice, () => {
+          waitingSpeech = false;
+          if (isPlaying) { stepTimer = 0; applyStep(currentStepIdx + 1, true); }
+        });
+      }
+    }
+
+    function renderCheatsheet() {
+      document.getElementById("panel-cheat").innerHTML = SCENE_DATA.cheatsheet.map(tbl => `
+        <div class="bg-slate-900/75 rounded-lg p-2.5 border border-slate-700/60 space-y-1.5">
+          <div class="text-[11px] font-bold text-sky-300">${tbl.title}</div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-[10px] text-left border-collapse">
+              <thead><tr class="border-b border-slate-700 text-slate-400">${tbl.headers.map(h => `<th class="py-1 pr-2">${h}</th>`).join("")}</tr></thead>
+              <tbody class="divide-y divide-slate-800 text-slate-200">
+                ${tbl.rows.map(r => `<tr>${r.map(c => `<td class="py-1 pr-2 align-top">${c}</td>`).join("")}</tr>`).join("")}
+              </tbody>
+            </table>
+          </div>
+          ${tbl.note ? `<div class="text-[9.5px] text-amber-300/90">${tbl.note}</div>` : ""}
+        </div>
+      `).join("");
+    }
+
+    function renderQuizzes() {
+      const box = document.getElementById("panel-quiz");
+      let score = 0;
+      SCENE_DATA.quizzes.forEach((q, i) => { if (quizPicked[i] === q.ans) score++; });
+      box.innerHTML = `<div class="flex items-center justify-between text-[11px] bg-slate-900/80 px-2.5 py-1.5 rounded-lg border border-slate-700/70">
+        <span class="font-semibold text-sky-300">当前得分：${score} / ${SCENE_DATA.quizzes.length}</span>
+        <button id="btn-reset-quiz" class="text-[10px] text-slate-400 hover:text-white cursor-pointer">重新作答</button>
+      </div>`;
+      document.getElementById("btn-reset-quiz").onclick = () => {
+        Object.keys(quizPicked).forEach(k => delete quizPicked[k]);
+        renderQuizzes();
+      };
+
+      SCENE_DATA.quizzes.forEach((item, qi) => {
+        const picked = quizPicked[qi];
+        const card = document.createElement("div");
+        card.className = "bg-slate-900/75 rounded-lg p-2.5 border border-slate-700/60 space-y-1.5";
+        card.innerHTML = `<div class="text-[11px] font-semibold text-white">${item.q}</div>`;
+        item.opts.forEach((opt, oi) => {
+          const btn = document.createElement("button");
+          let cls = "w-full text-left px-2 py-1 rounded-md text-[10.5px] border transition cursor-pointer ";
+          if (picked === undefined) cls += "bg-slate-800 border-slate-700 text-slate-200 hover:border-sky-500";
+          else if (oi === item.ans) cls += "bg-emerald-900/50 border-emerald-500 text-emerald-200";
+          else if (oi === picked) cls += "bg-rose-900/50 border-rose-500 text-rose-200";
+          else cls += "bg-slate-900/40 border-slate-800 text-slate-500";
+          btn.className = cls;
+          btn.textContent = opt;
+          btn.onclick = () => {
+            quizPicked[qi] = oi;
+            activeFromId = item.highlightNodeId;
+            activeToId = item.highlightNodeId;
+            flyToNode(item.highlightNodeId);
+            renderQuizzes();
+            if (voiceEnabled) speakText(item.exp);
+          };
+          card.appendChild(btn);
+        });
+        if (picked !== undefined) {
+          const row = document.createElement("div");
+          row.className = "flex items-start justify-between gap-2 text-[10px] " + (picked === item.ans ? "text-emerald-300" : "text-amber-300");
+          row.innerHTML = `<span>${picked === item.ans ? "✓ 正确：" : "✗ 解析："}${item.exp}</span>`;
+          const spk = document.createElement("button");
+          spk.className = "shrink-0 px-1.5 py-0.5 rounded bg-sky-700/80 hover:bg-sky-600 text-white text-[9.5px] cursor-pointer";
+          spk.textContent = "🔊";
+          spk.onclick = () => {
+            const p = voiceEnabled; voiceEnabled = true;
+            speakText(item.exp, () => { if (!p) voiceEnabled = false; });
+          };
+          row.appendChild(spk);
+          card.appendChild(row);
+        }
+        box.appendChild(card);
+      });
+    }
+
+    // 绑定所有 HUD 控件事件
+    const scSelect = document.getElementById("scenario-select");
+    SCENE_DATA.scenarios.forEach((s, i) => {
+      const o = document.createElement("option");
+      o.value = i; o.textContent = s.name;
+      scSelect.appendChild(o);
+    });
+    scSelect.onchange = e => {
+      currentScenarioIdx = parseInt(e.target.value, 10);
+      stepTimer = 0;
+      renderHealthList();
+      applyStep(0, voiceEnabled);
+    };
+
+    document.querySelectorAll(".nav-tab").forEach(b => { b.onclick = () => switchTab(b.dataset.tab); });
+
+    document.getElementById("btn-start-fault").onclick = () => {
+      currentScenarioIdx = 4;
+      scSelect.value = 4;
+      stepTimer = 0;
+      renderHealthList();
+      applyStep(0, voiceEnabled);
+      switchTab("trace");
+    };
+    document.getElementById("btn-single-step").onclick = () => {
+      isPlaying = false;
+      document.getElementById("play-icon").textContent = "▶";
+      stopSpeaking();
+      stepTimer = 0;
+      applyStep(currentStepIdx + 1, voiceEnabled);
+      switchTab("trace");
+    };
+
+    const subModeBtn = document.getElementById("btn-submodule-mode");
+    const subOrder = ["click", "all", "off"];
+    const subLabels = { click: "子模块: 按点击展开", all: "子模块: 全部展开", off: "子模块: 全部收起" };
+    subModeBtn.onclick = () => {
+      subModuleMode = subOrder[(subOrder.indexOf(subModuleMode) + 1) % subOrder.length];
+      subModeBtn.textContent = subLabels[subModuleMode];
+      updateSubModuleVisibility();
+    };
+
+    document.getElementById("btn-voice-toggle").onclick = () => {
+      voiceEnabled = !voiceEnabled;
+      document.getElementById("voice-label").textContent = voiceEnabled ? "语音讲解: 开" : "语音讲解: 关";
+      if (!voiceEnabled) { stopSpeaking(); waitingSpeech = false; }
+      else applyStep(currentStepIdx, true);
+    };
+    document.getElementById("voice-speed").onchange = e => { voiceRate = parseFloat(e.target.value); };
+
+    document.getElementById("btn-play").onclick = () => {
+      isPlaying = !isPlaying;
+      document.getElementById("play-icon").textContent = isPlaying ? "⏸" : "▶";
+      if (!isPlaying) stopSpeaking();
+    };
+    document.getElementById("btn-prev").onclick = () => { stepTimer = 0; applyStep(currentStepIdx - 1, voiceEnabled); };
+    document.getElementById("btn-next").onclick = () => { stepTimer = 0; applyStep(currentStepIdx + 1, voiceEnabled); };
+    document.getElementById("step-slider").oninput = e => { stepTimer = 0; applyStep(parseInt(e.target.value, 10), voiceEnabled); };
+
+    document.getElementById("btn-reset-cam").onclick = () => {
+      targetCamPos = DEFAULT_CAM_POS.clone();
+      targetLookAt = DEFAULT_TARGET.clone();
+    };
+    document.getElementById("btn-zoom-in").onclick = () => {
+      camera.position.lerp(controls.target, 0.22);
+    };
+    document.getElementById("btn-zoom-out").onclick = () => {
+      const dir = camera.position.clone().sub(controls.target).multiplyScalar(0.25);
+      camera.position.add(dir);
+    };
+
+    // 左右面板折叠
+    document.getElementById("btn-collapse-left").onclick = () => {
+      document.getElementById("left-panel").classList.add("hidden");
+      document.getElementById("btn-expand-left").classList.remove("hidden");
+    };
+    document.getElementById("btn-expand-left").onclick = () => {
+      document.getElementById("left-panel").classList.remove("hidden");
+      document.getElementById("btn-expand-left").classList.add("hidden");
+    };
+    document.getElementById("btn-collapse-right").onclick = () => {
+      document.getElementById("right-panel").classList.add("hidden");
+      document.getElementById("btn-expand-right").classList.remove("hidden");
+    };
+    document.getElementById("btn-expand-right").onclick = () => {
+      document.getElementById("right-panel").classList.remove("hidden");
+      document.getElementById("btn-expand-right").classList.add("hidden");
+    };
+
+    // 右下角视图胶囊 & JSON 弹窗
+    const jsonModal = document.getElementById("json-modal");
+    document.getElementById("json-content").textContent = JSON.stringify(SCENE_DATA, null, 2);
+    document.getElementById("btn-json").onclick = () => jsonModal.classList.remove("hidden");
+    document.getElementById("pill-json").onclick = () => jsonModal.classList.remove("hidden");
+    document.getElementById("btn-close-json").onclick = () => jsonModal.classList.add("hidden");
+    document.getElementById("btn-close-json-2").onclick = () => jsonModal.classList.add("hidden");
+    document.getElementById("pill-3d").onclick = () => {
+      subModuleMode = "click";
+      subModeBtn.textContent = subLabels.click;
+      updateSubModuleVisibility();
+    };
+    document.getElementById("pill-drill").onclick = () => {
+      subModuleMode = "all";
+      subModeBtn.textContent = subLabels.all;
+      updateSubModuleVisibility();
+    };
+    document.getElementById("btn-copy-json").onclick = () => {
+      const ta = document.createElement("textarea");
+      ta.value = document.getElementById("json-content").textContent;
+      document.body.appendChild(ta); ta.select(); document.execCommand("copy"); document.body.removeChild(ta);
+      const b = document.getElementById("btn-copy-json");
+      b.textContent = "已复制 ✓";
+      setTimeout(() => b.textContent = "复制 JSON", 1500);
+    };
+
+    // Raycaster 点击 3D 组件与子模块
+    const raycaster = new THREE.Raycaster();
+    const pointer = new THREE.Vector2();
+    let downPos = { x: 0, y: 0 };
+    renderer.domElement.addEventListener("pointerdown", e => {
+      downPos = { x: e.clientX, y: e.clientY };
+      targetCamPos = null; targetLookAt = null;
+    });
+    renderer.domElement.addEventListener("pointerup", e => {
+      if (Math.hypot(e.clientX - downPos.x, e.clientY - downPos.y) > 6) return;
+      pointer.x = (e.clientX / window.innerWidth) * 2 - 1;
+      pointer.y = -(e.clientY / window.innerHeight) * 2 + 1;
+      raycaster.setFromCamera(pointer, camera);
+
+      const visibleSubs = subModuleMeshes.filter(m => m.parent && m.parent.visible);
+      const subHits = raycaster.intersectObjects(visibleSubs, false);
+      if (subHits.length > 0) {
+        const ud = subHits[0].object.userData;
+        renderSubModuleDetail(ud.parentNode, ud.subModule);
+        switchTab("topology");
+        return;
+      }
+
+      const hits = raycaster.intersectObjects(clickableNodeMeshes, false);
+      if (hits.length > 0) {
+        const nd = hits[0].object.userData.nodeData;
+        activeFromId = nd.id;
+        activeToId = nd.id;
+        renderNodeDetail(nd.id);
+        switchTab("topology");
+        if (voiceEnabled && nd.voiceText) speakText(nd.voiceText);
+      }
+    });
+
+    window.addEventListener("resize", () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    // =========================================================================
+    // 5. 渲染动画循环
+    // =========================================================================
+    const clock = new THREE.Clock();
+    function animate() {
+      requestAnimationFrame(animate);
+      const dt = Math.min(clock.getDelta(), 0.1);
+      const tNow = clock.elapsedTime;
+
+      // 平滑镜头飞行
+      if (targetCamPos && targetLookAt) {
+        camera.position.lerp(targetCamPos, Math.min(1, dt * 4.5));
+        controls.target.lerp(targetLookAt, Math.min(1, dt * 4.5));
+        if (camera.position.distanceTo(targetCamPos) < 0.15) {
+          targetCamPos = null; targetLookAt = null;
+        }
+      }
+      controls.update();
+
+      // 雕塑动态微动效
+      animatedParts.forEach(p => {
+        if (p.type === "spin_float") {
+          p.mesh.rotation.y += dt * 0.9;
+          p.mesh.position.y = p.baseY + Math.sin(tNow * 2.4) * 0.08;
+        } else if (p.type === "spin_z") {
+          p.mesh.rotation.z += dt * 0.85;
+        }
+      });
+
+      // 自动推进数据流步骤
+      if (isPlaying && !waitingSpeech) {
+        stepTimer += dt;
+        if (stepTimer >= STEP_DURATION) {
+          stepTimer = 0;
+          applyStep(currentStepIdx + 1, voiceEnabled);
+        }
+      }
+
+      // 3 个能量光球沿当前数据流光管循环流动
+      if (activeFlowCurve) {
+        flowOrbs.forEach(o => {
+          o.mesh.visible = true;
+          const p = (tNow * 0.42 + o.offset) % 1;
+          o.mesh.position.copy(activeFlowCurve.getPointAt(p));
+        });
+      } else {
+        flowOrbs.forEach(o => o.mesh.visible = false);
+      }
+
+      // 节点选中 / 激活 / 故障告警脉冲环
+      const faultMap = SCENE_DATA.scenarios[currentScenarioIdx].faultNodes || {};
+      pulseRings.forEach(r => {
+        const fState = faultMap[r.id];
+        const isHit = r.id === activeFromId || r.id === activeToId || r.id === selectedNodeId;
+        if (fState) {
+          r.mesh.material.color.set(fState === "error" ? "#f43f5e" : "#fbbf24");
+          const s = 1 + 0.2 * Math.sin(tNow * 7);
+          r.mesh.scale.set(s, s, 1);
+          r.mesh.material.opacity = 0.55 + 0.4 * Math.sin(tNow * 7);
+        } else if (isHit) {
+          r.mesh.material.color.set(r.baseColor);
+          const s = 1 + 0.14 * Math.sin(tNow * 4.5);
+          r.mesh.scale.set(s, s, 1);
+          r.mesh.material.opacity = 0.45 + 0.3 * Math.sin(tNow * 4.5);
+        } else {
+          r.mesh.material.opacity = 0;
+        }
+      });
+
+      // 子模块 3D 爆炸视图平滑插值与呼吸悬浮
+      subModuleGroupMap.forEach(grp => {
+        grp.children.forEach(child => {
+          if (child.isMesh && child.userData.targetOffset) {
+            const target = grp.visible ? child.userData.targetOffset : new THREE.Vector3(0, 0, 0);
+            child.position.lerp(target, Math.min(1, dt * 8));
+            if (grp.visible) {
+              child.position.y += Math.sin(tNow * 2.5 + child.userData.phase) * 0.002;
+              child.rotation.y += dt * 0.5;
+            }
+          } else if (child.isLine && child.userData.targetMesh) {
+            const attr = child.geometry.attributes.position;
+            const tp = child.userData.targetMesh.position;
+            attr.setXYZ(1, tp.x, tp.y, tp.z);
+            attr.needsUpdate = true;
+            child.computeLineDistances();
+          }
+        });
+      });
+
+      subModuleRingMap.forEach((ring, smId) => {
+        ring.material.opacity = smId === selectedSubModuleId ? (0.65 + 0.3 * Math.sin(tNow * 6)) : 0;
+      });
+
+      renderer.render(scene, camera);
+    }
+
+    window.onload = function () {
+      renderNodeDetail("buffer_pool");
+      renderCheatsheet();
+      renderQuizzes();
+      applyStep(0, false);
+      animate();
+    };
+  </script>
+</body>
+</html>
