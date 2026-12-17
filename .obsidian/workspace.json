@@ -323,9 +323,21 @@
                   "icon": "lucide-file",
                   "title": "K8s避坑指南：从入门到生产实战"
                 }
+              },
+              {
+                "id": "de095baaa25706ad",
+                "type": "leaf",
+                "state": {
+                  "type": "pdf",
+                  "state": {
+                    "file": "9-k8s/10 张图，说透 Kubernetes 架构和数据流 - 快猫星云Flashcat.pdf"
+                  },
+                  "icon": "lucide-file-text",
+                  "title": "10 张图，说透 Kubernetes 架构和数据流 - 快猫星云Flashcat"
+                }
               }
             ],
-            "currentTab": 1
+            "currentTab": 2
           }
         ],
         "direction": "vertical",
@@ -340,10 +352,11 @@
   },
   "active": "fc008af45dd48025",
   "lastOpenFiles": [
+    "Pasted image 20261217104853.png",
     "9-k8s/10 张图，说透 Kubernetes 架构和数据流 - 快猫星云Flashcat.pdf",
-    "Pasted image 20261216233249.png",
     "9-k8s/K8s避坑指南：从入门到生产实战.md",
     "9-k8s/k8s.excalidraw.md",
+    "Pasted image 20261216233249.png",
     "9-k8s/K8s避坑指南：从入门到生产实战（详细整理版）.md",
     "9-k8s/0-K8s网络请求全过程.md",
     "9-k8s/Markdown 图像.md",
@@ -376,7 +389,6 @@
     "9-k8s/k8s-port-metaphor-detailed.drawio",
     "9-k8s/k8s-by-topic.drawio",
     "9-k8s/k8s-port-metaphor.drawio",
-    "6-ai/VibeCoding",
     "2-redis/Redis-架构与面试-总览.png",
     "6-ai/LLM大模型Agent应用开发实战课程/03-第20-28章 LangChain/StateGraph数据结构-P1构建期.drawio.svg",
     "6-ai/LLM大模型Agent应用开发实战课程/03-第20-28章 LangChain/StateGraph数据结构-P1构建期.drawio.png",
