@@ -1,0 +1,1145 @@
+<template>
+  <div class="sandbox-root">
+    <!-- 3D 渲染画布 -->
+    <div ref="canvasContainer" class="canvas-container"></div>
+
+    <!-- 顶部双层导航栏 -->
+    <header class="hud-header glass-panel">
+      <div class="header-top">
+        <div class="brand">
+          <span class="brand-dot"></span>
+          <strong>Kubernetes 3D Interactive Architecture &amp; Observability Sandbox</strong>
+        </div>
+        <div class="version-pill">
+          <button
+            v-for="v in versions"
+            :key="v"
+            :class="{ active: currentVersion === v }"
+            @click="currentVersion = v"
+          >
+            {{ v }}
+          </button>
+        </div>
+      </div>
+      <nav class="header-tabs">
+        <button
+          v-for="tab in tabs"
+          :key="tab.id"
+          :class="{ active: activeTab === tab.id }"
+          @click="activeTab = tab.id"
+        >
+          {{ tab.label }}
+        </button>
+      </nav>
+    </header>
+
+    <!-- 左侧：AI Agent 与组件健康状态 -->
+    <aside class="hud-left glass-panel">
+      <div class="panel-title">AI Agent &amp; Component Health</div>
+      <div class="ai-card">
+        <div class="ai-card-head">
+          <span class="ai-badge">AI</span>
+          <span>智能诊断助手</span>
+        </div>
+        <p>{{ aiSummary }}</p>
+      </div>
+
+      <div class="health-group">
+        <div class="group-label">Control Plane</div>
+        <div
+          v-for="item in controlHealth"
+          :key="item.id"
+          class="health-item"
+          :class="{ selected: selectedNodeId === item.id }"
+          @click="focusNode(item.id)"
+        >
+          <span class="status-dot ok"></span>
+          <span>{{ item.label }}</span>
+        </div>
+      </div>
+
+      <div class="health-group">
+        <div class="group-label">Worker Node</div>
+        <div
+          v-for="item in workerHealth"
+          :key="item.id"
+          class="health-item"
+          :class="{ selected: selectedNodeId === item.id }"
+          @click="focusNode(item.id)"
+        >
+          <span class="status-dot ok"></span>
+          <span>{{ item.label }}</span>
+        </div>
+      </div>
+    </aside>
+
+    <!-- 右侧：交互学习与演练面板 -->
+    <aside class="hud-right glass-panel">
+      <div class="panel-title">交互学习与演练 (Interactive Practice)</div>
+
+      <div class="info-block">
+        <div class="block-label">当前选中组件</div>
+        <div class="node-title">{{ selectedNode.name }}</div>
+        <p class="node-desc">{{ selectedNode.desc }}</p>
+      </div>
+
+      <div class="info-block">
+        <div class="block-label">排障测试</div>
+        <p class="quiz-text">Pod 处于 Pending 状态，应该优先检查哪个组件的事件？</p>
+      </div>
+
+      <div class="action-list">
+        <button class="btn-primary" @click="togglePlay">
+          {{ isPlaying ? '暂停数据流演示' : '开始数据流演练' }}
+        </button>
+        <button class="btn-secondary" @click="stepForward">
+          单步调试 Data Flow ({{ currentStepIndex + 1 }}/{{ flowSteps.length }})
+        </button>
+        <button class="btn-secondary" @click="resetCamera">重置等轴测视角</button>
+      </div>
+
+      <div v-if="viewMode === 'yaml'" class="yaml-preview">
+        <pre>{{ selectedNode.yaml }}</pre>
+      </div>
+    </aside>
+
+    <!-- 底部居中：数据流播放控制条 -->
+    <footer class="hud-bottom glass-panel">
+      <button class="icon-btn" @click="togglePlay" title="播放/暂停">
+        {{ isPlaying ? '⏸' : '▶' }}
+      </button>
+      <button class="icon-btn" @click="stepForward" title="下一步">⏭</button>
+      <div class="progress-wrap">
+        <div class="progress-bar" :style="{ width: progressPercent + '%' }"></div>
+      </div>
+      <span class="step-label">{{ flowSteps[currentStepIndex]?.label }}</span>
+      <button class="icon-btn" @click="resetCamera" title="重置视角">↺</button>
+    </footer>
+
+    <!-- 右下角：视图模式切换胶囊 -->
+    <div class="hud-view-modes glass-panel">
+      <button
+        v-for="mode in viewModes"
+        :key="mode.id"
+        :class="{ active: viewMode === mode.id }"
+        @click="viewMode = mode.id"
+      >
+        {{ mode.label }}
+      </button>
+    </div>
+  </div>
+</template>
+
+<script setup>
+import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
+import * as THREE from 'three'
+import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
+import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js'
+import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js'
+import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js'
+import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js'
+
+const canvasContainer = ref(null)
+
+// UI 状态
+const versions = ['v1.30', 'v1.28', 'Diff View']
+const currentVersion = ref('v1.30')
+const tabs = [
+  { id: 'topology', label: 'Cluster Topology' },
+  { id: 'trace', label: 'Data Flow Trace' },
+  { id: 'quiz', label: '故障排障闯关 (Quiz Mode)' }
+]
+const activeTab = ref('topology')
+const viewModes = [
+  { id: '3d', label: '3D View' },
+  { id: 'drilldown', label: 'Component Drilldown' },
+  { id: 'yaml', label: 'YAML View' }
+]
+const viewMode = ref('3d')
+const isPlaying = ref(true)
+const currentStepIndex = ref(0)
+const selectedNodeId = ref('apiserver')
+
+// 节点元数据
+const nodeMetaMap = {
+  kubectl: {
+    name: 'kubectl / CI-CD',
+    desc: '外部系统入口，通过 HTTPS REST API 向 kube-apiserver 提交声明式 YAML。',
+    yaml: 'apiVersion: apps/v1\nkind: Deployment\nmetadata:\n  name: nginx-app'
+  },
+  apiserver: {
+    name: 'kube-apiserver (API Hub)',
+    desc: '集群唯一入口，负责认证、鉴权、准入校验，也是唯一直接读写 etcd 的组件。',
+    yaml: 'kind: Pod\nmetadata:\n  name: kube-apiserver\nspec:\n  hostNetwork: true'
+  },
+  etcd: {
+    name: 'etcd (Cluster Brain)',
+    desc: '强一致性分布式 KV 数据库（Raft），保存集群所有对象配置与期望状态。',
+    yaml: '# 数据存储路径示例\n/registry/pods/default/nginx-app'
+  },
+  scheduler: {
+    name: 'kube-scheduler',
+    desc: '按 Filter → Score → Bind 三步为未调度的 Pod 挑选最优工作节点。',
+    yaml: 'spec:\n  nodeName: worker-node-1\n  priorityClassName: high-priority'
+  },
+  controller: {
+    name: 'kube-controller-manager',
+    desc: '后台运行无限控制循环，持续对比期望状态与实际状态并自动修正偏差。',
+    yaml: 'spec:\n  replicas: 3\nstatus:\n  availableReplicas: 3'
+  },
+  kubelet: {
+    name: 'kubelet',
+    desc: '节点守护进程，Watch PodSpec 并通过 CRI 调用容器运行时启停容器、执行探针。',
+    yaml: 'livenessProbe:\n  httpGet:\n    path: /healthz\n    port: 8080'
+  },
+  kubeproxy: {
+    name: 'kube-proxy',
+    desc: '监听 Service 与 Endpoints 变更，在节点上维护 iptables / IPVS 转发规则。',
+    yaml: 'mode: "ipvs" # 或 "iptables"'
+  },
+  service: {
+    name: 'Service (ClusterIP)',
+    desc: '逻辑层稳定虚拟地址，依靠 label selector 匹配后端 Pod 列表并负载均衡。',
+    yaml: 'kind: Service\nspec:\n  type: ClusterIP\n  selector:\n    app: nginx'
+  },
+  pod: {
+    name: 'Pod (Nginx / App)',
+    desc: 'K8s 最小调度单位，内部容器共享 network namespace 与存储卷。',
+    yaml: 'kind: Pod\nmetadata:\n  labels:\n    app: nginx\nstatus:\n  phase: Running'
+  },
+  cni: {
+    name: 'CNI Plugin / Overlay',
+    desc: '负责为 Pod 分配 IP 并打通跨节点叠加网络（如 Flannel / Calico / Cilium）。',
+    yaml: 'podCIDR: 10.244.0.0/24\nmtu: 1450'
+  }
+}
+
+const controlHealth = [
+  { id: 'apiserver', label: 'kube-apiserver (TLS)' },
+  { id: 'etcd', label: 'etcd (延迟 1.2ms)' },
+  { id: 'scheduler', label: 'kube-scheduler' },
+  { id: 'controller', label: 'controller-manager' }
+]
+const workerHealth = [
+  { id: 'kubelet', label: 'kubelet (Ready)' },
+  { id: 'kubeproxy', label: 'kube-proxy (iptables)' },
+  { id: 'service', label: 'Service / ClusterIP' },
+  { id: 'pod', label: 'Pod (Running)' },
+  { id: 'cni', label: 'CNI Overlay Network' }
+]
+
+const flowSteps = [
+  { from: 'kubectl', to: 'apiserver', color: 0x38bdf8, label: '1. Pod Create Request' },
+  { from: 'apiserver', to: 'etcd', color: 0xfbbf24, label: '2. Save State to etcd' },
+  { from: 'apiserver', to: 'scheduler', color: 0xf97316, label: '3. Scheduler Filters & Scores' },
+  { from: 'apiserver', to: 'controller', color: 0xf43f5e, label: '4. Controller Watch & Loop' },
+  { from: 'apiserver', to: 'kubelet', color: 0x34d399, label: '5. Kubelet Watches PodSpec' },
+  { from: 'kubelet', to: 'pod', color: 0x22d3ee, label: '6. Start Container (CRI)' },
+  { from: 'kubeproxy', to: 'service', color: 0xc084fc, label: '7. Route Rules Sync' },
+  { from: 'service', to: 'pod', color: 0xe879f9, label: '8. Forward to Pod' },
+  { from: 'cni', to: 'pod', color: 0x2dd4bf, label: '9. Overlay Pod Network' }
+]
+
+const selectedNode = computed(() => nodeMetaMap[selectedNodeId.value] || nodeMetaMap.apiserver)
+const progressPercent = computed(() => ((currentStepIndex.value + 1) / flowSteps.length) * 100)
+const aiSummary = computed(() => {
+  const step = flowSteps[currentStepIndex.value]
+  return `当前 Pod 调度链路畅通，正在演示：${step?.label || '集群拓扑巡检'}。etcd 延迟 1.2ms。`
+})
+
+// Three.js 变量
+let scene, camera, renderer, composer, controls, pmremGenerator, envRT, animId
+const nodeMeshes = new Map()
+const animatedPulses = []
+const rotatingParts = []
+const raycaster = new THREE.Raycaster()
+const pointer = new THREE.Vector2()
+let targetCamPos = null
+let targetLookAt = null
+
+const DEFAULT_CAM_POS = new THREE.Vector3(16.5, 14.5, 20.5)
+const DEFAULT_TARGET = new THREE.Vector3(1.2, 0.2, 0.2)
+
+// ============ 1. Canvas 程序化纹理生成器 ============
+function createCircuitTexture(accentHex = '#38bdf8') {
+  const size = 512
+  const canvas = document.createElement('canvas')
+  canvas.width = size
+  canvas.height = size
+  const ctx = canvas.getContext('2d')
+
+  // 深蓝灰金属底色
+  ctx.fillStyle = '#182438'
+  ctx.fillRect(0, 0, size, size)
+
+  // 细网格
+  ctx.strokeStyle = 'rgba(148, 163, 184, 0.08)'
+  ctx.lineWidth = 1
+  for (let i = 0; i <= size; i += 32) {
+    ctx.beginPath()
+    ctx.moveTo(i, 0)
+    ctx.lineTo(i, size)
+    ctx.stroke()
+    ctx.beginPath()
+    ctx.moveTo(0, i)
+    ctx.lineTo(size, i)
+    ctx.stroke()
+  }
+
+  // 主电路走线
+  ctx.strokeStyle = accentHex
+  ctx.globalAlpha = 0.28
+  ctx.lineWidth = 2
+  const traces = [
+    [[40, 80], [160, 80], [200, 120], [340, 120]],
+    [[460, 90], [360, 90], [320, 150], [240, 150]],
+    [[60, 420], [200, 420], [240, 360], [420, 360]],
+    [[110, 200], [110, 310], [180, 350]],
+    [[390, 220], [390, 310], [320, 310]]
+  ]
+  traces.forEach((pts) => {
+    ctx.beginPath()
+    pts.forEach(([x, y], idx) => (idx === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y)))
+    ctx.stroke()
+    const [ex, ey] = pts[pts.length - 1]
+    ctx.beginPath()
+    ctx.arc(ex, ey, 4, 0, Math.PI * 2)
+    ctx.fillStyle = accentHex
+    ctx.fill()
+  })
+
+  // 焊点
+  ctx.globalAlpha = 0.16
+  ctx.fillStyle = '#cbd5e1'
+  for (let x = 32; x < size; x += 64) {
+    for (let y = 32; y < size; y += 64) {
+      ctx.fillRect(x - 1, y - 1, 2, 2)
+    }
+  }
+
+  const tex = new THREE.CanvasTexture(canvas)
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping
+  tex.colorSpace = THREE.SRGBColorSpace
+  return tex
+}
+
+function createRoundedRectShape(width, depth, radius = 0.45) {
+  const w = width / 2
+  const d = depth / 2
+  const r = Math.min(radius, w * 0.4, d * 0.4)
+  const s = new THREE.Shape()
+  s.moveTo(-w + r, -d)
+  s.lineTo(w - r, -d)
+  s.quadraticCurveTo(w, -d, w, -d + r)
+  s.lineTo(w, d - r)
+  s.quadraticCurveTo(w, d, w - r, d)
+  s.lineTo(-w + r, d)
+  s.quadraticCurveTo(-w, d, -w, d - r)
+  s.lineTo(-w, -d + r)
+  s.quadraticCurveTo(-w, -d, -w + r, -d)
+  return s
+}
+
+// ============ 2. 圆角斜切金属电路底座 ============
+function createBeveledPlatform(width, depth, accentHex, titleText) {
+  const group = new THREE.Group()
+  const shape = createRoundedRectShape(width, depth, 0.9)
+
+  const geo = new THREE.ExtrudeGeometry(shape, {
+    depth: 0.5,
+    bevelEnabled: true,
+    bevelSegments: 4,
+    steps: 1,
+    bevelSize: 0.16,
+    bevelThickness: 0.14
+  })
+  geo.rotateX(-Math.PI / 2)
+
+  // 归一化顶面 UV 以便纹理铺满
+  const pos = geo.attributes.position
+  const uv = geo.attributes.uv
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i)
+    const z = pos.getZ(i)
+    uv.setXY(i, (x + width / 2) / width, (z + depth / 2) / depth)
+  }
+
+  const circuitTex = createCircuitTexture(accentHex)
+  const mat = new THREE.MeshStandardMaterial({
+    color: 0x3b4f6e,
+    map: circuitTex,
+    roughness: 0.34,
+    metalness: 0.55,
+    envMapIntensity: 1.25
+  })
+  const baseMesh = new THREE.Mesh(geo, mat)
+  baseMesh.position.y = -0.5
+  group.add(baseMesh)
+
+  // 顶面发光霓虹边框线
+  const glowColor = new THREE.Color(accentHex)
+  const borderGeo = new THREE.EdgesGeometry(geo, 30)
+  const borderLine = new THREE.LineSegments(
+    borderGeo,
+    new THREE.LineBasicMaterial({ color: glowColor, transparent: true, opacity: 0.85 })
+  )
+  borderLine.position.copy(baseMesh.position)
+  group.add(borderLine)
+
+  // 底座侧边灯带
+  const stripMat = new THREE.MeshBasicMaterial({ color: glowColor })
+  const stripFront = new THREE.Mesh(new THREE.BoxGeometry(width * 0.52, 0.06, 0.08), stripMat)
+  stripFront.position.set(0, -0.18, depth / 2 + 0.16)
+  group.add(stripFront)
+
+  // 底座标题贴片
+  const label = createLabelSprite(titleText, accentHex, true)
+  label.position.set(-width / 2 + 2.2, 0.32, depth / 2 + 0.45)
+  group.add(label)
+
+  return group
+}
+
+// ============ 3. 统一圆角斜切硬件外壳 ============
+function createHardwareChassis(w, h, d, bodyColor, accentColor, options = {}) {
+  const { opacity = 1, emissiveIntensity = 0.25 } = options
+  const g = new THREE.Group()
+  const shape = createRoundedRectShape(w, d, Math.min(w, d) * 0.22)
+  const geo = new THREE.ExtrudeGeometry(shape, {
+    depth: h,
+    bevelEnabled: true,
+    bevelSegments: 3,
+    steps: 1,
+    bevelSize: 0.08,
+    bevelThickness: 0.07
+  })
+  geo.rotateX(-Math.PI / 2)
+  geo.translate(0, -h / 2, 0)
+
+  const mat = new THREE.MeshStandardMaterial({
+    color: bodyColor,
+    roughness: 0.28,
+    metalness: 0.58,
+    emissive: new THREE.Color(accentColor),
+    emissiveIntensity,
+    transparent: opacity < 1,
+    opacity,
+    envMapIntensity: 1.35
+  })
+  const mesh = new THREE.Mesh(geo, mat)
+  g.add(mesh)
+
+  const edges = new THREE.LineSegments(
+    new THREE.EdgesGeometry(geo, 28),
+    new THREE.LineBasicMaterial({ color: accentColor, transparent: true, opacity: 0.78 })
+  )
+  g.add(edges)
+
+  // 前侧发光 LED 指示条
+  const led = new THREE.Mesh(
+    new THREE.BoxGeometry(w * 0.45, 0.07, 0.06),
+    new THREE.MeshBasicMaterial({ color: accentColor })
+  )
+  led.position.set(0, -h * 0.15, d / 2 + 0.08)
+  g.add(led)
+
+  return g
+}
+
+// 紧凑不遮挡的悬浮文字标签
+function createLabelSprite(text, accent = '#38bdf8', isZone = false) {
+  const canvas = document.createElement('canvas')
+  canvas.width = isZone ? 384 : 300
+  canvas.height = isZone ? 54 : 52
+  const ctx = canvas.getContext('2d')
+
+  if (isZone) {
+    ctx.font = 'bold 28px "Segoe UI", system-ui, sans-serif'
+    ctx.fillStyle = '#e2e8f0'
+    ctx.textAlign = 'left'
+    ctx.textBaseline = 'middle'
+    ctx.fillText(text, 10, 27)
+  } else {
+    ctx.fillStyle = 'rgba(10, 18, 34, 0.82)'
+    ctx.beginPath()
+    ctx.roundRect(6, 6, canvas.width - 12, canvas.height - 12, 10)
+    ctx.fill()
+    ctx.strokeStyle = accent
+    ctx.globalAlpha = 0.7
+    ctx.lineWidth = 2
+    ctx.stroke()
+    ctx.globalAlpha = 1
+
+    ctx.font = 'bold 21px "Segoe UI", system-ui, sans-serif'
+    ctx.fillStyle = '#f1f5f9'
+    ctx.textAlign = 'center'
+    ctx.textBaseline = 'middle'
+    ctx.fillText(text, canvas.width / 2, canvas.height / 2 + 1)
+  }
+
+  const texture = new THREE.CanvasTexture(canvas)
+  texture.colorSpace = THREE.SRGBColorSpace
+  const sprite = new THREE.Sprite(
+    new THREE.SpriteMaterial({ map: texture, transparent: true, depthTest: false })
+  )
+  sprite.scale.set(isZone ? 4.2 : 2.55, isZone ? 0.58 : 0.44, 1)
+  sprite.renderOrder = 20
+  return sprite
+}
+
+function buildNodeSculpture(id, label, accentHex, position, buildFn, labelY = 1.65) {
+  const group = new THREE.Group()
+  group.position.set(position[0], position[1], position[2])
+  group.userData = { nodeId: id }
+
+  buildFn(group)
+
+  group.traverse((child) => {
+    if (child.isMesh) child.userData.nodeId = id
+  })
+
+  const sprite = createLabelSprite(label, accentHex, false)
+  sprite.position.set(0, labelY, 0)
+  group.add(sprite)
+
+  scene.add(group)
+  nodeMeshes.set(id, group)
+}
+
+// ============ 4. 初始化场景、反射与辉光管线 ============
+function initScene() {
+  const container = canvasContainer.value
+  scene = new THREE.Scene()
+  scene.fog = new THREE.FogExp2(0x09101f, 0.015)
+
+  camera = new THREE.PerspectiveCamera(38, container.clientWidth / container.clientHeight, 0.1, 160)
+  camera.position.copy(DEFAULT_CAM_POS)
+
+  renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true })
+  renderer.setSize(container.clientWidth, container.clientHeight)
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2))
+  renderer.toneMapping = THREE.ACESFilmicToneMapping
+  renderer.toneMappingExposure = 1.15
+  container.appendChild(renderer.domElement)
+
+  // RoomEnvironment 解决金属材质发黑
+  pmremGenerator = new THREE.PMREMGenerator(renderer)
+  envRT = pmremGenerator.fromScene(new RoomEnvironment(), 0.04)
+  scene.environment = envRT.texture
+
+  // Bloom 辉光后处理管线
+  composer = new EffectComposer(renderer)
+  composer.addPass(new RenderPass(scene, camera))
+  const bloomPass = new UnrealBloomPass(
+    new THREE.Vector2(container.clientWidth, container.clientHeight),
+    0.42, // 辉光强度（克制自然，不刺眼）
+    0.45, // 辉光半径
+    0.72  // 亮度阈值
+  )
+  composer.addPass(bloomPass)
+  composer.addPass(new OutputPass())
+
+  controls = new OrbitControls(camera, renderer.domElement)
+  controls.enableDamping = true
+  controls.dampingFactor = 0.06
+  controls.maxPolarAngle = Math.PI / 2.15
+  controls.target.copy(DEFAULT_TARGET)
+
+  // 主光源 + 冷暖轮廓光
+  scene.add(new THREE.HemisphereLight(0xcbe8ff, 0x162036, 0.85))
+  const keyLight = new THREE.DirectionalLight(0xe0f2fe, 1.25)
+  keyLight.position.set(14, 24, 16)
+  scene.add(keyLight)
+
+  const cyanRim = new THREE.PointLight(0x22d3ee, 2.0, 26)
+  cyanRim.position.set(-4, 5, 6)
+  scene.add(cyanRim)
+
+  const amberRim = new THREE.PointLight(0xf59e0b, 1.6, 22)
+  amberRim.position.set(-7, 4, -5)
+  scene.add(amberRim)
+
+  const purpleRim = new THREE.PointLight(0xc084fc, 1.8, 24)
+  purpleRim.position.set(8, 4.5, 4)
+  scene.add(purpleRim)
+
+  // 地面微弱科技网格
+  const grid = new THREE.GridHelper(68, 52, 0x24344d, 0x141f33)
+  grid.position.y = -0.68
+  scene.add(grid)
+
+  // === 双斜切金属电路底座（拉开间距防重叠）===
+  const cpPlatform = createBeveledPlatform(11.4, 9.6, '#38bdf8', 'Control Plane')
+  cpPlatform.position.set(-4.2, 0, -0.6)
+  scene.add(cpPlatform)
+
+  const workerPlatform = createBeveledPlatform(11.6, 9.8, '#34d399', 'Worker Node')
+  workerPlatform.position.set(8.0, 0, 0.8)
+  scene.add(workerPlatform)
+
+  // === 所有组件统一为圆角斜切硬件雕塑 ===
+  // 1. 外部 kubectl
+  buildNodeSculpture('kubectl', 'kubectl / CI-CD', '#38bdf8', [-12.6, 0.52, -2.6], (g) => {
+    g.add(createHardwareChassis(2.1, 0.85, 1.5, 0x2a3b55, 0x38bdf8, { emissiveIntensity: 0.18 }))
+    const screen = new THREE.Mesh(
+      new THREE.BoxGeometry(1.4, 0.12, 0.85),
+      new THREE.MeshBasicMaterial({ color: 0x38bdf8 })
+    )
+    screen.position.y = 0.52
+    g.add(screen)
+  }, 1.35)
+
+  // 2. kube-apiserver（中心水晶能量核心舱）
+  buildNodeSculpture('apiserver', 'kube-apiserver', '#2dd4bf', [-3.4, 0.85, -0.2], (g) => {
+    g.add(createHardwareChassis(2.5, 1.5, 2.5, 0x164e63, 0x2dd4bf, { opacity: 0.55, emissiveIntensity: 0.2 }))
+    const crystal = new THREE.Mesh(
+      new THREE.OctahedronGeometry(0.62, 0),
+      new THREE.MeshStandardMaterial({
+        color: 0x5eead4,
+        emissive: 0x14b8a6,
+        emissiveIntensity: 2.0,
+        roughness: 0.1,
+        metalness: 0.2
+      })
+    )
+    g.add(crystal)
+    rotatingParts.push({ obj: crystal, speedY: 0.012, speedZ: 0.006 })
+  }, 1.85)
+
+  // 3. etcd（底座 + 3 层琥珀金金属盘）
+  buildNodeSculpture('etcd', 'etcd (KV Store)', '#fbbf24', [-7.6, 0.35, -2.4], (g) => {
+    g.add(createHardwareChassis(2.4, 0.42, 2.4, 0x3f2e16, 0xf59e0b, { emissiveIntensity: 0.2 }))
+    for (let i = 0; i < 3; i++) {
+      const disk = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.88, 0.92, 0.26, 36),
+        new THREE.MeshStandardMaterial({
+          color: 0xf59e0b,
+          emissive: 0xd97706,
+          emissiveIntensity: 0.45 + i * 0.22,
+          metalness: 0.72,
+          roughness: 0.22
+        })
+      )
+      disk.position.y = 0.42 + i * 0.34
+      g.add(disk)
+    }
+  }, 2.05)
+
+  // 4. kube-scheduler（圆角橙色硬件模块 + 顶部扁平评分环）
+  buildNodeSculpture('scheduler', 'kube-scheduler', '#fb923c', [-2.2, 0.48, -3.5], (g) => {
+    g.add(createHardwareChassis(2.4, 0.72, 1.8, 0x432818, 0xf97316, { emissiveIntensity: 0.22 }))
+    const dial = new THREE.Mesh(
+      new THREE.TorusGeometry(0.5, 0.065, 12, 36),
+      new THREE.MeshBasicMaterial({ color: 0xfdba74 })
+    )
+    dial.rotation.x = Math.PI / 2
+    dial.position.y = 0.46
+    g.add(dial)
+    const bar = new THREE.Mesh(
+      new THREE.BoxGeometry(0.95, 0.06, 0.1),
+      new THREE.MeshBasicMaterial({ color: 0xfbbf24 })
+    )
+    bar.position.y = 0.48
+    g.add(bar)
+    rotatingParts.push({ obj: bar, speedY: 0.015 })
+  }, 1.4)
+
+  // 5. kube-controller-manager（珊瑚红硬件模块 + 顶部双控制环）
+  buildNodeSculpture('controller', 'controller-manager', '#fb7185', [-5.8, 0.48, 2.5], (g) => {
+    g.add(createHardwareChassis(2.6, 0.72, 1.9, 0x451a2b, 0xf43f5e, { emissiveIntensity: 0.24 }))
+    const outerRing = new THREE.Mesh(
+      new THREE.TorusGeometry(0.55, 0.06, 12, 36),
+      new THREE.MeshBasicMaterial({ color: 0xfda4af })
+    )
+    outerRing.rotation.x = Math.PI / 2
+    outerRing.position.y = 0.46
+    const innerRing = new THREE.Mesh(
+      new THREE.TorusGeometry(0.32, 0.05, 12, 24),
+      new THREE.MeshBasicMaterial({ color: 0xf43f5e })
+    )
+    innerRing.rotation.x = Math.PI / 2
+    innerRing.position.y = 0.48
+    g.add(outerRing, innerRing)
+    rotatingParts.push({ obj: innerRing, speedZ: -0.02 })
+  }, 1.4)
+
+  // 6. kubelet（橙金硬件节点代理）
+  buildNodeSculpture('kubelet', 'kubelet', '#fb923c', [4.5, 0.52, -2.4], (g) => {
+    g.add(createHardwareChassis(2.1, 0.85, 1.65, 0x432b1c, 0xfb923c, { emissiveIntensity: 0.2 }))
+    for (let i = -1; i <= 1; i++) {
+      const vent = new THREE.Mesh(
+        new THREE.BoxGeometry(0.35, 0.06, 0.9),
+        new THREE.MeshBasicMaterial({ color: 0xfdba74 })
+      )
+      vent.position.set(i * 0.52, 0.5, 0)
+      g.add(vent)
+    }
+  }, 1.45)
+
+  // 7. kube-proxy（紫晶电路路由芯片）
+  buildNodeSculpture('kubeproxy', 'kube-proxy', '#c084fc', [4.5, 0.46, 2.5], (g) => {
+    g.add(createHardwareChassis(2.2, 0.68, 1.8, 0x2e1f4d, 0xa855f7, { emissiveIntensity: 0.26 }))
+    const coreChip = new THREE.Mesh(
+      new THREE.BoxGeometry(0.95, 0.1, 0.95),
+      new THREE.MeshBasicMaterial({ color: 0xd8b4fe })
+    )
+    coreChip.position.y = 0.44
+    g.add(coreChip)
+  }, 1.38)
+
+  // 8. Service（虚线发光逻辑框，明确区分于实体进程）
+  buildNodeSculpture('service', 'Service (ClusterIP)', '#e879f9', [8.6, 0.5, 2.5], (g) => {
+    const geo = new THREE.BoxGeometry(2.3, 0.85, 1.85)
+    const shell = new THREE.Mesh(
+      geo,
+      new THREE.MeshBasicMaterial({ color: 0xd946ef, transparent: true, opacity: 0.14 })
+    )
+    const edges = new THREE.LineSegments(
+      new THREE.EdgesGeometry(geo),
+      new THREE.LineDashedMaterial({ color: 0xf0abfc, dashSize: 0.22, gapSize: 0.12 })
+    )
+    edges.computeLineDistances()
+    g.add(shell, edges)
+  }, 1.42)
+
+  // 9. Pod（透明玻璃舱 + 内部双发光容器核心）
+  buildNodeSculpture('pod', 'Pod (Nginx / App)', '#34d399', [10.4, 0.65, -2.4], (g) => {
+    g.add(createHardwareChassis(2.35, 1.15, 2.1, 0x0f3d4c, 0x38bdf8, { opacity: 0.36, emissiveIntensity: 0.15 }))
+    const c1 = new THREE.Mesh(
+      new THREE.BoxGeometry(0.76, 0.65, 0.85),
+      new THREE.MeshStandardMaterial({ color: 0x34d399, emissive: 0x10b981, emissiveIntensity: 1.4 })
+    )
+    c1.position.set(-0.46, 0, 0)
+    const c2 = new THREE.Mesh(
+      new THREE.BoxGeometry(0.76, 0.65, 0.85),
+      new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0284c7, emissiveIntensity: 1.2 })
+    )
+    c2.position.set(0.46, 0, 0)
+    g.add(c1, c2)
+  }, 1.65)
+
+  // 10. CNI Plugin（扁平青色网络硬件底座）
+  buildNodeSculpture('cni', 'CNI Plugin', '#2dd4bf', [6.8, 0.35, 4.4], (g) => {
+    g.add(createHardwareChassis(2.2, 0.48, 1.4, 0x134e4a, 0x2dd4bf, { emissiveIntensity: 0.25 }))
+    const ring = new THREE.Mesh(
+      new THREE.TorusGeometry(0.36, 0.05, 12, 28),
+      new THREE.MeshBasicMaterial({ color: 0x99f6e4 })
+    )
+    ring.rotation.x = Math.PI / 2
+    ring.position.y = 0.34
+    g.add(ring)
+  }, 1.18)
+
+  // === 5. 双层高亮发光数据管道 + 能量球 ===
+  flowSteps.forEach((step, idx) => {
+    const fromObj = nodeMeshes.get(step.from)
+    const toObj = nodeMeshes.get(step.to)
+    if (!fromObj || !toObj) return
+
+    const p0 = fromObj.position.clone()
+    const p2 = toObj.position.clone()
+    const p1 = p0.clone().lerp(p2, 0.5)
+    p1.y += 0.95
+
+    const curve = new THREE.CatmullRomCurve3([p0, p1, p2])
+
+    // 外层光晕管
+    const outerTube = new THREE.Mesh(
+      new THREE.TubeGeometry(curve, 40, 0.085, 8, false),
+      new THREE.MeshBasicMaterial({ color: step.color, transparent: true, opacity: 0.26 })
+    )
+    // 内层亮芯管
+    const innerTube = new THREE.Mesh(
+      new THREE.TubeGeometry(curve, 40, 0.032, 8, false),
+      new THREE.MeshBasicMaterial({ color: step.color, transparent: true, opacity: 0.92 })
+    )
+    scene.add(outerTube, innerTube)
+
+    // 流动高亮能量球
+    const pulse = new THREE.Mesh(
+      new THREE.SphereGeometry(0.14, 16, 16),
+      new THREE.MeshBasicMaterial({ color: 0xffffff })
+    )
+    scene.add(pulse)
+    animatedPulses.push({
+      mesh: pulse,
+      curve,
+      t: (idx * 0.17) % 1,
+      speed: 0.0042
+    })
+  })
+
+  renderer.domElement.addEventListener('pointerdown', onPointerDown)
+  window.addEventListener('resize', onResize)
+  animate()
+}
+
+function onPointerDown(event) {
+  const rect = renderer.domElement.getBoundingClientRect()
+  pointer.x = ((event.clientX - rect.left) / rect.width) * 2 - 1
+  pointer.y = -((event.clientY - rect.top) / rect.height) * 2 + 1
+  raycaster.setFromCamera(pointer, camera)
+
+  const hits = raycaster.intersectObjects(Array.from(nodeMeshes.values()), true)
+  if (hits.length > 0 && hits[0].object.userData?.nodeId) {
+    focusNode(hits[0].object.userData.nodeId)
+  }
+}
+
+function focusNode(id) {
+  selectedNodeId.value = id
+  const obj = nodeMeshes.get(id)
+  if (!obj) return
+  targetLookAt = obj.position.clone()
+  targetCamPos = obj.position.clone().add(new THREE.Vector3(7.5, 6.8, 9.5))
+}
+
+function resetCamera() {
+  targetLookAt = DEFAULT_TARGET.clone()
+  targetCamPos = DEFAULT_CAM_POS.clone()
+}
+
+function togglePlay() {
+  isPlaying.value = !isPlaying.value
+}
+
+function stepForward() {
+  currentStepIndex.value = (currentStepIndex.value + 1) % flowSteps.length
+  focusNode(flowSteps[currentStepIndex.value].to)
+}
+
+function animate() {
+  animId = requestAnimationFrame(animate)
+
+  // 平滑镜头飞行
+  if (targetCamPos && targetLookAt) {
+    camera.position.lerp(targetCamPos, 0.06)
+    controls.target.lerp(targetLookAt, 0.06)
+    if (camera.position.distanceTo(targetCamPos) < 0.08) {
+      targetCamPos = null
+      targetLookAt = null
+    }
+  }
+  controls.update()
+
+  rotatingParts.forEach((p) => {
+    if (p.speedY) p.obj.rotation.y += p.speedY
+    if (p.speedZ) p.obj.rotation.z += p.speedZ
+  })
+
+  if (isPlaying.value) {
+    animatedPulses.forEach((p) => {
+      p.t = (p.t + p.speed) % 1
+      p.mesh.position.copy(p.curve.getPointAt(p.t))
+    })
+  }
+
+  composer.render()
+}
+
+function onResize() {
+  if (!canvasContainer.value || !renderer || !composer || !camera) return
+  const w = canvasContainer.value.clientWidth
+  const h = canvasContainer.value.clientHeight
+  camera.aspect = w / h
+  camera.updateProjectionMatrix()
+  renderer.setSize(w, h)
+  composer.setSize(w, h)
+}
+
+onMounted(() => {
+  initScene()
+})
+
+onBeforeUnmount(() => {
+  cancelAnimationFrame(animId)
+  window.removeEventListener('resize', onResize)
+  if (renderer?.domElement) {
+    renderer.domElement.removeEventListener('pointerdown', onPointerDown)
+  }
+  envRT?.dispose()
+  pmremGenerator?.dispose()
+  composer?.dispose()
+  renderer?.dispose()
+})
+</script>
+
+<style scoped>
+.sandbox-root {
+  position: relative;
+  width: 100vw;
+  height: 100vh;
+  overflow: hidden;
+  background: radial-gradient(circle at 50% 42%, #13223d 0%, #09101f 68%, #04070f 100%);
+  color: #e2e8f0;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+}
+
+.canvas-container {
+  position: absolute;
+  inset: 0;
+}
+
+.glass-panel {
+  background: rgba(13, 21, 38, 0.68);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid rgba(148, 163, 184, 0.22);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+}
+
+.hud-header {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  padding: 10px 20px 0;
+  border-left: none;
+  border-right: none;
+  border-top: none;
+  z-index: 10;
+}
+.header-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 8px;
+}
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 15px;
+}
+.brand-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #38bdf8;
+  box-shadow: 0 0 10px #38bdf8;
+}
+.version-pill {
+  display: flex;
+  background: rgba(30, 41, 59, 0.8);
+  border-radius: 8px;
+  padding: 2px;
+}
+.version-pill button {
+  border: none;
+  background: transparent;
+  color: #94a3b8;
+  font-size: 12px;
+  padding: 4px 10px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+.version-pill button.active {
+  background: #334155;
+  color: #fff;
+}
+.header-tabs {
+  display: flex;
+  gap: 18px;
+}
+.header-tabs button {
+  border: none;
+  background: transparent;
+  color: #94a3b8;
+  padding: 6px 2px 10px;
+  font-size: 13px;
+  cursor: pointer;
+  border-bottom: 2px solid transparent;
+}
+.header-tabs button.active {
+  color: #38bdf8;
+  border-bottom-color: #38bdf8;
+}
+
+.hud-left,
+.hud-right {
+  position: absolute;
+  top: 90px;
+  width: 260px;
+  padding: 14px;
+  border-radius: 12px;
+  z-index: 10;
+}
+.hud-left { left: 16px; }
+.hud-right { right: 16px; }
+
+.panel-title {
+  font-size: 13px;
+  font-weight: 600;
+  margin-bottom: 12px;
+  color: #f8fafc;
+}
+.ai-card {
+  background: rgba(56, 189, 248, 0.1);
+  border: 1px solid rgba(56, 189, 248, 0.3);
+  border-radius: 8px;
+  padding: 10px;
+  margin-bottom: 14px;
+  font-size: 12px;
+  line-height: 1.5;
+}
+.ai-card-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 4px;
+  font-weight: 600;
+  color: #7dd3fc;
+}
+.ai-badge {
+  background: #0284c7;
+  color: #fff;
+  font-size: 10px;
+  padding: 1px 5px;
+  border-radius: 4px;
+}
+.group-label {
+  font-size: 11px;
+  color: #64748b;
+  margin: 10px 0 6px;
+  text-transform: uppercase;
+}
+.health-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  padding: 6px 8px;
+  border-radius: 6px;
+  cursor: pointer;
+  color: #cbd5e1;
+}
+.health-item:hover,
+.health-item.selected {
+  background: rgba(56, 189, 248, 0.18);
+  color: #fff;
+}
+.status-dot.ok {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #10b981;
+  box-shadow: 0 0 6px #10b981;
+}
+
+.info-block {
+  margin-bottom: 12px;
+}
+.block-label {
+  font-size: 11px;
+  color: #94a3b8;
+  margin-bottom: 4px;
+}
+.node-title {
+  font-size: 14px;
+  font-weight: 600;
+  color: #38bdf8;
+  margin-bottom: 4px;
+}
+.node-desc,
+.quiz-text {
+  font-size: 12px;
+  color: #cbd5e1;
+  line-height: 1.5;
+  margin: 0;
+}
+.action-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.btn-primary,
+.btn-secondary {
+  width: 100%;
+  border: none;
+  border-radius: 7px;
+  padding: 8px;
+  font-size: 12px;
+  cursor: pointer;
+  color: #fff;
+}
+.btn-primary {
+  background: linear-gradient(90deg, #0284c7, #2563eb);
+}
+.btn-secondary {
+  background: rgba(51, 65, 85, 0.78);
+  border: 1px solid rgba(148, 163, 184, 0.25);
+}
+.yaml-preview {
+  margin-top: 10px;
+  background: #020617;
+  border-radius: 6px;
+  padding: 8px;
+  font-size: 11px;
+  color: #7dd3fc;
+  overflow-x: auto;
+}
+
+.hud-bottom {
+  position: absolute;
+  bottom: 18px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 16px;
+  border-radius: 12px;
+  z-index: 10;
+}
+.icon-btn {
+  border: none;
+  background: rgba(51, 65, 85, 0.75);
+  color: #f8fafc;
+  width: 28px;
+  height: 28px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+.progress-wrap {
+  width: 160px;
+  height: 5px;
+  background: rgba(148, 163, 184, 0.25);
+  border-radius: 99px;
+  overflow: hidden;
+}
+.progress-bar {
+  height: 100%;
+  background: linear-gradient(90deg, #38bdf8, #818cf8);
+  transition: width 0.25s ease;
+}
+.step-label {
+  font-size: 12px;
+  color: #cbd5e1;
+  min-width: 155px;
+}
+
+.hud-view-modes {
+  position: absolute;
+  bottom: 18px;
+  right: 16px;
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 10px;
+  z-index: 10;
+}
+.hud-view-modes button {
+  border: none;
+  background: transparent;
+  color: #94a3b8;
+  font-size: 12px;
+  padding: 6px 10px;
+  border-radius: 7px;
+  cursor: pointer;
+}
+.hud-view-modes button.active {
+  background: rgba(56, 189, 248, 0.25);
+  color: #fff;
+}
+</style>
