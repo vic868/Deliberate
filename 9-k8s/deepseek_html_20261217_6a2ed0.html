@@ -1,0 +1,1501 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kubernetes 架构与数据流 3D 知识沙盘</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { width: 100%; height: 100%; overflow: hidden; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; background: #0b1020; color: #e8eefc; }
+    #app { display: flex; width: 100vw; height: 100vh; }
+    #viewport { position: relative; flex: 1; min-width: 0; }
+    #canvas-container { width: 100%; height: 100%; }
+
+    /* 顶部工具栏 */
+    #topbar {
+      position: absolute; top: 12px; left: 12px; right: 12px; z-index: 20;
+      display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
+      background: rgba(11, 16, 32, 0.78); border: 1px solid rgba(120, 170, 255, 0.25);
+      backdrop-filter: blur(8px); border-radius: 12px; padding: 8px 12px;
+    }
+    #topbar select, #topbar button {
+      background: rgba(30, 45, 80, 0.9); color: #e8eefc; border: 1px solid rgba(120, 170, 255, 0.35);
+      border-radius: 8px; padding: 6px 10px; font-size: 13px; cursor: pointer; outline: none;
+    }
+    #topbar button:hover { background: rgba(50, 80, 140, 0.95); }
+    #topbar button.active { background: #2d6cdf; border-color: #6ea8ff; }
+    #topbar .spacer { flex: 1; }
+    #voice-controls { display: flex; align-items: center; gap: 6px; font-size: 12px; color: #b9c8e6; }
+    #voice-controls input[type="range"] { width: 80px; }
+
+    /* 播放控制条 */
+    #playbar {
+      position: absolute; bottom: 12px; left: 12px; right: 12px; z-index: 20;
+      display: flex; align-items: center; gap: 10px;
+      background: rgba(11, 16, 32, 0.82); border: 1px solid rgba(120, 170, 255, 0.25);
+      backdrop-filter: blur(8px); border-radius: 12px; padding: 8px 14px;
+    }
+    #playbar button {
+      background: rgba(30, 45, 80, 0.9); color: #e8eefc; border: 1px solid rgba(120, 170, 255, 0.35);
+      border-radius: 8px; padding: 6px 10px; font-size: 13px; cursor: pointer;
+    }
+    #playbar button:hover { background: rgba(50, 80, 140, 0.95); }
+    #progress { flex: 1; accent-color: #4f8cff; }
+    #step-label { font-size: 12px; color: #9fb6e0; min-width: 150px; text-align: right; }
+
+    /* 右侧信息面板 */
+    #panel {
+      width: 410px; max-width: 42vw; background: rgba(13, 20, 40, 0.96);
+      border-left: 1px solid rgba(120, 170, 255, 0.25);
+      display: flex; flex-direction: column; z-index: 30;
+    }
+    #tabs { display: flex; border-bottom: 1px solid rgba(120, 170, 255, 0.2); }
+    #tabs button {
+      flex: 1; background: transparent; color: #9fb6e0; border: none; padding: 10px 6px;
+      font-size: 13px; cursor: pointer; border-bottom: 2px solid transparent;
+    }
+    #tabs button.active { color: #ffffff; border-bottom-color: #4f8cff; font-weight: 600; }
+    #tab-content { flex: 1; overflow-y: auto; padding: 12px 14px; font-size: 13px; line-height: 1.55; }
+    .card { background: rgba(24, 36, 68, 0.75); border: 1px solid rgba(120, 170, 255, 0.2); border-radius: 10px; padding: 10px 12px; margin-bottom: 10px; }
+    .card h3 { font-size: 14px; margin-bottom: 6px; color: #8fc0ff; }
+    .card p { margin-bottom: 4px; color: #d6e2fa; }
+    .tag { display: inline-block; font-size: 11px; padding: 2px 6px; border-radius: 999px; background: rgba(79, 140, 255, 0.2); color: #9fc5ff; margin-right: 4px; margin-bottom: 4px; }
+    .tag.warn { background: rgba(255, 160, 60, 0.2); color: #ffca8a; }
+    .tag.sec { background: rgba(255, 90, 90, 0.2); color: #ff9f9f; }
+    .quiz-item { margin-bottom: 12px; padding-bottom: 10px; border-bottom: 1px dashed rgba(120, 170, 255, 0.2); }
+    .quiz-item .q { font-weight: 600; margin-bottom: 6px; color: #ffffff; }
+    .quiz-item .opt { display: block; margin: 4px 0; padding: 4px 6px; border-radius: 6px; cursor: pointer; border: 1px solid transparent; }
+    .quiz-item .opt:hover { background: rgba(79, 140, 255, 0.15); }
+    .quiz-item .opt.correct { background: rgba(40, 180, 100, 0.25); border-color: #38c172; }
+    .quiz-item .opt.wrong { background: rgba(220, 60, 60, 0.25); border-color: #e05a5a; }
+    .quiz-item .feedback { font-size: 12px; margin-top: 6px; color: #9fe0b0; }
+    .quiz-item .feedback.err { color: #ff9c9c; }
+
+    /* JSON 弹窗 */
+    #json-modal {
+      position: fixed; inset: 0; z-index: 100; background: rgba(0,0,0,0.7);
+      display: none; align-items: center; justify-content: center; padding: 20px;
+    }
+    #json-modal.open { display: flex; }
+    #json-modal .box {
+      width: min(900px, 94vw); max-height: 86vh; background: #0f1730;
+      border: 1px solid rgba(120, 170, 255, 0.4); border-radius: 14px; display: flex; flex-direction: column;
+      overflow: hidden;
+    }
+    #json-modal .box header { display: flex; justify-content: space-between; align-items: center; padding: 10px 14px; border-bottom: 1px solid rgba(120,170,255,0.2); }
+    #json-modal .box header button { background: #2d6cdf; color: #fff; border: none; border-radius: 8px; padding: 6px 12px; cursor: pointer; }
+    #json-modal pre { flex: 1; overflow: auto; padding: 14px; font-size: 12px; line-height: 1.45; color: #cfe0ff; }
+
+    /* 悬浮标签（Three.js Sprite 已处理，这里仅作辅助） */
+    .hint { position: absolute; left: 14px; bottom: 70px; z-index: 15; font-size: 12px; color: #8fa8d8; background: rgba(11,16,32,0.65); padding: 6px 10px; border-radius: 8px; border: 1px solid rgba(120,170,255,0.2); pointer-events: none; }
+  </style>
+</head>
+<body>
+<div id="app">
+  <div id="viewport">
+    <div id="canvas-container"></div>
+
+    <!-- 顶部工具栏 -->
+    <div id="topbar">
+      <select id="scene-select" title="切换数据流场景"></select>
+      <button id="btn-json">查看 JSON</button>
+      <div class="spacer"></div>
+      <div id="voice-controls">
+        <label><input type="checkbox" id="voice-toggle" checked /> 语音</label>
+        <label>语速 <input type="range" id="voice-rate" min="0.8" max="1.5" step="0.1" value="1.0" /></label>
+        <span id="voice-rate-val">1.0x</span>
+      </div>
+    </div>
+
+    <!-- 底部播放控制 -->
+    <div id="playbar">
+      <button id="btn-prev">上一步</button>
+      <button id="btn-play">播放</button>
+      <button id="btn-next">下一步</button>
+      <input type="range" id="progress" min="0" max="0" value="0" />
+      <span id="step-label">0 / 0</span>
+    </div>
+
+    <div class="hint">拖拽旋转 · 滚轮缩放 · 点击组件查看详情</div>
+  </div>
+
+  <!-- 右侧信息面板 -->
+  <aside id="panel">
+    <div id="tabs">
+      <button class="active" data-tab="detail">组件详情</button>
+      <button data-tab="step">当前步骤</button>
+      <button data-tab="cheatsheet">速查表</button>
+      <button data-tab="quiz">随堂测验</button>
+    </div>
+    <div id="tab-content"></div>
+  </aside>
+</div>
+
+<!-- JSON 弹窗 -->
+<div id="json-modal">
+  <div class="box">
+    <header>
+      <strong>SCENE_DATA.json</strong>
+      <button id="btn-copy-json">复制 JSON</button>
+      <button id="btn-close-json" style="background:#3a4a6a;">关闭</button>
+    </header>
+    <pre id="json-pre"></pre>
+  </div>
+</div>
+
+<!-- Three.js + OrbitControls CDN -->
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+    "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+  }
+}
+</script>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+/* =========================================================================
+   1. SCENE_DATA：数据与渲染严格分离
+   覆盖 PDF 文档全部核心组件、协议、参数、场景与测验
+   ========================================================================= */
+const SCENE_DATA = {
+  meta: {
+    title: "Kubernetes 架构与数据流 3D 知识沙盘",
+    source: "10 张图，说透 Kubernetes 架构和数据流 - 快猫星云 Flashcat",
+    author: "Bibin Wilson",
+    updated: "2026-07-03"
+  },
+
+  zones: [
+    {
+      id: "external",
+      name: "External Systems",
+      description: "集群外部系统：kubectl、CI/CD、SDK 应用、监控系统与第三方服务",
+      center: [-9.5, 0, 0],
+      size: [5.5, 1, 11],
+      color: 0x1d4a7a
+    },
+    {
+      id: "control",
+      name: "Control Plane",
+      description: "控制平面：维护集群期望状态，包含 API Server、etcd、Scheduler、Controller Manager、Cloud Controller Manager",
+      center: [-1.2, 0, 0],
+      size: [9.2, 1, 9.5],
+      color: 0x1f5a45
+    },
+    {
+      id: "worker",
+      name: "Worker Node",
+      description: "工作节点：运行容器化应用，包含 kubelet、kube-proxy、Container Runtime",
+      center: [6.8, 0, 0],
+      size: [6.2, 1, 9.5],
+      color: 0x4a3a78
+    },
+    {
+      id: "cloud",
+      name: "Cloud Provider APIs",
+      description: "云提供商 API：负载均衡、存储卷、IAM 等云资源集成",
+      center: [-1.2, 0, 7.5],
+      size: [5.5, 1, 3.2],
+      color: 0x2d4a6a
+    }
+  ],
+
+  nodes: [
+    {
+      id: "kube-apiserver",
+      name: "kube-apiserver",
+      zone: "control",
+      position: [-2.2, 1.6, 0],
+      shape: "box",
+      color: 0x4fc3f7,
+      protocol: "HTTP REST / gRPC / TLS",
+      responsibilities: [
+        "公开 Kubernetes API 的中心枢纽，处理所有 API 请求",
+        "身份认证（客户端证书、持有者令牌、HTTP Basic）与授权（ABAC/RBAC）",
+        "准入控制（验证与变更准入控制器）",
+        "唯一与 etcd 通信的组件",
+        "协调控制平面与工作节点组件之间的所有进程",
+        "内置 apiserver 代理，支持外部访问 ClusterIP 服务",
+        "聚合层支持扩展自定义 API、资源与控制器",
+        "支持 Watch 资源变更，实时通知客户端"
+      ],
+      parameters: [
+        "API 版本化，同时支持多个 API 版本",
+        "默认监听 6443 端口（HTTPS）",
+        "TLS 加密组件间通信",
+        "内部组件使用 gRPC 通信，外部系统使用 HTTP 调用"
+      ],
+      confusion: "不要认为 scheduler/controller 直接操作 etcd——它们只与 apiserver 交互。",
+      security: "API Server 是集群攻击面关键点；Shadowserver 发现 380,000 个可公开访问的 Kubernetes API Server，必须限制访问。",
+      speech: "kube-apiserver 是 Kubernetes 集群的中心枢纽，所有外部请求和内部组件都通过它交互。它负责认证、授权、准入控制，并且是唯一直接与 etcd 通信的组件。内部组件使用 gRPC，外部系统使用 HTTP REST 调用。"
+    },
+    {
+      id: "etcd",
+      name: "etcd",
+      zone: "control",
+      position: [1.2, 1.6, -2.2],
+      shape: "cylinder",
+      color: 0xffd54f,
+      protocol: "gRPC / RESTful Gateway",
+      responsibilities: [
+        "强一致性分布式键值存储，保存集群全部状态",
+        "存储 Kubernetes 对象的所有配置、状态和元数据",
+        "支持 Watch() API 订阅事件，供 apiserver 跟踪对象状态变化",
+        "数据以键值格式存储，如 /registry/pods/default/nginx",
+        "控制平面中唯一的 StatefulSet 组件"
+      ],
+      parameters: [
+        "基于 BboltDB（BoltDB 分支）",
+        "使用 Raft 共识算法，领导者成员模式实现高可用",
+        "gRPC 暴露键值 API，gRPC Gateway 将 HTTP API 转为 gRPC",
+        "存储路径示例：/registry/apiregistration.k8s.io/apiserver/* 等"
+      ],
+      confusion: "etcd 不是关系型数据库，也不直接暴露给工作节点组件。",
+      security: "etcd 保存集群所有敏感数据（Secret、ConfigMap 等），必须严格隔离并加密备份。",
+      speech: "etcd 是 Kubernetes 集群的大脑，一个强一致性的分布式键值存储。它保存所有 Kubernetes 对象的状态和元数据，使用 Raft 算法实现高可用。只有 kube-apiserver 可以直接与 etcd 通信。"
+    },
+    {
+      id: "kube-scheduler",
+      name: "kube-scheduler",
+      zone: "control",
+      position: [-4.6, 1.6, 2.2],
+      shape: "box",
+      color: 0x81c784,
+      protocol: "gRPC / Watch",
+      responsibilities: [
+        "负责将 Pod 调度到合适的工作节点",
+        "监听 API Server 中的 Pod 创建事件",
+        "过滤（Filtering）与评分（Scoring）选择最佳节点",
+        "创建 Pod 与节点的绑定事件（Binding）",
+        "支持自定义调度器与可插拔调度框架"
+      ],
+      parameters: [
+        "调度周期 + 绑定周期 = 调度上下文",
+        "percentageOfNodesToScore 默认 50%，超大集群默认 5%",
+        "高优先级 Pod 优先于低优先级 Pod 调度",
+        "若所有节点评分相同，随机选择节点",
+        "无可用节点时 Pod 进入不可调度队列"
+      ],
+      confusion: "调度器不直接启动容器，它只做节点选择并创建绑定事件。",
+      security: "自定义调度器需谨慎授权，避免绕过资源配额与污点容忍策略。",
+      speech: "kube-scheduler 负责为 Pod 选择最佳工作节点。它通过过滤和评分两个阶段筛选节点，然后创建绑定事件。它不直接启动容器，而是把决策交给 kubelet 执行。"
+    },
+    {
+      id: "kube-controller-manager",
+      name: "kube-controller-manager",
+      zone: "control",
+      position: [-4.6, 1.6, -2.2],
+      shape: "box",
+      color: 0xef9a9a,
+      protocol: "gRPC / Watch",
+      responsibilities: [
+        "管理所有 Kubernetes 内置控制器",
+        "运行无限控制循环，持续比较实际状态与期望状态",
+        "确保 Deployment、ReplicaSet、Pod、Namespace、Job 等资源达到期望状态",
+        "Kube-Scheduler 也由 Controller Manager 管理"
+      ],
+      parameters: [
+        "控制器是无限控制循环（Control Loop）",
+        "声明式 API：用户提交 YAML 指定期望状态",
+        "示例：Deployment 副本数从 2 更新为 5，控制器自动补齐"
+      ],
+      confusion: "Controller Manager 不是单个控制器，而是多个控制器的集合进程。",
+      security: "控制器拥有较高权限，需通过 RBAC 限制其 ServiceAccount 权限。",
+      speech: "kube-controller-manager 管理所有内置控制器。每个控制器都是一个无限循环，持续比较集群实际状态和期望状态，并在存在差异时采取行动，使集群逼近期望状态。"
+    },
+    {
+      id: "cloud-controller-manager",
+      name: "cloud-controller-manager",
+      zone: "control",
+      position: [-2.2, 1.6, 3.2],
+      shape: "box",
+      color: 0x90caf9,
+      protocol: "HTTPS / Cloud API",
+      responsibilities: [
+        "对接云提供商 API，集成云特定服务",
+        "管理负载均衡器（Load Balancers）",
+        "管理存储卷（Storage Volumes）",
+        "管理 IAM 等云资源"
+      ],
+      parameters: [
+        "与云厂商 API 通信",
+        "将云资源生命周期与 Kubernetes 对象关联"
+      ],
+      confusion: "Cloud Controller Manager 不是核心控制平面必选组件，但云上集群通常需要。",
+      security: "云凭证需最小权限原则，避免泄露导致云资源被滥用。",
+      speech: "cloud-controller-manager 负责对接云提供商 API，把负载均衡、存储卷、IAM 等云资源与 Kubernetes 集群集成起来。"
+    },
+    {
+      id: "kubelet",
+      name: "kubelet",
+      zone: "worker",
+      position: [6.4, 1.6, 0.2],
+      shape: "box",
+      color: 0xffb74d,
+      protocol: "HTTP / gRPC / TLS",
+      responsibilities: [
+        "运行在工作节点上，负责 Pod 生命周期管理",
+        "接收 API Server 下发的 Pod 数据并创建容器",
+        "向 API Server 同步节点状态",
+        "与 Container Runtime 交互启动容器"
+      ],
+      parameters: [
+        "Watch 绑定到本节点的 Pod",
+        "通过 Container Runtime Interface (CRI) 调用运行时",
+        "定期上报节点心跳与资源状态"
+      ],
+      confusion: "kubelet 不负责网络转发规则，那是 kube-proxy 的职责。",
+      security: "kubelet API 若暴露可导致节点被控制，需启用认证与授权。",
+      speech: "kubelet 是工作节点上的核心代理，负责 Pod 的生命周期。它监听 API Server 中绑定到本节点的 Pod，然后调用容器运行时启动容器，并持续向 API Server 同步节点状态。"
+    },
+    {
+      id: "kube-proxy",
+      name: "kube-proxy",
+      zone: "worker",
+      position: [8.2, 1.6, -2.2],
+      shape: "box",
+      color: 0xba68c8,
+      protocol: "HTTP / iptables / IPVS",
+      responsibilities: [
+        "运行在工作节点上，实现 Service 转发规则",
+        "维护节点网络规则（iptables/IPVS）",
+        "使 Service 的 ClusterIP 可以被 Pod 访问"
+      ],
+      parameters: [
+        "支持 iptables 或 IPVS 模式",
+        "监听 Service 与 Endpoint 变化",
+        "与 CNI 协同完成 Pod 网络通信"
+      ],
+      confusion: "kube-proxy 不是 CNI 插件，它只负责 Service 转发规则，不负责 Pod IP 分配。",
+      security: "网络规则被篡改可能导致流量劫持，需保护节点网络配置。",
+      speech: "kube-proxy 运行在每个工作节点上，负责实现 Service 的转发规则。它通过维护 iptables 或 IPVS 规则，让 ClusterIP 服务可以被 Pod 正常访问。"
+    },
+    {
+      id: "container-runtime",
+      name: "Container Runtime",
+      zone: "worker",
+      position: [6.4, 1.6, 2.8],
+      shape: "box",
+      color: 0xffd54f,
+      protocol: "CRI / gRPC",
+      responsibilities: [
+        "负责容器生命周期管理",
+        "运行 Docker、CRI-O、containerd 等运行时",
+        "接收 kubelet 指令启动、停止、删除容器"
+      ],
+      parameters: [
+        "通过 CRI（Container Runtime Interface）与 kubelet 交互",
+        "支持 Docker、CRI-O 等实现"
+      ],
+      confusion: "Kubernetes 不直接管理容器，而是通过 CRI 抽象调用运行时。",
+      security: "运行时漏洞可能影响节点安全，需及时更新并隔离容器权限。",
+      speech: "Container Runtime 负责真正运行容器。kubelet 通过 CRI 接口调用它，完成容器的启动、停止和删除。常见实现包括 Docker、CRI-O 和 containerd。"
+    },
+    {
+      id: "cni",
+      name: "CNI",
+      zone: "control",
+      position: [1.2, 0.9, 2.8],
+      shape: "dashed",
+      color: 0x64b5f6,
+      protocol: "CNI 规范",
+      responsibilities: [
+        "集群插件，提供 Pod 网络能力",
+        "负责 Pod IP 分配与网络连通性",
+        "与 kube-proxy 协同实现 Service 网络"
+      ],
+      parameters: [
+        "不是控制平面核心组件，但决定集群网络是否完整",
+        "常见实现：Calico、Flannel、Cilium"
+      ],
+      confusion: "CNI 不是 kube-proxy 的一部分，二者职责不同。",
+      security: "网络策略（NetworkPolicy）依赖 CNI 实现，需正确配置隔离策略。",
+      speech: "CNI 是集群网络插件，负责 Pod 的 IP 分配和网络连通。它不是控制平面的核心组件，但决定了集群网络能力是否完整。"
+    },
+    {
+      id: "coredns",
+      name: "CoreDNS",
+      zone: "control",
+      position: [3.2, 0.9, 2.8],
+      shape: "dashed",
+      color: 0x4db6ac,
+      protocol: "DNS / UDP / TCP",
+      responsibilities: [
+        "集群插件，提供 DNS 服务发现",
+        "为 Service 和 Pod 提供域名解析"
+      ],
+      parameters: [
+        "通常以 Deployment 形式运行在集群中",
+        "支持 Service 名称解析为 ClusterIP"
+      ],
+      confusion: "CoreDNS 不是控制平面核心组件，但服务发现依赖它。",
+      security: "DNS 劫持或缓存污染会影响服务发现，需保护 CoreDNS 配置。",
+      speech: "CoreDNS 是集群 DNS 插件，为 Service 和 Pod 提供域名解析，是服务发现的关键组件。"
+    },
+    {
+      id: "metrics-server",
+      name: "Metrics Server",
+      zone: "control",
+      position: [3.2, 0.9, 0.8],
+      shape: "dashed",
+      color: 0x9ccc65,
+      protocol: "HTTP / Metrics API",
+      responsibilities: [
+        "集群插件，提供资源指标（CPU、内存）",
+        "支持 kubectl top 与 HPA 自动扩缩容"
+      ],
+      parameters: [
+        "不是控制平面核心组件，但决定资源指标能力是否完整"
+      ],
+      confusion: "Metrics Server 不存储长期监控数据，长期监控需 Prometheus 等系统。",
+      security: "指标接口需限制访问，避免资源使用信息泄露。",
+      speech: "Metrics Server 提供集群资源指标，支持 kubectl top 和 HPA 自动扩缩容。它不负责长期监控存储。"
+    },
+    {
+      id: "kubectl",
+      name: "kubectl",
+      zone: "external",
+      position: [-10.2, 1.2, -2.6],
+      shape: "box",
+      color: 0xb0bec5,
+      protocol: "HTTP REST / TLS",
+      responsibilities: [
+        "命令行管理工具，通过 HTTP REST API 与 kube-apiserver 通信",
+        "提交 YAML、查询资源、查看日志等"
+      ],
+      parameters: [
+        "后端实际通过 HTTP REST API 访问 API Server",
+        "使用 kubeconfig 进行认证"
+      ],
+      confusion: "kubectl 不直接访问 etcd，也不直接调度 Pod。",
+      security: "kubeconfig 包含集群凭证，需妥善保管。",
+      speech: "kubectl 是 Kubernetes 命令行工具，它通过 HTTP REST API 与 kube-apiserver 通信，提交和管理集群资源。"
+    },
+    {
+      id: "cicd",
+      name: "CI/CD Systems",
+      zone: "external",
+      position: [-10.2, 1.2, 0.4],
+      shape: "box",
+      color: 0x90a4ae,
+      protocol: "HTTP REST / TLS",
+      responsibilities: [
+        "持续集成/持续部署系统，通过 API Server 管理集群资源",
+        "自动化部署应用与配置"
+      ],
+      parameters: [
+        "通常使用 ServiceAccount Token 或 kubeconfig 认证"
+      ],
+      confusion: "CI/CD 系统不直接操作节点或容器运行时。",
+      security: "CI/CD 凭证权限过大可能导致集群被恶意操作，需最小权限。",
+      speech: "CI/CD 系统通过 API Server 自动化部署和管理 Kubernetes 资源，通常使用 ServiceAccount 或 kubeconfig 进行认证。"
+    },
+    {
+      id: "sdk-app",
+      name: "Apps Use SDK",
+      zone: "external",
+      position: [-10.2, 1.2, 3.2],
+      shape: "box",
+      color: 0x78909c,
+      protocol: "HTTP REST / gRPC",
+      responsibilities: [
+        "应用程序使用 Kubernetes SDK（Client Libraries）连接 API Server",
+        "实现自定义控制器或运维自动化"
+      ],
+      parameters: [
+        "通过 kubeconfig 或 in-cluster config 认证"
+      ],
+      confusion: "应用 SDK 不是集群内部组件，但可以以客户端身份与 API Server 交互。",
+      security: "应用凭证需最小权限，避免泄露集群管理权限。",
+      speech: "应用程序可以通过 Kubernetes SDK 连接 API Server，实现自动化管理和自定义控制器。"
+    },
+    {
+      id: "monitoring",
+      name: "Monitoring Systems",
+      zone: "external",
+      position: [-10.2, 1.2, 6.0],
+      shape: "box",
+      color: 0x80cbc4,
+      protocol: "HTTP / gRPC",
+      responsibilities: [
+        "监控系统与 API Server 通信，采集集群状态与指标",
+        "第三方服务可能通过 apiserver 与集群交互"
+      ],
+      parameters: [
+        "可使用 Watch API 监听资源变化"
+      ],
+      confusion: "监控系统不是控制平面组件，但需要 API Server 访问权限。",
+      security: "监控系统凭证需限制只读权限，避免越权。",
+      speech: "监控系统与 API Server 通信，采集集群状态和指标，是集群可观测性的重要外部系统。"
+    },
+    {
+      id: "cloud-provider",
+      name: "Cloud Provider APIs",
+      zone: "cloud",
+      position: [-1.2, 1.0, 7.5],
+      shape: "cylinder",
+      color: 0x4dd0e1,
+      protocol: "HTTPS / Cloud API",
+      responsibilities: [
+        "提供负载均衡、存储卷、IAM 等云服务",
+        "与 cloud-controller-manager 集成"
+      ],
+      parameters: [
+        "通过云厂商 API 进行资源编排"
+      ],
+      confusion: "云提供商 API 不是 Kubernetes 内部组件，而是外部云服务接口。",
+      security: "云 API 凭证需严格管理，避免泄露。",
+      speech: "云提供商 API 提供负载均衡、存储卷、IAM 等云资源，由 cloud-controller-manager 进行集成和管理。"
+    }
+  ],
+
+  scenarios: [
+    {
+      id: "full-flow",
+      name: "完整主流程：kubectl 部署 Pod 到运行",
+      description: "从外部 kubectl 提交 Pod 创建请求，经 API Server、etcd、Scheduler、kubelet 到 Container Runtime 启动容器的完整数据流。",
+      steps: [
+        {
+          from: "kubectl",
+          to: "kube-apiserver",
+          action: "Pod Create Request（HTTP REST / TLS）",
+          protocol: "HTTP REST / TLS",
+          detail: "用户使用 kubectl 提交 Pod 创建请求，kubectl 通过 HTTP REST API 与 kube-apiserver 通信。",
+          speech: "第一步，用户使用 kubectl 提交 Pod 创建请求。kubectl 通过 HTTP REST API 与 kube-apiserver 通信。"
+        },
+        {
+          from: "kube-apiserver",
+          to: "etcd",
+          action: "Save Pod state（gRPC）",
+          protocol: "gRPC",
+          detail: "kube-apiserver 认证、授权、准入控制后，将 Pod 状态写入 etcd。",
+          speech: "第二步，kube-apiserver 完成认证、授权和准入控制后，将 Pod 状态保存到 etcd。"
+        },
+        {
+          from: "kube-apiserver",
+          to: "kubectl",
+          action: "Request Acknowledgement",
+          protocol: "HTTP REST / TLS",
+          detail: "API Server 向 kubectl 返回请求确认。",
+          speech: "第三步，API Server 向 kubectl 返回请求确认。"
+        },
+        {
+          from: "kube-apiserver",
+          to: "kube-scheduler",
+          action: "Scheduler sees unassigned Pod（Watch）",
+          protocol: "gRPC / Watch",
+          detail: "kube-scheduler 通过 Watch 机制发现未调度的 Pod，进入调度周期。",
+          speech: "第四步，kube-scheduler 通过 Watch 机制发现未调度的 Pod，开始选择节点。"
+        },
+        {
+          from: "kube-scheduler",
+          to: "kube-apiserver",
+          action: "Create pod-node binding（gRPC）",
+          protocol: "gRPC",
+          detail: "调度器完成过滤与评分后，在 API Server 创建 Pod 与节点的绑定事件。",
+          speech: "第五步，调度器完成过滤和评分后，在 API Server 中创建 Pod 与节点的绑定事件。"
+        },
+        {
+          from: "kube-apiserver",
+          to: "etcd",
+          action: "Save Pod state（绑定后状态）",
+          protocol: "gRPC",
+          detail: "API Server 将绑定后的 Pod 状态保存到 etcd。",
+          speech: "第六步，API Server 将绑定后的 Pod 状态保存到 etcd。"
+        },
+        {
+          from: "kubelet",
+          to: "kube-apiserver",
+          action: "Watch for Bound Pods",
+          protocol: "HTTP / gRPC / TLS",
+          detail: "目标工作节点上的 kubelet 监听绑定到本节点的 Pod。",
+          speech: "第七步，目标节点上的 kubelet 监听绑定到本节点的 Pod。"
+        },
+        {
+          from: "kube-apiserver",
+          to: "kubelet",
+          action: "Sends Pod data to kubelet for creating containers",
+          protocol: "HTTP / gRPC / TLS",
+          detail: "API Server 将 Pod 数据下发给 kubelet，用于创建容器。",
+          speech: "第八步，API Server 将 Pod 数据下发给 kubelet，用于创建容器。"
+        },
+        {
+          from: "kubelet",
+          to: "container-runtime",
+          action: "Start Container（CRI）",
+          protocol: "CRI / gRPC",
+          detail: "kubelet 通过 CRI 调用 Container Runtime 启动容器。",
+          speech: "第九步，kubelet 通过 CRI 调用容器运行时启动容器。"
+        },
+        {
+          from: "kubelet",
+          to: "kube-apiserver",
+          action: "Save Pod state（运行状态回写）",
+          protocol: "HTTP / gRPC / TLS",
+          detail: "kubelet 将 Pod 运行状态回写到 API Server，再由 API Server 保存到 etcd。",
+          speech: "第十步，kubelet 将 Pod 运行状态回写到 API Server，最终保存到 etcd。"
+        }
+      ]
+    },
+    {
+      id: "control-loop",
+      name: "核心控制循环：Controller Manager 逼近期望状态",
+      description: "展示 kube-controller-manager 如何通过无限控制循环监听 API Server，并将实际状态调整到期望状态。",
+      steps: [
+        {
+          from: "kubectl",
+          to: "kube-apiserver",
+          action: "提交 Deployment（期望副本数 5）",
+          protocol: "HTTP REST / TLS",
+          detail: "用户提交 Deployment YAML，声明期望 5 个副本。",
+          speech: "用户提交 Deployment，声明期望 5 个副本。"
+        },
+        {
+          from: "kube-apiserver",
+          to: "etcd",
+          action: "保存期望状态",
+          protocol: "gRPC",
+          detail: "API Server 将 Deployment 期望状态保存到 etcd。",
+          speech: "API Server 将期望状态保存到 etcd。"
+        },
+        {
+          from: "kube-controller-manager",
+          to: "kube-apiserver",
+          action: "Watch Deployment / ReplicaSet 变化",
+          protocol: "gRPC / Watch",
+          detail: "Deployment Controller 通过 Watch 感知期望状态变化。",
+          speech: "Deployment Controller 通过 Watch 感知期望状态变化。"
+        },
+        {
+          from: "kube-controller-manager",
+          to: "kube-apiserver",
+          action: "创建/调整 ReplicaSet 与 Pod",
+          protocol: "gRPC",
+          detail: "控制器比较实际与期望状态，发现副本不足，请求创建 Pod。",
+          speech: "控制器比较实际与期望状态，发现副本不足，请求创建 Pod。"
+        },
+        {
+          from: "kube-apiserver",
+          to: "etcd",
+          action: "保存新 Pod 对象",
+          protocol: "gRPC",
+          detail: "新 Pod 对象写入 etcd，等待调度。",
+          speech: "新 Pod 对象写入 etcd，等待调度。"
+        },
+        {
+          from: "kube-controller-manager",
+          to: "kube-apiserver",
+          action: "持续控制循环（无限循环）",
+          protocol: "gRPC / Watch",
+          detail: "控制器持续运行，直到实际状态与期望状态一致。",
+          speech: "控制器持续运行，直到实际状态与期望状态一致。"
+        }
+      ]
+    },
+    {
+      id: "network-chain",
+      name: "典型网络/调用链路：Service 与 DNS 解析",
+      description: "展示 CoreDNS 解析 Service、kube-proxy 维护转发规则、CNI 提供 Pod 网络的数据流。",
+      steps: [
+        {
+          from: "kubectl",
+          to: "kube-apiserver",
+          action: "创建 Service 与 Pod",
+          protocol: "HTTP REST / TLS",
+          detail: "用户创建 Service 和 Pod，API Server 保存到 etcd。",
+          speech: "用户创建 Service 和 Pod。"
+        },
+        {
+          from: "coredns",
+          to: "kube-apiserver",
+          action: "Watch Service / Endpoint 变化",
+          protocol: "HTTP / DNS",
+          detail: "CoreDNS 监听 Service 与 Endpoint 变化，更新 DNS 记录。",
+          speech: "CoreDNS 监听 Service 与 Endpoint 变化，更新 DNS 记录。"
+        },
+        {
+          from: "kube-proxy",
+          to: "kube-apiserver",
+          action: "Watch Service / Endpoint 变化",
+          protocol: "HTTP / iptables / IPVS",
+          detail: "kube-proxy 监听 Service 与 Endpoint，维护节点转发规则。",
+          speech: "kube-proxy 监听 Service 与 Endpoint，维护节点转发规则。"
+        },
+        {
+          from: "cni",
+          to: "container-runtime",
+          action: "Pod 网络配置（CNI）",
+          protocol: "CNI 规范",
+          detail: "CNI 为 Pod 分配 IP 并配置网络连通性。",
+          speech: "CNI 为 Pod 分配 IP 并配置网络连通性。"
+        },
+        {
+          from: "sdk-app",
+          to: "coredns",
+          action: "DNS 解析 Service 域名",
+          protocol: "DNS / UDP / TCP",
+          detail: "应用通过 CoreDNS 解析 Service 域名，获得 ClusterIP。",
+          speech: "应用通过 CoreDNS 解析 Service 域名，获得 ClusterIP。"
+        },
+        {
+          from: "sdk-app",
+          to: "kube-proxy",
+          action: "访问 ClusterIP（由 kube-proxy 转发）",
+          protocol: "iptables / IPVS",
+          detail: "流量经过 kube-proxy 维护的规则转发到后端 Pod。",
+          speech: "流量经过 kube-proxy 维护的规则转发到后端 Pod。"
+        }
+      ]
+    },
+    {
+      id: "fault-simulation",
+      name: "故障模拟：API Server 不可达与 etcd 故障影响",
+      description: "模拟 kube-apiserver 不可达或 etcd 故障时，集群各组件的表现与排障要点。",
+      steps: [
+        {
+          from: "kubectl",
+          to: "kube-apiserver",
+          action: "请求失败：连接超时/拒绝",
+          protocol: "HTTP REST / TLS",
+          detail: "kube-apiserver 不可达时，kubectl 请求超时或连接被拒绝。",
+          speech: "当 kube-apiserver 不可达时，kubectl 请求会超时或被拒绝。"
+        },
+        {
+          from: "kube-scheduler",
+          to: "kube-apiserver",
+          action: "Watch 中断，无法感知新 Pod",
+          protocol: "gRPC / Watch",
+          detail: "调度器无法连接 API Server，无法调度新 Pod。",
+          speech: "调度器无法连接 API Server，无法调度新 Pod。"
+        },
+        {
+          from: "kubelet",
+          to: "kube-apiserver",
+          action: "节点心跳失败，状态无法上报",
+          protocol: "HTTP / gRPC / TLS",
+          detail: "kubelet 无法上报节点状态，节点可能被标记为 NotReady。",
+          speech: "kubelet 无法上报节点状态，节点可能被标记为 NotReady。"
+        },
+        {
+          from: "kube-apiserver",
+          to: "etcd",
+          action: "etcd 故障：读写失败",
+          protocol: "gRPC",
+          detail: "etcd 不可用时，API Server 无法读写集群状态，控制平面功能受损。",
+          speech: "etcd 不可用时，API Server 无法读写集群状态，控制平面功能受损。"
+        },
+        {
+          from: "kube-controller-manager",
+          to: "kube-apiserver",
+          action: "控制循环无法同步状态",
+          protocol: "gRPC / Watch",
+          detail: "控制器无法获取最新状态，控制循环停滞。",
+          speech: "控制器无法获取最新状态，控制循环停滞。"
+        }
+      ]
+    }
+  ],
+
+  cheatsheet: [
+    { term: "kube-apiserver", value: "唯一与 etcd 通信；HTTP REST 对外，gRPC 对内；TLS 加密" },
+    { term: "etcd", value: "强一致性键值存储；Raft 共识；/registry/ 路径存储对象；控制平面唯一 StatefulSet" },
+    { term: "kube-scheduler", value: "过滤 + 评分；percentageOfNodesToScore 默认 50%（超大集群 5%）；绑定事件" },
+    { term: "kube-controller-manager", value: "无限控制循环；管理 Deployment/ReplicaSet/Pod/Namespace/Job 等控制器" },
+    { term: "cloud-controller-manager", value: "对接云 API：Load Balancer、Storage Volume、IAM" },
+    { term: "kubelet", value: "节点代理；Watch 绑定 Pod；调用 CRI 启动容器；上报节点状态" },
+    { term: "kube-proxy", value: "Service 转发规则；iptables/IPVS；不负责 Pod IP 分配" },
+    { term: "Container Runtime", value: "Docker / CRI-O / containerd；通过 CRI 与 kubelet 交互" },
+    { term: "CNI", value: "Pod 网络插件；IP 分配与连通性；不是控制平面核心组件" },
+    { term: "CoreDNS", value: "集群 DNS；Service/Pod 域名解析；服务发现" },
+    { term: "Metrics Server", value: "资源指标；kubectl top；HPA 自动扩缩容" },
+    { term: "Pod 调度队列", value: "无可用节点时 Pod 进入不可调度队列" },
+    { term: "Watch API", value: "客户端订阅资源变化；API Server 与 etcd 均支持 Watch" },
+    { term: "安全提醒", value: "Shadowserver 发现 380,000 个可公开访问的 K8s API Server；必须限制访问" }
+  ],
+
+  quizzes: [
+    {
+      question: "Kubernetes 中唯一直接与 etcd 通信的组件是？",
+      options: ["kube-scheduler", "kube-apiserver", "kubelet", "kube-controller-manager"],
+      answer: 1,
+      highlight: "kube-apiserver",
+      speech: "正确答案是 kube-apiserver。它是唯一直接与 etcd 通信的组件，其他组件都通过 API Server 间接访问集群状态。"
+    },
+    {
+      question: "kube-scheduler 在超大集群中，percentageOfNodesToScore 的默认值通常是？",
+      options: ["50%", "20%", "10%", "5%"],
+      answer: 3,
+      highlight: "kube-scheduler",
+      speech: "正确答案是 5%。一般集群默认 50%，但对于非常大的集群，默认值为 5%。"
+    },
+    {
+      question: "以下哪个组件负责实现 Service 的转发规则？",
+      options: ["CNI", "CoreDNS", "kube-proxy", "kubelet"],
+      answer: 2,
+      highlight: "kube-proxy",
+      speech: "正确答案是 kube-proxy。它通过 iptables 或 IPVS 维护 Service 转发规则。"
+    },
+    {
+      question: "etcd 使用的共识算法是？",
+      options: ["Paxos", "Raft", "ZAB", "Gossip"],
+      answer: 1,
+      highlight: "etcd",
+      speech: "正确答案是 Raft。etcd 使用 Raft 共识算法实现强一致性和高可用。"
+    },
+    {
+      question: "kubelet 通过什么接口调用容器运行时？",
+      options: ["CNI", "CRI", "CSI", "OCI"],
+      answer: 1,
+      highlight: "container-runtime",
+      speech: "正确答案是 CRI，即 Container Runtime Interface。kubelet 通过 CRI 调用容器运行时。"
+    },
+    {
+      question: "以下哪个不是控制平面的核心组件？",
+      options: ["kube-apiserver", "etcd", "CoreDNS", "kube-scheduler"],
+      answer: 2,
+      highlight: "coredns",
+      speech: "正确答案是 CoreDNS。它是集群插件，不是控制平面的核心组件，但决定了服务发现能力。"
+    },
+    {
+      question: "kube-controller-manager 的核心工作机制是？",
+      options: ["一次性批处理", "无限控制循环", "定时任务", "事件队列消费"],
+      answer: 1,
+      highlight: "kube-controller-manager",
+      speech: "正确答案是无限控制循环。控制器持续比较实际状态与期望状态，并采取行动逼近期望状态。"
+    },
+    {
+      question: "关于 etcd 的描述，哪一项是正确的？",
+      options: ["它是关系型数据库", "它直接暴露给 kubelet 读写", "它是控制平面中唯一的 StatefulSet 组件", "它使用 HTTP 明文通信"],
+      answer: 2,
+      highlight: "etcd",
+      speech: "正确答案是它是控制平面中唯一的 StatefulSet 组件。etcd 是键值存储，只有 API Server 直接访问它。"
+    }
+  ]
+};
+
+/* =========================================================================
+   2. 3D 引擎：只读取 SCENE_DATA 动态渲染
+   ========================================================================= */
+const container = document.getElementById('canvas-container');
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x0b1020);
+scene.fog = new THREE.Fog(0x0b1020, 28, 60);
+
+const camera = new THREE.PerspectiveCamera(50, 1, 0.1, 200);
+camera.position.set(-14, 13, 16);
+
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.shadowMap.enabled = false;
+container.appendChild(renderer.domElement);
+
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.dampingFactor = 0.08;
+controls.target.set(-0.5, 1.2, 0.5);
+controls.minDistance = 6;
+controls.maxDistance = 42;
+
+// 灯光
+scene.add(new THREE.AmbientLight(0xffffff, 0.9));
+const dir1 = new THREE.DirectionalLight(0xffffff, 1.2);
+dir1.position.set(8, 16, 10);
+scene.add(dir1);
+const dir2 = new THREE.DirectionalLight(0x88aaff, 0.6);
+dir2.position.set(-12, 8, -10);
+scene.add(dir2);
+
+// 网格地面
+const grid = new THREE.GridHelper(50, 50, 0x2a3a5a, 0x1a2740);
+grid.position.y = -0.02;
+scene.add(grid);
+
+// 存储节点 mesh 与标签
+const nodeMeshes = new Map();
+const nodeLabels = new Map();
+const nodeGroup = new THREE.Group();
+scene.add(nodeGroup);
+
+// 高亮状态
+let selectedNodeId = null;
+let currentScenario = SCENE_DATA.scenarios[0];
+let currentStepIndex = 0;
+let isPlaying = false;
+let playTimer = null;
+
+// 语音
+const speechSynth = window.speechSynthesis || null;
+let voiceEnabled = true;
+let voiceRate = 1.0;
+let speaking = false;
+
+/* ---------- 工具函数 ---------- */
+function createTextSprite(text, color = '#dbe8ff', bg = 'rgba(10,18,36,0.78)') {
+  const canvas = document.createElement('canvas');
+  const ctx = canvas.getContext('2d');
+  const fontSize = 28;
+  ctx.font = `600 ${fontSize}px "Segoe UI", Arial, sans-serif`;
+  const padding = 14;
+  const lines = String(text).split('\n');
+  const maxWidth = Math.max(...lines.map(l => ctx.measureText(l).width));
+  canvas.width = Math.ceil(maxWidth + padding * 2);
+  canvas.height = Math.ceil(fontSize * 1.3 * lines.length + padding * 2);
+
+  const c2 = canvas.getContext('2d');
+  c2.font = `600 ${fontSize}px "Segoe UI", Arial, sans-serif`;
+  c2.fillStyle = bg;
+  c2.strokeStyle = 'rgba(120,170,255,0.45)';
+  c2.lineWidth = 3;
+  c2.beginPath();
+  c2.roundRect(0, 0, canvas.width, canvas.height, 16);
+  c2.fill();
+  c2.stroke();
+
+  c2.fillStyle = color;
+  c2.textBaseline = 'top';
+  c2.textAlign = 'center';
+  lines.forEach((line, i) => {
+    c2.fillText(line, canvas.width / 2, padding + i * fontSize * 1.3);
+  });
+
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.minFilter = THREE.LinearFilter;
+  const material = new THREE.SpriteMaterial({ map: texture, transparent: true, depthTest: false });
+  const sprite = new THREE.Sprite(material);
+  const scale = 0.012;
+  sprite.scale.set(canvas.width * scale, canvas.height * scale, 1);
+  return sprite;
+}
+
+function createNodeMesh(node) {
+  let geo;
+  if (node.shape === 'cylinder') {
+    geo = new THREE.CylinderGeometry(0.85, 0.85, 1.5, 28);
+  } else if (node.shape === 'dashed') {
+    geo = new THREE.BoxGeometry(1.35, 1.0, 1.35);
+  } else {
+    geo = new THREE.BoxGeometry(1.45, 1.15, 1.45);
+  }
+
+  const material = new THREE.MeshStandardMaterial({
+    color: node.color,
+    roughness: 0.35,
+    metalness: 0.25,
+    transparent: node.shape === 'dashed',
+    opacity: node.shape === 'dashed' ? 0.55 : 1.0,
+    emissive: new THREE.Color(node.color).multiplyScalar(0.12)
+  });
+
+  const mesh = new THREE.Mesh(geo, material);
+  mesh.position.set(...node.position);
+  mesh.castShadow = false;
+  mesh.userData.nodeId = node.id;
+
+  // 描边
+  const edges = new THREE.EdgesGeometry(geo);
+  const lineMat = new THREE.LineBasicMaterial({
+    color: node.shape === 'dashed' ? 0x9fd3ff : 0xffffff,
+    transparent: true,
+    opacity: node.shape === 'dashed' ? 0.8 : 0.35
+  });
+  const wire = new THREE.LineSegments(edges, lineMat);
+  mesh.add(wire);
+
+  // 悬浮标签
+  const label = createTextSprite(node.name);
+  label.position.set(node.position[0], node.position[1] + 1.25, node.position[2]);
+  nodeGroup.add(label);
+  nodeLabels.set(node.id, label);
+
+  nodeGroup.add(mesh);
+  nodeMeshes.set(node.id, mesh);
+  return mesh;
+}
+
+function buildZones() {
+  SCENE_DATA.zones.forEach(zone => {
+    const [cx, cy, cz] = zone.center;
+    const [sx, sy, sz] = zone.size;
+    const planeGeo = new THREE.PlaneGeometry(sx, sz);
+    const planeMat = new THREE.MeshBasicMaterial({
+      color: zone.color,
+      transparent: true,
+      opacity: 0.16,
+      side: THREE.DoubleSide,
+      depthWrite: false
+    });
+    const plane = new THREE.Mesh(planeGeo, planeMat);
+    plane.rotation.x = -Math.PI / 2;
+    plane.position.set(cx, cy - 0.45, cz);
+    scene.add(plane);
+
+    // 边框
+    const border = new THREE.LineSegments(
+      new THREE.EdgesGeometry(new THREE.BoxGeometry(sx, 0.04, sz)),
+      new THREE.LineBasicMaterial({ color: zone.color, transparent: true, opacity: 0.55 })
+    );
+    border.position.set(cx, cy - 0.44, cz);
+    scene.add(border);
+
+    // 区域标签
+    const zoneLabel = createTextSprite(zone.name, '#cfe4ff', 'rgba(8,14,28,0.82)');
+    zoneLabel.position.set(cx, cy + 0.05, cz - sz / 2 + 0.6);
+    zoneLabel.scale.multiplyScalar(0.85);
+    scene.add(zoneLabel);
+  });
+}
+
+function buildNodes() {
+  SCENE_DATA.nodes.forEach(node => createNodeMesh(node));
+}
+
+// 构建所有节点和区域
+buildZones();
+buildNodes();
+
+/* ---------- 高亮与重置 ---------- */
+function clearHighlight() {
+  nodeMeshes.forEach((mesh, id) => {
+    const node = SCENE_DATA.nodes.find(n => n.id === id);
+    mesh.material.emissive.setHex(new THREE.Color(node.color).multiplyScalar(0.12).getHex());
+    mesh.scale.set(1, 1, 1);
+    const label = nodeLabels.get(id);
+    if (label) label.material.opacity = 1.0;
+  });
+}
+
+function highlightNode(id, color = 0x4f8cff) {
+  const mesh = nodeMeshes.get(id);
+  if (!mesh) return;
+  mesh.material.emissive.setHex(color);
+  mesh.scale.set(1.12, 1.12, 1.12);
+  const label = nodeLabels.get(id);
+  if (label) label.material.opacity = 1.0;
+}
+
+function focusNode(id) {
+  const node = SCENE_DATA.nodes.find(n => n.id === id);
+  if (!node) return;
+  const target = new THREE.Vector3(node.position[0], node.position[1], node.position[2]);
+  // 简单平滑：直接设置 controls.target，相机偏移保持
+  controls.target.lerp(target, 0.8);
+}
+
+/* ---------- 流光贝塞尔曲线 ---------- */
+let flowCurve = null;
+let flowSphere = null;
+
+function createFlowCurve(fromId, toId) {
+  const fromNode = SCENE_DATA.nodes.find(n => n.id === fromId);
+  const toNode = SCENE_DATA.nodes.find(n => n.id === toId);
+  if (!fromNode || !toNode) return;
+
+  const p0 = new THREE.Vector3(...fromNode.position);
+  const p3 = new THREE.Vector3(...toNode.position);
+  const mid = p0.clone().add(p3).multiplyScalar(0.5);
+  mid.y += 2.2;
+  const p1 = p0.clone().lerp(mid, 0.45).add(new THREE.Vector3(0, 1.2, 0));
+  const p2 = p3.clone().lerp(mid, 0.45).add(new THREE.Vector3(0, 1.2, 0));
+
+  const curve = new THREE.CubicBezierCurve3(p0, p1, p2, p3);
+  flowCurve = curve;
+
+  // 清除旧线条与光球
+  if (window._flowLine) scene.remove(window._flowLine);
+  if (flowSphere) scene.remove(flowSphere);
+
+  const points = curve.getPoints(60);
+  const lineGeo = new THREE.BufferGeometry().setFromPoints(points);
+  const lineMat = new THREE.LineBasicMaterial({
+    color: 0x6ec8ff,
+    transparent: true,
+    opacity: 0.85
+  });
+  const line = new THREE.Line(lineGeo, lineMat);
+  scene.add(line);
+  window._flowLine = line;
+
+  // 发光球
+  const sphereGeo = new THREE.SphereGeometry(0.22, 20, 20);
+  const sphereMat = new THREE.MeshBasicMaterial({ color: 0x9fe0ff });
+  flowSphere = new THREE.Mesh(sphereGeo, sphereMat);
+  scene.add(flowSphere);
+  flowSphere.userData.t = 0;
+
+  highlightNode(fromId, 0x2f7bff);
+  highlightNode(toId, 0x2f7bff);
+}
+
+function clearFlow() {
+  if (window._flowLine) { scene.remove(window._flowLine); window._flowLine = null; }
+  if (flowSphere) { scene.remove(flowSphere); flowSphere = null; }
+  flowCurve = null;
+}
+
+/* ---------- 语音 ---------- */
+function speak(text) {
+  if (!voiceEnabled || !speechSynth) return;
+  try {
+    speechSynth.cancel();
+    const utter = new SpeechSynthesisUtterance(text);
+    utter.lang = 'zh-CN';
+    utter.rate = voiceRate;
+    utter.onstart = () => { speaking = true; };
+    utter.onend = () => { speaking = false; };
+    speechSynth.speak(utter);
+  } catch (e) {
+    speaking = false;
+  }
+}
+
+function stopSpeak() {
+  if (speechSynth) {
+    speechSynth.cancel();
+    speaking = false;
+  }
+}
+
+/* ---------- UI 渲染 ---------- */
+const sceneSelect = document.getElementById('scene-select');
+SCENE_DATA.scenarios.forEach((sc, idx) => {
+  const opt = document.createElement('option');
+  opt.value = sc.id;
+  opt.textContent = sc.name;
+  sceneSelect.appendChild(opt);
+});
+
+const progress = document.getElementById('progress');
+const stepLabel = document.getElementById('step-label');
+const btnPlay = document.getElementById('btn-play');
+const btnPrev = document.getElementById('btn-prev');
+const btnNext = document.getElementById('btn-next');
+const tabContent = document.getElementById('tab-content');
+const tabs = document.querySelectorAll('#tabs button');
+
+let activeTab = 'detail';
+
+function renderScenarioSteps() {
+  const total = currentScenario.steps.length;
+  progress.max = total - 1;
+  progress.value = currentStepIndex;
+  stepLabel.textContent = `${currentStepIndex + 1} / ${total}`;
+  updateCurrentStepUI();
+}
+
+function updateCurrentStepUI() {
+  const step = currentScenario.steps[currentStepIndex];
+  if (!step) return;
+
+  clearFlow();
+  createFlowCurve(step.from, step.to);
+  highlightNode(step.from, 0x2f7bff);
+  highlightNode(step.to, 0x2f7bff);
+  focusNode(step.to);
+
+  // 右侧步骤 Tab
+  if (activeTab === 'step') renderStepTab();
+
+  // 语音
+  if (voiceEnabled && step.speech) {
+    speak(step.speech);
+  }
+}
+
+/* ---------- 右侧面板 ---------- */
+function renderDetailTab() {
+  if (!selectedNodeId) {
+    tabContent.innerHTML = `<div class="card"><h3>未选择组件</h3><p>点击 3D 场景中的任意组件，查看其职责、协议、关键参数、易混淆点和安全提醒。</p></div>`;
+    return;
+  }
+  const node = SCENE_DATA.nodes.find(n => n.id === selectedNodeId);
+  if (!node) return;
+
+  const res = node.responsibilities.map(r => `<p>• ${r}</p>`).join('');
+  const params = node.parameters.map(p => `<p>• ${p}</p>`).join('');
+
+  tabContent.innerHTML = `
+    <div class="card">
+      <h3>${node.name}</h3>
+      <span class="tag">${node.zone}</span>
+      <span class="tag">${node.protocol}</span>
+      <p><strong>核心职责</strong></p>
+      ${res}
+    </div>
+    <div class="card">
+      <h3>底层关键参数 / 配置项</h3>
+      ${params}
+    </div>
+    <div class="card">
+      <h3>易混淆点</h3>
+      <p>${node.confusion}</p>
+    </div>
+    <div class="card">
+      <h3>安全 / 生产提醒</h3>
+      <p><span class="tag sec">安全</span> ${node.security}</p>
+    </div>
+  `;
+}
+
+function renderStepTab() {
+  const step = currentScenario.steps[currentStepIndex];
+  if (!step) return;
+  tabContent.innerHTML = `
+    <div class="card">
+      <h3>当前步骤 ${currentStepIndex + 1} / ${currentScenario.steps.length}</h3>
+      <p><span class="tag">${step.from}</span> → <span class="tag">${step.to}</span></p>
+      <p><strong>动作：</strong>${step.action}</p>
+      <p><strong>协议：</strong>${step.protocol}</p>
+      <p>${step.detail}</p>
+    </div>
+    <div class="card">
+      <h3>场景说明</h3>
+      <p>${currentScenario.description}</p>
+    </div>
+  `;
+}
+
+function renderCheatsheetTab() {
+  tabContent.innerHTML = SCENE_DATA.cheatsheet.map(item => `
+    <div class="card">
+      <h3>${item.term}</h3>
+      <p>${item.value}</p>
+    </div>
+  `).join('');
+}
+
+function renderQuizTab() {
+  const html = SCENE_DATA.quizzes.map((q, idx) => `
+    <div class="quiz-item" data-qidx="${idx}">
+      <div class="q">${idx + 1}. ${q.question}</div>
+      ${q.options.map((opt, i) => `<div class="opt" data-opt="${i}">${String.fromCharCode(65 + i)}. ${opt}</div>`).join('')}
+      <div class="feedback" style="display:none;"></div>
+    </div>
+  `).join('');
+  tabContent.innerHTML = html;
+
+  tabContent.querySelectorAll('.quiz-item').forEach(item => {
+    const qidx = Number(item.dataset.qidx);
+    const quiz = SCENE_DATA.quizzes[qidx];
+    item.querySelectorAll('.opt').forEach(optEl => {
+      optEl.addEventListener('click', () => {
+        const chosen = Number(optEl.dataset.opt);
+        item.querySelectorAll('.opt').forEach(el => el.classList.remove('correct', 'wrong'));
+        if (chosen === quiz.answer) {
+          optEl.classList.add('correct');
+          item.querySelector('.feedback').style.display = 'block';
+          item.querySelector('.feedback').className = 'feedback';
+          item.querySelector('.feedback').textContent = `✅ 回答正确！${quiz.speech}`;
+          if (quiz.highlight) highlightNode(quiz.highlight, 0x38c172);
+          speak(quiz.speech);
+        } else {
+          optEl.classList.add('wrong');
+          item.querySelector('.feedback').style.display = 'block';
+          item.querySelector('.feedback').className = 'feedback err';
+          item.querySelector('.feedback').textContent = `❌ 回答错误。正确答案：${String.fromCharCode(65 + quiz.answer)}. ${quiz.options[quiz.answer]}`;
+          if (quiz.highlight) highlightNode(quiz.highlight, 0xe05a5a);
+        }
+      });
+    });
+  });
+}
+
+function renderActiveTab() {
+  if (activeTab === 'detail') renderDetailTab();
+  else if (activeTab === 'step') renderStepTab();
+  else if (activeTab === 'cheatsheet') renderCheatsheetTab();
+  else if (activeTab === 'quiz') renderQuizTab();
+}
+
+/* ---------- Tab 切换 ---------- */
+tabs.forEach(btn => {
+  btn.addEventListener('click', () => {
+    tabs.forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    activeTab = btn.dataset.tab;
+    renderActiveTab();
+  });
+});
+
+/* ---------- 场景切换 ---------- */
+sceneSelect.addEventListener('change', () => {
+  const sc = SCENE_DATA.scenarios.find(s => s.id === sceneSelect.value);
+  if (!sc) return;
+  currentScenario = sc;
+  currentStepIndex = 0;
+  isPlaying = false;
+  btnPlay.textContent = '播放';
+  stopSpeak();
+  clearHighlight();
+  clearFlow();
+  renderScenarioSteps();
+  renderActiveTab();
+});
+
+/* ---------- 播放控制 ---------- */
+btnPlay.addEventListener('click', () => {
+  isPlaying = !isPlaying;
+  btnPlay.textContent = isPlaying ? '暂停' : '播放';
+  if (isPlaying) {
+    if (currentStepIndex >= currentScenario.steps.length - 1) {
+      currentStepIndex = 0;
+    }
+    playNextWithSpeech();
+  } else {
+    stopSpeak();
+  }
+});
+
+function playNextWithSpeech() {
+  if (!isPlaying) return;
+  if (currentStepIndex >= currentScenario.steps.length) {
+    isPlaying = false;
+    btnPlay.textContent = '播放';
+    return;
+  }
+  renderScenarioSteps();
+  const step = currentScenario.steps[currentStepIndex];
+  const wait = Math.max(1800, (step.speech?.length || 20) * 110 / voiceRate);
+  playTimer = setTimeout(() => {
+    if (!isPlaying) return;
+    currentStepIndex++;
+    if (currentStepIndex < currentScenario.steps.length) {
+      playNextWithSpeech();
+    } else {
+      isPlaying = false;
+      btnPlay.textContent = '播放';
+    }
+  }, wait);
+}
+
+btnPrev.addEventListener('click', () => {
+  isPlaying = false;
+  btnPlay.textContent = '播放';
+  stopSpeak();
+  if (currentStepIndex > 0) currentStepIndex--;
+  renderScenarioSteps();
+});
+
+btnNext.addEventListener('click', () => {
+  isPlaying = false;
+  btnPlay.textContent = '播放';
+  stopSpeak();
+  if (currentStepIndex < currentScenario.steps.length - 1) currentStepIndex++;
+  renderScenarioSteps();
+});
+
+progress.addEventListener('input', () => {
+  isPlaying = false;
+  btnPlay.textContent = '播放';
+  stopSpeak();
+  currentStepIndex = Number(progress.value);
+  renderScenarioSteps();
+});
+
+/* ---------- 语音控制 ---------- */
+document.getElementById('voice-toggle').addEventListener('change', (e) => {
+  voiceEnabled = e.target.checked;
+  if (!voiceEnabled) stopSpeak();
+});
+document.getElementById('voice-rate').addEventListener('input', (e) => {
+  voiceRate = Number(e.target.value);
+  document.getElementById('voice-rate-val').textContent = `${voiceRate.toFixed(1)}x`;
+});
+
+/* ---------- JSON 弹窗 ---------- */
+const jsonModal = document.getElementById('json-modal');
+const jsonPre = document.getElementById('json-pre');
+document.getElementById('btn-json').addEventListener('click', () => {
+  jsonPre.textContent = JSON.stringify(SCENE_DATA, null, 2);
+  jsonModal.classList.add('open');
+});
+document.getElementById('btn-close-json').addEventListener('click', () => {
+  jsonModal.classList.remove('open');
+});
+document.getElementById('btn-copy-json').addEventListener('click', async () => {
+  try {
+    await navigator.clipboard.writeText(JSON.stringify(SCENE_DATA, null, 2));
+    alert('SCENE_DATA JSON 已复制到剪贴板');
+  } catch (e) {
+    alert('复制失败，请手动选择复制');
+  }
+});
+jsonModal.addEventListener('click', (e) => {
+  if (e.target === jsonModal) jsonModal.classList.remove('open');
+});
+
+/* ---------- 射线点击选择组件 ---------- */
+const raycaster = new THREE.Raycaster();
+const pointer = new THREE.Vector2();
+renderer.domElement.addEventListener('pointerdown', (e) => {
+  const rect = renderer.domElement.getBoundingClientRect();
+  pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+  pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+  raycaster.setFromCamera(pointer, camera);
+  const meshes = Array.from(nodeMeshes.values());
+  const intersects = raycaster.intersectObjects(meshes, false);
+  if (intersects.length > 0) {
+    const mesh = intersects[0].object;
+    const id = mesh.userData.nodeId;
+    if (id) {
+      selectedNodeId = id;
+      clearHighlight();
+      highlightNode(id, 0x4f8cff);
+      focusNode(id);
+      activeTab = 'detail';
+      tabs.forEach(b => b.classList.toggle('active', b.dataset.tab === 'detail'));
+      renderDetailTab();
+      const node = SCENE_DATA.nodes.find(n => n.id === id);
+      if (node) speak(node.speech);
+    }
+  }
+});
+
+/* ---------- 初始化 ---------- */
+renderScenarioSteps();
+renderActiveTab();
+sceneSelect.value = currentScenario.id;
+
+/* ---------- 动画循环 ---------- */
+let clock = new THREE.Clock();
+function animate() {
+  requestAnimationFrame(animate);
+  const dt = clock.getDelta();
+  controls.update();
+
+  // 光球沿贝塞尔曲线移动
+  if (flowSphere && flowCurve) {
+    flowSphere.userData.t += dt * 0.55;
+    if (flowSphere.userData.t > 1) flowSphere.userData.t = 0;
+    const pos = flowCurve.getPoint(flowSphere.userData.t);
+    flowSphere.position.copy(pos);
+    // 脉冲缩放
+    const s = 1 + Math.sin(performance.now() * 0.006) * 0.15;
+    flowSphere.scale.set(s, s, s);
+  }
+
+  // 轻微旋转节点标签朝向
+  renderer.render(scene, camera);
+}
+animate();
+
+/* ---------- 自适应窗口 ---------- */
+function resize() {
+  const w = container.clientWidth;
+  const h = container.clientHeight;
+  renderer.setSize(w, h);
+  camera.aspect = w / h;
+  camera.updateProjectionMatrix();
+}
+window.addEventListener('resize', resize);
+resize();
+
+// 暴露数据到控制台，便于调试
+window.SCENE_DATA = SCENE_DATA;
+console.log('Kubernetes 3D 知识沙盘已加载，SCENE_DATA 可在控制台访问。');
+</script>
+</body>
+</html>
