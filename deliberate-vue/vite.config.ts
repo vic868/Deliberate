@@ -1,7 +1,7 @@
 import { fileURLToPath, URL } from 'node:url'
 import fs from 'node:fs'
 
-import { defineConfig, type Plugin, type Connect } from 'vite'
+import { defineConfig, type Plugin } from 'vite'
 import vue from '@vitejs/plugin-vue'
 import vueJsx from '@vitejs/plugin-vue-jsx'
 import vueDevTools from 'vite-plugin-vue-devtools'
@@ -13,43 +13,52 @@ const K8S_SANDBOX_SOURCE = fileURLToPath(
 
 const SANDBOX_ROUTE = '/k8s-sandbox.html'
 
+function readSandboxHtml(): Buffer {
+  return fs.readFileSync(K8S_SANDBOX_SOURCE)
+}
+
 /**
  * Vite 插件：把外部目录里的 kubernetes_3d.html 挂载到知识库中。
  * - dev / preview：中间件直接读取磁盘文件返回
  * - build：emitFile 注入到 dist，产物可独立部署
  */
 function k8sSandboxPlugin(): Plugin {
-  const middleware: Connect.NextHandleFunction = (req, res, next) => {
-    const pathname = (req.url || '').split('?')[0]
-    if (pathname !== SANDBOX_ROUTE) return next()
-
-    try {
-      const html = fs.readFileSync(K8S_SANDBOX_SOURCE)
-      res.statusCode = 200
-      res.setHeader('Content-Type', 'text/html; charset=utf-8')
-      res.setHeader('Cache-Control', 'no-store')
-      res.end(html)
-    } catch {
-      res.statusCode = 500
-      res.setHeader('Content-Type', 'text/plain; charset=utf-8')
-      res.end('[k8s-sandbox] 无法读取源文件：' + K8S_SANDBOX_SOURCE)
-    }
-  }
-
   return {
     name: 'k8s-sandbox',
     configureServer(server) {
-      server.middlewares.use(middleware)
+      server.middlewares.use((req, res, next) => {
+        if ((req.url || '').split('?')[0] !== SANDBOX_ROUTE) return next()
+        try {
+          res.statusCode = 200
+          res.setHeader('Content-Type', 'text/html; charset=utf-8')
+          res.setHeader('Cache-Control', 'no-store')
+          res.end(readSandboxHtml())
+        } catch {
+          res.statusCode = 500
+          res.setHeader('Content-Type', 'text/plain; charset=utf-8')
+          res.end('[k8s-sandbox] 无法读取源文件：' + K8S_SANDBOX_SOURCE)
+        }
+      })
     },
     configurePreviewServer(server) {
-      server.middlewares.use(middleware)
+      server.middlewares.use((req, res, next) => {
+        if ((req.url || '').split('?')[0] !== SANDBOX_ROUTE) return next()
+        try {
+          res.statusCode = 200
+          res.setHeader('Content-Type', 'text/html; charset=utf-8')
+          res.end(readSandboxHtml())
+        } catch {
+          res.statusCode = 500
+          res.end('[k8s-sandbox] 无法读取源文件')
+        }
+      })
     },
     generateBundle() {
       try {
         this.emitFile({
           type: 'asset',
           fileName: 'k8s-sandbox.html',
-          source: fs.readFileSync(K8S_SANDBOX_SOURCE),
+          source: readSandboxHtml(),
         })
       } catch {
         console.warn('[k8s-sandbox] 构建时未找到源文件，已跳过注入。')
