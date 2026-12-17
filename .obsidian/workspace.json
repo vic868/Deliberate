@@ -368,6 +368,7 @@
   },
   "active": "de095baaa25706ad",
   "lastOpenFiles": [
+    "deliberate-vue/src/data/langchain.ts",
     "18-LangChain/10-网上精选 中间件执行语义与工程化.md",
     "3-mq/2-Kafka/0-一次了解 Kafka（详细整理版）.md",
     "3-mq/2-Kafka/0-概念脑图.excalidraw.md",
@@ -405,7 +406,6 @@
     "deliberate-vue/node_modules/entities/readme.md",
     "deliberate-vue/node_modules/estree-walker/README.md",
     "deliberate-vue/node_modules/estree-walker/CHANGELOG.md",
-    "deliberate-vue/node_modules/npm-normalize-package-bin/README.md",
     "deliberate-vue/src/assets/logo.svg",
     "Pasted image 20261217104853.png",
     "Pasted image 20261216233249.png",
