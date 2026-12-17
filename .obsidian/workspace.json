@@ -110,7 +110,8 @@
       }
     ],
     "direction": "horizontal",
-    "width": 341.1171875
+    "width": 341.1171875,
+    "collapsed": true
   },
   "right": {
     "id": "a9504c882bd2a911",
@@ -274,8 +275,7 @@
       }
     ],
     "direction": "horizontal",
-    "width": 768.3984375,
-    "collapsed": true
+    "width": 768.3984375
   },
   "left-ribbon": {
     "hiddenItems": {
@@ -366,11 +366,12 @@
   },
   "active": "cbd20d16adbf3456",
   "lastOpenFiles": [
+    "11-高并发高可用/Markdown 图像.md",
+    "11-高并发高可用/0-高并发.excalidraw.md",
+    "9-k8s/10 张图，说透 Kubernetes 架构和数据流 - 快猫星云Flashcat.pdf",
     "Pasted image 20261217225700.png",
     "11-高并发高可用/1-1-三高接入层架构设计.md",
-    "11-高并发高可用/0-高并发.excalidraw.md",
     "18-LangChain/00-LangChain-V1.0.excalidraw.md",
-    "9-k8s/10 张图，说透 Kubernetes 架构和数据流 - 快猫星云Flashcat.pdf",
     "Pasted image 20261217202937.png",
     "3-mq/2-Kafka/0-一次了解 Kafka（详细整理版）.md",
     "18-LangChain/langchain_rag_3d.html",
@@ -404,14 +405,12 @@
     "deliberate-vue/node_modules/caniuse-lite/README.md",
     "deliberate-vue/node_modules/@vue/compiler-dom/README.md",
     "deliberate-vue/node_modules/@vue/babel-helper-vue-transform-on/README.md",
-    "deliberate-vue/node_modules/@vue/babel-plugin-resolve-type/README.md",
     "deliberate-vue/src/assets/logo.svg",
     "Pasted image 20261217104853.png",
     "Pasted image 20261216233249.png",
     "2-redis/Redis-架构与面试-总览.png",
     "6-ai/LLM大模型Agent应用开发实战课程/03-第20-28章 LangChain/StateGraph数据结构-P1构建期.drawio.svg",
     "6-ai/LLM大模型Agent应用开发实战课程/03-第20-28章 LangChain/StateGraph数据结构-P1构建期.drawio.png",
-    "6-ai/LLM大模型Agent应用开发实战课程/电商服务-V2-LangChain聊天入口.drawio.png",
     "8-spring/spring-logback/未命名.canvas",
     "未命名.canvas"
   ]
