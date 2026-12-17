@@ -17,8 +17,8 @@ function toggleGroup(en: string) {
   openGroups.value[en] = !openGroups.value[en]
 }
 
-/** K8s 沙盘页：主内容区铺满，无内边距 */
-const isSandbox = computed(() => route.name === 'k8s')
+/** K8s 沙盘页（原 HTML iframe 版 + Vue 组件版）：主内容区铺满，无内边距 */
+const isSandbox = computed(() => route.name === 'k8s' || route.name === 'k8s-3d')
 
 function updateClock() {
   const now = new Date()

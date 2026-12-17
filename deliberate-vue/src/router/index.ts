@@ -44,6 +44,15 @@ const router = createRouter({
       name: 'k8s',
       component: () => import('../views/K8sView.vue'),
     },
+    /**
+     * K8s 3D 沙盘（Vue 组件版）：纯 Three.js 实现的交互式架构沙盘，
+     * 不依赖外网 CDN，支持组件钻取、数据流演练、YAML 视图。
+     */
+    {
+      path: '/k8s-3d',
+      name: 'k8s-3d',
+      component: () => import('../components/K8sSandbox3D.vue'),
+    },
     ...categoryRoutes,
     {
       path: '/:pathMatch(.*)*',

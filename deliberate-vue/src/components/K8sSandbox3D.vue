@@ -3,6 +3,11 @@
     <!-- 3D 渲染画布 -->
     <div ref="canvasContainer" class="canvas-container"></div>
 
+    <!-- 返回知识库悬浮按钮 -->
+    <RouterLink to="/" class="back-to-kb" title="返回知识库首页">
+      <span>◀</span> 知识库
+    </RouterLink>
+
     <!-- 顶部双层导航栏 -->
     <header class="hud-header glass-panel">
       <div class="header-top">
@@ -132,6 +137,7 @@
 
 <script setup>
 import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
+import { RouterLink } from 'vue-router'
 import * as THREE from 'three'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
 
@@ -419,4 +425,339 @@ function initScene() {
   // kube-apiserver (发光水晶核心盒)
   buildNodeSculpture('apiserver', 'kube-apiserver', [-2.6, 0.9, -0.4], (g) => {
     const outer = new THREE.Mesh(
-      new THREE.BoxGeometry(2.
+      new THREE.BoxGeometry(2.2, 1.6, 1.9),
+      new THREE.MeshPhysicalMaterial({
+        color: 0x38bdf8,
+        metalness: 0.25,
+        roughness: 0.12,
+        transmission: 0.45,
+        transparent: true,
+        opacity: 0.92,
+        emissive: 0x0ea5e9,
+        emissiveIntensity: 0.5,
+        clearcoat: 1
+      })
+    )
+    const core = new THREE.Mesh(
+      new THREE.OctahedronGeometry(0.6, 0),
+      new THREE.MeshBasicMaterial({ color: 0x7dd3fc, wireframe: true })
+    )
+    const ring = new THREE.Mesh(
+      new THREE.TorusGeometry(1.4, 0.045, 8, 64),
+      new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.85 })
+    )
+    ring.rotation.x = Math.PI / 2
+    rotatingRings.push(ring)
+    g.add(outer, core, ring)
+  }, 2.15)
+
+  // etcd：强一致 KV 存储（圆柱 + 盘片）
+  buildNodeSculpture('etcd', 'etcd (Cluster Brain)', [-5.6, 0.85, 1.7], (g) => {
+    const body = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.85, 0.85, 1.5, 24),
+      new THREE.MeshStandardMaterial({ color: 0xfbbf24, metalness: 0.65, roughness: 0.3, emissive: 0x92400e, emissiveIntensity: 0.35 })
+    )
+    const disk = new THREE.Mesh(
+      new THREE.TorusGeometry(0.9, 0.09, 10, 40),
+      new THREE.MeshBasicMaterial({ color: 0xfde68a })
+    )
+    disk.rotation.x = Math.PI / 2
+    g.add(body, disk)
+  }, 2.0)
+
+  // scheduler：调度漏斗
+  buildNodeSculpture('scheduler', 'kube-scheduler', [0.4, 0.85, -2.7], (g) => {
+    const funnel = new THREE.Mesh(
+      new THREE.ConeGeometry(0.95, 1.5, 24, 1, true),
+      new THREE.MeshStandardMaterial({ color: 0xf97316, metalness: 0.6, roughness: 0.3, side: THREE.DoubleSide, emissive: 0x7c2d12, emissiveIntensity: 0.4 })
+    )
+    funnel.rotation.x = Math.PI
+    const ball = new THREE.Mesh(
+      new THREE.SphereGeometry(0.32, 16, 16),
+      new THREE.MeshBasicMaterial({ color: 0xfdba74 })
+    )
+    ball.position.y = -0.9
+    g.add(funnel, ball)
+  }, 1.95)
+
+  // controller-manager：双环控制循环
+  buildNodeSculpture('controller', 'controller-manager', [0.5, 0.85, 2.4], (g) => {
+    const ringA = new THREE.Mesh(
+      new THREE.TorusGeometry(0.8, 0.13, 12, 40),
+      new THREE.MeshStandardMaterial({ color: 0xf43f5e, metalness: 0.55, roughness: 0.3, emissive: 0x9f1239, emissiveIntensity: 0.5 })
+    )
+    const ringB = ringA.clone()
+    ringB.rotation.y = Math.PI / 2
+    rotatingRings.push(ringA, ringB)
+    g.add(ringA, ringB)
+  }, 1.9)
+
+  // kubelet：节点守护进程
+  buildNodeSculpture('kubelet', 'kubelet', [4.0, 0.85, -0.6], (g) => {
+    const base = new THREE.Mesh(
+      new THREE.BoxGeometry(1.5, 1.2, 1.2),
+      new THREE.MeshStandardMaterial({ color: 0x34d399, metalness: 0.6, roughness: 0.3, emissive: 0x065f46, emissiveIntensity: 0.45 })
+    )
+    const head = new THREE.Mesh(
+      new THREE.SphereGeometry(0.42, 16, 16),
+      new THREE.MeshBasicMaterial({ color: 0x6ee7b7 })
+    )
+    head.position.y = 0.95
+    g.add(base, head)
+  }, 2.0)
+
+  // kube-proxy：流量路由
+  buildNodeSculpture('kubeproxy', 'kube-proxy', [8.8, 0.85, -1.3], (g) => {
+    for (let i = -1; i <= 1; i++) {
+      const arrow = new THREE.Mesh(
+        new THREE.ConeGeometry(0.28, 0.9, 4),
+        new THREE.MeshStandardMaterial({ color: 0xc084fc, metalness: 0.5, roughness: 0.3 })
+      )
+      arrow.position.set(i * 0.55, i * 0.12, 0)
+      arrow.rotation.z = -Math.PI / 2
+      g.add(arrow)
+    }
+  }, 1.75)
+
+  // Service：稳定虚拟 IP
+  buildNodeSculpture('service', 'Service / ClusterIP', [4.2, 0.85, 3.5], (g) => {
+    const shield = new THREE.Mesh(
+      new THREE.SphereGeometry(0.9, 24, 16, 0, Math.PI * 2, 0, Math.PI / 2),
+      new THREE.MeshPhysicalMaterial({ color: 0x22d3ee, metalness: 0.4, roughness: 0.2, transparent: true, opacity: 0.85, emissive: 0x0e7490, emissiveIntensity: 0.4 })
+    )
+    const ring = new THREE.Mesh(
+      new THREE.TorusGeometry(0.92, 0.06, 8, 40),
+      new THREE.MeshBasicMaterial({ color: 0x67e8f9 })
+    )
+    ring.rotation.x = Math.PI / 2
+    g.add(shield, ring)
+  }, 1.95)
+
+  // Pod：最小调度单元（堆叠容器）
+  buildNodeSculpture('pod', 'Pod (Nginx / App)', [8.9, 0.85, 3.6], (g) => {
+    const c1 = new THREE.Mesh(
+      new THREE.BoxGeometry(1.25, 0.8, 1.1),
+      new THREE.MeshStandardMaterial({ color: 0x22d3ee, metalness: 0.5, roughness: 0.3 })
+    )
+    const c2 = c1.clone()
+    c2.position.y = 0.9
+    c2.material = c1.material.clone()
+    c2.material.color.setHex(0xe879f9)
+    g.add(c1, c2)
+  }, 2.15)
+
+  // CNI：跨节点叠加网络
+  buildNodeSculpture('cni', 'CNI Overlay Network', [6.5, 0.85, 1.5], (g) => {
+    const net = new THREE.Mesh(
+      new THREE.IcosahedronGeometry(0.82, 1),
+      new THREE.MeshBasicMaterial({ color: 0x818cf8, wireframe: true, transparent: true, opacity: 0.85 })
+    )
+    g.add(net)
+  }, 1.8)
+
+  // === 3. 数据流连线 + 流动光点 ===
+  function addFlowLine(fromId, toId, color) {
+    const a = nodeMeshes.get(fromId)
+    const b = nodeMeshes.get(toId)
+    if (!a || !b) return
+    const start = a.position.clone().add(new THREE.Vector3(0, 0.75, 0))
+    const end = b.position.clone().add(new THREE.Vector3(0, 0.75, 0))
+    const mid = start.clone().lerp(end, 0.5).add(new THREE.Vector3(0, 1.5, 0))
+    const curve = new THREE.QuadraticBezierCurve3(start, mid, end)
+    const line = new THREE.Line(
+      new THREE.BufferGeometry().setFromPoints(curve.getPoints(40)),
+      new THREE.LineBasicMaterial({ color, transparent: true, opacity: 0.4 })
+    )
+    scene.add(line)
+    const pulse = new THREE.Mesh(
+      new THREE.SphereGeometry(0.17, 12, 12),
+      new THREE.MeshBasicMaterial({ color })
+    )
+    scene.add(pulse)
+    animatedPulses.push({ mesh: pulse, curve, offset: animatedPulses.length * 0.12 })
+  }
+
+  flowSteps.forEach((s) => addFlowLine(s.from, s.to, s.color))
+}
+
+/** 相机聚焦到指定节点 */
+function focusNode(id) {
+  if (!nodeMetaMap[id] || !nodeMeshes.has(id)) return
+  selectedNodeId.value = id
+  const p = nodeMeshes.get(id).position
+  controls.target.set(p.x, p.y + 0.6, p.z)
+  camera.position.set(p.x + 7.5, p.y + 7.5, p.z + 9.5)
+  controls.update()
+}
+
+/** 点击 3D 节点选中 */
+function onClick(e) {
+  const rect = renderer.domElement.getBoundingClientRect()
+  pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1
+  pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1
+  raycaster.setFromCamera(pointer, camera)
+  const hits = raycaster.intersectObjects([...nodeMeshes.values()], true)
+  if (!hits.length) return
+  let obj = hits[0].object
+  while (obj && !obj.userData.nodeId) obj = obj.parent
+  if (obj && obj.userData.nodeId) focusNode(obj.userData.nodeId)
+}
+
+function togglePlay() {
+  isPlaying.value = !isPlaying.value
+}
+
+function stepForward() {
+  currentStepIndex.value = (currentStepIndex.value + 1) % flowSteps.length
+}
+
+function resetCamera() {
+  camera.position.set(13, 12.5, 16.5)
+  controls.target.set(0, 0.5, 0)
+  controls.update()
+}
+
+function onResize() {
+  if (!renderer || !canvasContainer.value) return
+  const c = canvasContainer.value
+  camera.aspect = c.clientWidth / c.clientHeight
+  camera.updateProjectionMatrix()
+  renderer.setSize(c.clientWidth, c.clientHeight)
+}
+
+function animate() {
+  animId = requestAnimationFrame(animate)
+  controls.update()
+  rotatingRings.forEach((r, i) => { r.rotation.z += 0.005 + i * 0.001 })
+  animatedPulses.forEach(({ mesh, curve, offset }) => {
+    const t = (performance.now() * 0.00016 + offset) % 1
+    mesh.position.copy(curve.getPoint(t))
+    mesh.visible = isPlaying.value
+  })
+  renderer.render(scene, camera)
+}
+
+onMounted(() => {
+  initScene()
+  renderer.domElement.addEventListener('click', onClick)
+  window.addEventListener('resize', onResize)
+  animate()
+})
+
+onBeforeUnmount(() => {
+  cancelAnimationFrame(animId)
+  window.removeEventListener('resize', onResize)
+  if (renderer) {
+    renderer.domElement.removeEventListener('click', onClick)
+    renderer.domElement.remove()
+    renderer.dispose()
+  }
+})
+</script>
+
+<style scoped>
+.sandbox-root {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: radial-gradient(circle at 50% 40%, #111c36 0%, #070b14 100%);
+  font-family: 'Inter', system-ui, -apple-system, 'PingFang SC', sans-serif;
+  color: #e2e8f0;
+}
+
+.canvas-container { position: absolute; inset: 0; z-index: 1; }
+
+.glass-panel {
+  background: rgba(12, 19, 34, 0.84);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid rgba(148, 163, 184, 0.2);
+  box-shadow: 0 12px 36px rgba(0, 0, 0, 0.55);
+  border-radius: 10px;
+}
+
+.hud-header { position: absolute; top: 14px; left: 14px; right: 14px; z-index: 10; padding: 10px 16px; }
+.header-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.brand { display: flex; align-items: center; gap: 9px; font-size: 13px; letter-spacing: 0.02em; }
+.brand strong { font-weight: 600; }
+.brand-dot { width: 9px; height: 9px; border-radius: 50%; background: #38bdf8; box-shadow: 0 0 12px #38bdf8; }
+
+.version-pill, .header-tabs, .hud-view-modes { display: flex; gap: 4px; }
+.version-pill button, .header-tabs button, .hud-view-modes button {
+  padding: 5px 11px; font-size: 11px; color: #94a3b8; background: transparent;
+  border: 1px solid transparent; border-radius: 5px; cursor: pointer; transition: all 0.2s;
+}
+.version-pill button:hover, .header-tabs button:hover, .hud-view-modes button:hover { color: #e2e8f0; }
+.version-pill button.active, .header-tabs button.active, .hud-view-modes button.active {
+  color: #7dd3fc; border-color: rgba(56, 189, 248, 0.4); background: rgba(56, 189, 248, 0.12);
+}
+.header-tabs { margin-top: 8px; border-top: 1px solid rgba(148, 163, 184, 0.14); padding-top: 8px; }
+
+.hud-left, .hud-right { position: absolute; top: 108px; bottom: 84px; width: 250px; z-index: 10; padding: 14px; overflow-y: auto; }
+.hud-left { left: 14px; }
+.hud-right { right: 14px; width: 268px; }
+.panel-title { font-size: 12px; font-weight: 600; color: #7dd3fc; margin-bottom: 12px; letter-spacing: 0.03em; }
+
+.ai-card { padding: 10px; border-radius: 7px; background: rgba(56, 189, 248, 0.08); border: 1px solid rgba(56, 189, 248, 0.22); margin-bottom: 14px; }
+.ai-card-head { display: flex; align-items: center; gap: 7px; font-size: 11px; color: #e2e8f0; }
+.ai-badge { padding: 1px 5px; font-size: 9px; border-radius: 3px; background: #38bdf8; color: #06121f; font-weight: 700; }
+.ai-card p { margin: 7px 0 0; font-size: 10.5px; line-height: 1.55; color: #cbd5e1; }
+
+.health-group { margin-bottom: 14px; }
+.group-label { font-size: 10px; text-transform: uppercase; letter-spacing: 0.1em; color: #64748b; margin-bottom: 6px; }
+.health-item { display: flex; align-items: center; gap: 8px; padding: 6px 8px; font-size: 11px; border-radius: 4px; cursor: pointer; transition: background 0.2s; }
+.health-item:hover, .health-item.selected { background: rgba(148, 163, 184, 0.12); }
+.status-dot { width: 6px; height: 6px; border-radius: 50%; }
+.status-dot.ok { background: #34d399; box-shadow: 0 0 6px #34d399; }
+
+.info-block { margin-bottom: 14px; }
+.block-label { font-size: 10px; color: #64748b; margin-bottom: 5px; }
+.node-title { font-size: 13px; font-weight: 600; color: #f1f5f9; }
+.node-desc, .quiz-text { margin: 6px 0 0; font-size: 11px; line-height: 1.6; color: #cbd5e1; }
+
+.action-list { display: flex; flex-direction: column; gap: 7px; }
+.btn-primary, .btn-secondary { padding: 8px 10px; font-size: 11px; border-radius: 5px; cursor: pointer; transition: filter 0.2s; }
+.btn-primary { background: #38bdf8; color: #06121f; border: 0; font-weight: 600; }
+.btn-secondary { background: rgba(148, 163, 184, 0.1); color: #cbd5e1; border: 1px solid rgba(148, 163, 184, 0.2); }
+.btn-primary:hover, .btn-secondary:hover { filter: brightness(1.15); }
+
+.yaml-preview { margin-top: 12px; padding: 9px; font-size: 10px; line-height: 1.5; background: rgba(0, 0, 0, 0.3); border-radius: 5px; color: #a5b4fc; overflow-x: auto; }
+.yaml-preview pre { margin: 0; white-space: pre-wrap; }
+
+.hud-bottom {
+  position: absolute; bottom: 16px; left: 50%; transform: translateX(-50%); z-index: 10;
+  display: flex; align-items: center; gap: 10px; padding: 8px 14px; min-width: 420px;
+}
+.icon-btn { width: 26px; height: 26px; font-size: 12px; color: #cbd5e1; background: rgba(148, 163, 184, 0.1); border: 1px solid rgba(148, 163, 184, 0.2); border-radius: 4px; cursor: pointer; }
+.icon-btn:hover { color: #fff; }
+.progress-wrap { flex: 1; height: 5px; border-radius: 3px; background: rgba(148, 163, 184, 0.2); overflow: hidden; }
+.progress-bar { height: 100%; background: linear-gradient(90deg, #38bdf8, #a855f7); transition: width 0.3s; }
+.step-label { font-size: 10.5px; color: #cbd5e1; white-space: nowrap; }
+.hud-view-modes { position: absolute; right: 14px; bottom: 72px; z-index: 10; padding: 5px; }
+
+.back-to-kb {
+  position: absolute;
+  bottom: 16px;
+  left: 16px;
+  z-index: 20;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+  font-size: 11px;
+  color: #7dd3fc;
+  text-decoration: none;
+  background: rgba(10, 14, 30, 0.9);
+  border: 1px solid rgba(56, 189, 248, 0.4);
+  border-radius: 5px;
+  transition: all 0.2s;
+}
+.back-to-kb:hover { color: #fff; box-shadow: 0 0 14px rgba(56, 189, 248, 0.5); }
+
+@media (max-width: 900px) {
+  .hud-left { display: none; }
+  .hud-right { width: 210px; }
+  .hud-bottom { min-width: 300px; }
+}
+</style>

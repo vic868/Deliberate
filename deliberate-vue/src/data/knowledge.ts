@@ -60,6 +60,7 @@ export const menuGroups: MenuGroup[] = [
     icon: '⬡',
     items: [
       { id: 'k8s', name: 'Kubernetes', en: 'KUBERNETES', icon: '⎈', color: '#326ce5', path: '/k8s', count: 18, desc: '3D 架构沙盘 · 控制平面 · 数据流', ready: true },
+      { id: 'k8s-3d', name: 'K8s 3D 沙盘', en: 'K8S 3D SANDBOX', icon: '◈', color: '#22d3ee', path: '/k8s-3d', count: 10, desc: 'Vue + Three.js · 组件钻取 · 数据流演练', ready: true },
       { id: 'distributed', name: '分布式', en: 'DISTRIBUTED', icon: '⛓', color: '#a855f7', path: '/distributed', count: 14, desc: 'CAP · 一致性 · 微服务' },
       { id: 'ha', name: '高并发高可用', en: 'HIGH AVAILABILITY', icon: '⚡', color: '#f43f5e', path: '/ha', count: 15, desc: '限流 · 熔断 · 削峰填谷' },
       { id: 'docker', name: 'Docker', en: 'DOCKER', icon: '⬢', color: '#2496ed', path: '/docker', count: 8, desc: '镜像 · 容器 · 网络' },
