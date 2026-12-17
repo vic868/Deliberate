@@ -1,0 +1,1516 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Redis 3D Interactive Architecture & Observability Sandbox</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+  <style>
+    * { box-sizing: border-box; user-select: none; }
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
+      background: radial-gradient(circle at 50% 42%, #121d33 0%, #090f1d 100%);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      color: #e2e8f0;
+    }
+    #canvas-container { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 1; }
+    .hud-glass {
+      background: rgba(11, 18, 32, 0.8);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(148, 163, 184, 0.18);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+    }
+    .nav-tab { position: relative; color: #94a3b8; transition: color 0.2s; }
+    .nav-tab:hover { color: #f1f5f9; }
+    .nav-tab.active { color: #38bdf8; font-weight: 600; }
+    .nav-tab.active::after {
+      content: ""; position: absolute; left: 0; right: 0; bottom: -7px; height: 2px;
+      background: linear-gradient(90deg, #ef4444, #38bdf8);
+      box-shadow: 0 0 8px rgba(56, 189, 248, 0.85); border-radius: 2px;
+    }
+    .right-tab.active {
+      background: rgba(56, 189, 248, 0.2); color: #7dd3fc; border-color: rgba(56, 189, 248, 0.45);
+    }
+    .pill-btn.active {
+      background: rgba(56, 189, 248, 0.22); color: #7dd3fc; border-color: rgba(56, 189, 248, 0.5);
+    }
+    .wave-bar {
+      display: inline-block; width: 2.5px; height: 9px; margin: 0 1px;
+      background: #38bdf8; border-radius: 2px; animation: wavePulse 0.8s infinite ease-in-out;
+    }
+    .wave-bar:nth-child(2) { animation-delay: 0.15s; }
+    .wave-bar:nth-child(3) { animation-delay: 0.3s; }
+    .wave-bar:nth-child(4) { animation-delay: 0.45s; }
+    .wave-paused .wave-bar { animation: none; height: 3px; background: #64748b; }
+    @keyframes wavePulse { 0%, 100% { height: 3px; } 50% { height: 13px; } }
+    input[type="range"].cyber-slider {
+      -webkit-appearance: none; appearance: none; height: 5px; border-radius: 999px;
+      background: linear-gradient(90deg, #ef4444 0%, #38bdf8 55%, #334155 100%); outline: none;
+    }
+    input[type="range"].cyber-slider::-webkit-slider-thumb {
+      -webkit-appearance: none; appearance: none; width: 14px; height: 14px; border-radius: 50%;
+      background: #38bdf8; border: 2px solid #e0f2fe; box-shadow: 0 0 10px rgba(56, 189, 248, 0.9); cursor: pointer;
+    }
+    ::-webkit-scrollbar { width: 4px; height: 4px; }
+    ::-webkit-scrollbar-track { background: rgba(15, 23, 42, 0.3); }
+    ::-webkit-scrollbar-thumb { background: rgba(100, 116, 139, 0.5); border-radius: 3px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(148, 163, 184, 0.85); }
+  </style>
+</head>
+<body>
+  <!-- 3D 渲染画布 -->
+  <div id="canvas-container"></div>
+
+  <!-- 顶部双层磨砂导航栏 -->
+  <header class="fixed top-0 left-0 right-0 z-30 hud-glass border-t-0 border-x-0">
+    <!-- 第一行：品牌标题 + 场景切换 + 子模块 + 语音 + JSON -->
+    <div class="px-3.5 py-2 flex flex-wrap items-center justify-between gap-2 border-b border-slate-700/50">
+      <div class="flex items-center gap-2.5">
+        <div class="w-7 h-7 rounded-lg bg-gradient-to-br from-rose-600 via-red-500 to-amber-500 flex items-center justify-center shadow-[0_0_14px_rgba(244,63,94,0.55)]">
+          <svg class="w-4 h-4 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3l9 4.5-9 4.5-9-4.5L12 3z" />
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l9 4.5 9-4.5M3 16.5L12 21l9-4.5" />
+          </svg>
+        </div>
+        <div class="flex items-baseline gap-2">
+          <span class="text-xs font-bold tracking-wide text-rose-400">RedisVision</span>
+          <span class="text-slate-600 text-xs">|</span>
+          <h1 class="text-xs sm:text-sm font-semibold text-slate-100 tracking-tight">Redis 3D Interactive Architecture &amp; Observability Sandbox</h1>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-1.5">
+        <select id="scenario-select" class="bg-slate-900/95 text-sky-200 text-[11px] font-medium rounded-lg px-2.5 py-1 border border-slate-700/80 focus:outline-none focus:border-sky-500 cursor-pointer max-w-[235px]"></select>
+
+        <button id="btn-submodule-mode" class="px-2.5 py-1 rounded-lg text-[11px] font-medium bg-indigo-600/85 hover:bg-indigo-500 text-white border border-indigo-400/40 transition cursor-pointer">
+          子模块: 按点击展开
+        </button>
+
+        <div class="flex items-center gap-1.5 px-2 py-1 rounded-lg bg-slate-900/85 border border-slate-700/80">
+          <button id="btn-voice-toggle" class="flex items-center gap-1.5 text-[11px] font-medium text-sky-300 hover:text-sky-200 cursor-pointer">
+            <span id="top-wave" class="wave-paused inline-flex items-center h-3.5">
+              <span class="wave-bar"></span><span class="wave-bar"></span><span class="wave-bar"></span><span class="wave-bar"></span>
+            </span>
+            <span id="voice-label">语音: 关</span>
+          </button>
+          <span class="text-slate-700">|</span>
+          <select id="voice-speed" class="bg-transparent text-[10.5px] text-slate-300 focus:outline-none cursor-pointer" title="语速调节">
+            <option value="0.8" class="bg-slate-900">0.8x</option>
+            <option value="1.0" class="bg-slate-900" selected>1.0x</option>
+            <option value="1.2" class="bg-slate-900">1.2x</option>
+            <option value="1.5" class="bg-slate-900">1.5x</option>
+          </select>
+        </div>
+
+        <button id="btn-json" class="px-2.5 py-1 rounded-lg text-[11px] font-medium bg-slate-800/90 hover:bg-slate-700 text-emerald-300 border border-slate-700/80 transition cursor-pointer">
+          { } JSON
+        </button>
+      </div>
+    </div>
+
+    <!-- 第二行：主模式 Tab -->
+    <div class="px-4 py-1.5 flex items-center justify-between gap-2 bg-slate-950/40">
+      <nav class="flex items-center gap-5 text-xs">
+        <button data-mode="topology" class="nav-tab active py-0.5 cursor-pointer">Cluster Topology</button>
+        <button data-mode="trace" class="nav-tab py-0.5 cursor-pointer">Data Flow Trace</button>
+        <button data-mode="quiz" class="nav-tab py-0.5 cursor-pointer">故障排障闯关 (Quiz Mode)</button>
+      </nav>
+      <div class="hidden md:flex items-center gap-3 text-[10.5px] text-slate-400 font-mono">
+        <span>Redis 7.2 Cluster</span>
+        <span class="text-emerald-400">● 16384 Slots Active</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- 左侧悬浮面板：AI Agent 与组件健康监控 -->
+  <aside id="left-panel" class="fixed top-[92px] left-3 z-20 w-64 hud-glass rounded-xl overflow-hidden flex flex-col max-h-[calc(100vh-175px)]">
+    <div class="px-3 py-2 border-b border-slate-700/60 flex items-center justify-between bg-slate-900/45">
+      <span class="text-[11px] font-semibold text-slate-200">AI Agent &amp; Health Monitor</span>
+      <button id="btn-collapse-left" class="text-slate-400 hover:text-white text-xs px-1 cursor-pointer" title="折叠面板">◀</button>
+    </div>
+
+    <div class="p-2.5 overflow-y-auto flex-1 space-y-2.5">
+      <!-- AI Agent 诊断卡片 -->
+      <div class="rounded-lg bg-slate-900/80 border border-sky-500/30 p-2.5 space-y-2">
+        <div class="flex items-center justify-between">
+          <span class="text-[11px] font-bold text-sky-300 flex items-center gap-1.5">🤖 AI 智能诊断</span>
+          <span id="ai-status-pill" class="text-[9.5px] px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">HEALTHY</span>
+        </div>
+        <div class="grid grid-cols-2 gap-1.5 text-[10px] font-mono">
+          <div class="bg-slate-950/70 rounded p-1.5 border border-slate-800">
+            <div class="text-slate-400 text-[9px]">QPS</div>
+            <div id="metric-qps" class="text-sky-300 font-bold">86,420</div>
+          </div>
+          <div class="bg-slate-950/70 rounded p-1.5 border border-slate-800">
+            <div class="text-slate-400 text-[9px]">P99 延迟</div>
+            <div id="metric-p99" class="text-emerald-300 font-bold">0.42ms</div>
+          </div>
+          <div class="bg-slate-950/70 rounded p-1.5 border border-slate-800">
+            <div class="text-slate-400 text-[9px]">缓存命中率</div>
+            <div id="metric-hit" class="text-amber-300 font-bold">99.2%</div>
+          </div>
+          <div class="bg-slate-950/70 rounded p-1.5 border border-slate-800">
+            <div class="text-slate-400 text-[9px]">内存碎片率</div>
+            <div id="metric-frag" class="text-purple-300 font-bold">1.08</div>
+          </div>
+        </div>
+        <p id="ai-agent-text" class="text-[10.5px] text-slate-300 leading-relaxed"></p>
+      </div>
+
+      <!-- 按分区组件健康列表 -->
+      <div id="health-list" class="space-y-2"></div>
+    </div>
+  </aside>
+  <button id="btn-expand-left" class="hidden fixed top-[92px] left-3 z-20 hud-glass rounded-xl px-2.5 py-2 text-[11px] font-semibold text-sky-300 cursor-pointer">
+    AI 监控 ▶
+  </button>
+
+  <!-- 右侧悬浮面板：交互学习与演练（4 个 Tab） -->
+  <aside id="right-panel" class="fixed top-[92px] right-3 z-20 w-80 sm:w-[345px] hud-glass rounded-xl overflow-hidden flex flex-col max-h-[calc(100vh-175px)]">
+    <div class="px-2.5 py-2 border-b border-slate-700/60 flex items-center justify-between gap-1 bg-slate-900/45">
+      <div class="flex flex-wrap gap-1">
+        <button data-rtab="detail" class="right-tab active px-2 py-1 rounded-lg text-[10.5px] font-semibold border border-transparent cursor-pointer">组件详情</button>
+        <button data-rtab="step" class="right-tab px-2 py-1 rounded-lg text-[10.5px] font-semibold border border-transparent text-slate-400 hover:text-white cursor-pointer">当前步骤</button>
+        <button data-rtab="cheat" class="right-tab px-2 py-1 rounded-lg text-[10.5px] font-semibold border border-transparent text-slate-400 hover:text-white cursor-pointer">核心速查</button>
+        <button data-rtab="quiz" class="right-tab px-2 py-1 rounded-lg text-[10.5px] font-semibold border border-transparent text-slate-400 hover:text-white cursor-pointer">随堂测验</button>
+      </div>
+      <button id="btn-collapse-right" class="text-slate-400 hover:text-white text-xs px-1 cursor-pointer" title="折叠面板">▶</button>
+    </div>
+
+    <div class="p-3 overflow-y-auto flex-1 text-xs space-y-3">
+      <div id="rpanel-detail" class="space-y-3"></div>
+      <div id="rpanel-step" class="hidden space-y-2.5"></div>
+      <div id="rpanel-cheat" class="hidden space-y-3"></div>
+      <div id="rpanel-quiz" class="hidden space-y-3"></div>
+    </div>
+  </aside>
+  <button id="btn-expand-right" class="hidden fixed top-[92px] right-3 z-20 hud-glass rounded-xl px-2.5 py-2 text-[11px] font-semibold text-sky-300 cursor-pointer">
+    ◀ 演练面板
+  </button>
+
+  <!-- 底部居中媒体控制条 -->
+  <footer class="fixed bottom-3 left-1/2 -translate-x-1/2 z-20 flex flex-col items-center w-[94vw] max-w-xl pointer-events-none">
+    <div class="hud-glass rounded-lg px-3.5 py-1 mb-1.5 text-center pointer-events-auto max-w-full">
+      <span id="step-badge" class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-sky-500/20 text-sky-300 border border-sky-500/30 mr-1.5">Step 1/6</span>
+      <span id="step-title" class="text-[11px] font-semibold text-white">初始化...</span>
+    </div>
+    <div class="hud-glass rounded-xl px-3 py-1.5 flex items-center gap-2 w-full pointer-events-auto">
+      <button id="btn-prev" title="上一步" class="p-1 rounded hover:bg-slate-700/70 text-slate-300 hover:text-white transition cursor-pointer">
+        <svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 24 24"><path d="M6 6h2v12H6zm3.5 6l8.5 6V6z"/></svg>
+      </button>
+      <button id="btn-play" title="播放/暂停" class="p-1 rounded bg-sky-600/90 hover:bg-sky-500 text-white transition cursor-pointer">
+        <span id="play-icon" class="text-xs px-1 font-bold">⏸</span>
+      </button>
+      <button id="btn-next" title="下一步" class="p-1 rounded hover:bg-slate-700/70 text-slate-300 hover:text-white transition cursor-pointer">
+        <svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 24 24"><path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z"/></svg>
+      </button>
+      <input id="step-slider" type="range" min="0" max="5" value="0" class="cyber-slider flex-1 mx-1 cursor-pointer" />
+      <div class="flex items-center gap-1 border-l border-slate-700/70 pl-2">
+        <button id="btn-reset-cam" title="重置视角" class="p-1 rounded hover:bg-slate-700/70 text-slate-300 hover:text-white text-xs cursor-pointer">↺</button>
+        <button id="btn-zoom-in" title="放大" class="p-1 rounded hover:bg-slate-700/70 text-slate-300 hover:text-white text-xs cursor-pointer">⊕</button>
+        <button id="btn-zoom-out" title="缩小" class="p-1 rounded hover:bg-slate-700/70 text-slate-300 hover:text-white text-xs cursor-pointer">⊖</button>
+      </div>
+    </div>
+  </footer>
+
+  <!-- 右下角视图切换胶囊 -->
+  <div class="fixed bottom-3 right-3 z-20 hud-glass rounded-xl p-1 hidden md:flex items-center gap-1 text-[10.5px]">
+    <button id="pill-3d" class="pill-btn active px-2.5 py-1 rounded-lg border border-transparent font-medium transition cursor-pointer">3D View</button>
+    <button id="pill-explode" class="pill-btn px-2.5 py-1 rounded-lg border border-transparent text-slate-400 hover:text-white font-medium transition cursor-pointer">Explode All</button>
+    <button id="pill-json" class="pill-btn px-2.5 py-1 rounded-lg border border-transparent text-slate-400 hover:text-white font-medium transition cursor-pointer">JSON View</button>
+  </div>
+
+  <!-- JSON 模态框 -->
+  <div id="json-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm p-3">
+    <div class="hud-glass rounded-2xl w-full max-w-3xl max-h-[84vh] flex flex-col overflow-hidden border border-slate-600/60">
+      <div class="px-4 py-3 border-b border-slate-700/80 flex items-center justify-between">
+        <div>
+          <h3 class="text-sm font-bold text-white">Redis SCENE_DATA JSON 数据源</h3>
+          <p class="text-[11px] text-slate-400">完全数据驱动，可导出存入 Git 或数据库 JSONB 实现版本演进</p>
+        </div>
+        <button id="btn-close-json" class="text-slate-400 hover:text-white px-2 py-1 rounded-lg hover:bg-slate-800 cursor-pointer">✕</button>
+      </div>
+      <div class="p-4 overflow-y-auto bg-slate-950/90 flex-1">
+        <pre id="json-content" class="text-[11px] font-mono text-emerald-300 whitespace-pre-wrap leading-relaxed"></pre>
+      </div>
+      <div class="px-4 py-2.5 border-t border-slate-700/80 flex justify-end gap-2">
+        <button id="btn-copy-json" class="px-3 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-xs font-medium cursor-pointer">复制 JSON</button>
+        <button id="btn-close-json-2" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium cursor-pointer">关闭</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. SCENE_DATA — Redis 全景 3D 架构与可观测性 JSON 数据源
+    // =========================================================================
+    const SCENE_DATA = {
+      zones: [
+        { id: "zone_client", name: "Client Access", cn: "客户端接入层", x: -16.8, z: -2.0, w: 4.8, d: 9.2, color: "#38bdf8" },
+        { id: "zone_io", name: "Network I/O & Event Loop", cn: "网络 I/O 与事件循环层", x: -8.2, z: -3.2, w: 10.2, d: 9.2, color: "#10b981" },
+        { id: "zone_memory", name: "Memory Engine & Eviction", cn: "内存引擎与淘汰层", x: 3.8, z: -3.2, w: 11.2, d: 9.2, color: "#f59e0b" },
+        { id: "zone_persist", name: "Persistence & Disk", cn: "持久化与落盘层", x: 3.8, z: 6.2, w: 11.2, d: 6.6, color: "#f43f5e" },
+        { id: "zone_cluster", name: "HA & Sharding Cluster", cn: "高可用与分片集群层", x: -8.2, z: 6.2, w: 10.2, d: 6.6, color: "#6366f1" }
+      ],
+      nodes: [
+        // 1. zone_client
+        {
+          id: "app_client", name: "App Client", subtitle: "Lettuce / Jedis / Pipeline", zone: "zone_client",
+          pos: [-16.8, 1.0, -4.4], shape: "holo_screen", color: "#38bdf8",
+          protocol: "RESP2 / RESP3 (TCP 6379)", healthStatus: "ok", latency: "0.3ms",
+          role: "业务应用通过 Lettuce（Netty 异步）或 Jedis 连接池发起请求，支持 Pipeline 批量打包与 Lua 原子脚本。",
+          params: "Pipeline 减少 RTT 往返；Hash Tag `{order}` 保证多 Key 落入同一槽位。",
+          pitfalls: "单次 Pipeline 打包过多命令（如 >1万条）会占满网络缓冲并阻塞其他客户端。",
+          voiceText: "业务应用通过 Lettuce 或 Jedis 连接池，使用 RESP 协议向 Redis 发起请求，支持 Pipeline 批量打包与 Lua 原子脚本。"
+        },
+        {
+          id: "redis_cli", name: "redis-cli / Probe", subtitle: "SLOWLOG / BIGKEYS / INFO", zone: "zone_client",
+          pos: [-16.8, 1.0, 0.4], shape: "holo_screen", color: "#0ea5e9",
+          protocol: "RESP / Metrics Probe", healthStatus: "ok", latency: "0.2ms",
+          role: "运维诊断与可观测性探针，用于分析慢查询日志、扫描 BigKey/HotKey 及采集 INFO 运行指标。",
+          params: "redis-cli --bigkeys / --hotkeys、SLOWLOG GET 10、INFO memory。",
+          pitfalls: "生产环境严禁执行 KEYS *，必须使用 SCAN 渐进式游标遍历。",
+          voiceText: "redis-cli 与可观测性探针负责采集 INFO 指标、排查慢查询和扫描大 Key，生产环境严禁执行 KEYS 星号。"
+        },
+
+        // 2. zone_io
+        {
+          id: "io_threads", name: "I/O Threads", subtitle: "Redis 6.0+ 多线程网络 I/O", zone: "zone_io",
+          pos: [-11.2, 1.0, -5.6], shape: "circuit_chip", color: "#10b981",
+          protocol: "Multi-Threaded Socket I/O", healthStatus: "ok", latency: "0.08ms",
+          role: "Redis 6.0 引入的多线程网络 I/O 模块，负责并发读取 Socket、解析 RESP 协议与回写响应。",
+          params: "io-threads 4、io-threads-do-reads yes（默认仅多线程写，建议设为 CPU 核数 1/2~3/4）。",
+          pitfalls: "命令执行本身依然是主线程单线程！多线程仅加速网络读写与协议编解码。",
+          voiceText: "Redis 6.0 引入的多线程网络 I/O 负责并发读写 Socket 和解析 RESP 协议，但核心命令执行依然保持单线程。",
+          subModules: [
+            { id: "io-read", name: "Socket 读线程组", role: "并发读取网络字节流", detail: "主线程将可读连接分配给 I/O 线程并发 read()。", params: "需开启 io-threads-do-reads", color: "#6ee7b7", offset: [-1.5, 2.2, -0.8] },
+            { id: "io-resp", name: "RESP 协议解析器", role: "解析文本二进制安全协议", detail: "将请求流反序列化为参数数组 argv。", params: "支持 RESP2 / RESP3", color: "#34d399", offset: [1.5, 2.2, -0.8] },
+            { id: "io-write", name: "Socket 写线程组", role: "并发回写客户端响应", detail: "主线程执行完命令后，由 I/O 线程并发 flush 响应缓冲。", params: "显著提升大吞吐回包", color: "#10b981", offset: [0, 2.3, 1.0] }
+          ]
+        },
+        {
+          id: "ae_event_loop", name: "AE Event Loop", subtitle: "epoll 单线程事件循环", zone: "zone_io",
+          pos: [-5.2, 1.05, -5.6], shape: "crystal_core", color: "#10b981",
+          protocol: "epoll / kqueue Multiplexing", healthStatus: "ok", latency: "0.05ms",
+          role: "Redis 核心单线程 Reactor 事件循环，基于 epoll/kqueue I/O 多路复用高效处理数十万并发连接。",
+          params: "hz 10（serverCron 每秒执行频率，控制定期过期清理与后台任务）。",
+          pitfalls: "单线程模型最怕耗时 O(N) 命令（如 HGETALL 大哈希、DEL 大 Key），会直接卡死所有请求。",
+          voiceText: "AE 单线程事件循环基于 epoll 多路复用，统一调度文件事件与 serverCron 时间事件，因此必须避免慢命令阻塞。",
+          subModules: [
+            { id: "ae-epoll", name: "epoll 多路复用器", role: "单线程监听海量 Socket", detail: "O(1) 返回就绪文件描述符，无线程上下文切换开销。", params: "Linux epoll / macOS kqueue", color: "#6ee7b7", offset: [-1.6, 2.3, -0.8] },
+            { id: "ae-file", name: "文件事件分派器", role: "路由读写与连接事件", detail: "将就绪事件分发给 accept、readQuery 或 sendReply 处理器。", params: "纯内存微秒级响应", color: "#34d399", offset: [1.6, 2.3, -0.8] },
+            { id: "ae-cron", name: "时间事件 serverCron", role: "周期性后台管家", detail: "负责定期清理过期 Key、触发 RDB/AOF 与主从心跳。", params: "受 hz 参数控制", color: "#059669", offset: [0, 2.4, 1.0] }
+          ]
+        },
+        {
+          id: "command_table", name: "Command Table", subtitle: "ACL / MULTI / Lua 沙箱", zone: "zone_io",
+          pos: [-8.2, 1.0, -0.8], shape: "holo_screen", color: "#22d3ee",
+          protocol: "O(1) Command Router", healthStatus: "ok", latency: "0.04ms",
+          role: "O(1) 哈希命令路由表，执行 ACL 权限校验、MULTI/EXEC 事务队列及 Lua 原子脚本。",
+          params: "EVAL / EVALSHA 执行 Lua；ACL SETUSER 精细化控制命令与 Key 权限。",
+          pitfalls: "MULTI/EXEC 不支持回滚（非传统 ACID）；Lua 脚本死循环会阻塞整个实例。",
+          voiceText: "命令执行引擎通过 O(1) 命令表完成 ACL 鉴权、事务队列调度与 Lua 原子脚本执行。",
+          subModules: [
+            { id: "cmd-acl", name: "ACL 权限校验", role: "细粒度命令与 Key 鉴权", detail: "Redis 6.0+ 支持按用户限制可执行命令与 Key 前缀。", params: "替代单一 requirepass", color: "#67e8f9", offset: [-1.5, 2.2, -0.8] },
+            { id: "cmd-tx", name: "MULTI/EXEC 队列", role: "批量打包顺序执行", detail: "搭配 WATCH 实现乐观锁 CAS；运行时错误不回滚。", params: "弱事务机制", color: "#22d3ee", offset: [1.5, 2.2, -0.8] },
+            { id: "cmd-lua", name: "Lua 沙箱解释器", role: "保证多命令原子性", detail: "常用于分布式锁解锁与令牌桶限流。", params: "lua-time-limit 5000ms", color: "#06b6d4", offset: [0, 2.3, 1.0] }
+          ]
+        },
+
+        // 3. zone_memory
+        {
+          id: "global_dict", name: "Global Dict", subtitle: "ht[0]/ht[1] 渐进式 Rehash", zone: "zone_memory",
+          pos: [0.8, 1.05, -5.6], shape: "crystal_core", color: "#f59e0b",
+          protocol: "O(1) Hash Table", healthStatus: "ok", latency: "0.02ms",
+          role: "全局哈希表，存储所有键值对的 redisObject 指针，通过渐进式 Rehash 平滑扩容。",
+          params: "负载因子 >=1（无 BGSAVE）或 >=5（有 BGSAVE）触发 2 倍扩容。",
+          pitfalls: "Rehash 期间查询需同时查 ht[0] 和 ht[1]，新增只写 ht[1]。",
+          voiceText: "全局哈希表 Dict 维护 ht0 和 ht1 两张表，通过渐进式 Rehash 将扩容开销平摊到每次读写中，避免单线程卡顿。",
+          subModules: [
+            { id: "dict-ht0", name: "ht[0] 主哈希表", role: "日常键值定位", detail: "SipHash 哈希函数 + 链地址法解决冲突。", params: "O(1) 定位 redisObject", color: "#fde68a", offset: [-1.6, 2.3, -0.8] },
+            { id: "dict-ht1", name: "ht[1] 扩容过渡表", role: "扩容/缩容目标表", detail: "扩容时分配 2 倍于 used 的 2^n 大小空间。", params: "Rehash 期间承接新写入", color: "#f59e0b", offset: [1.6, 2.3, -0.8] },
+            { id: "dict-idx", name: "渐进式 Rehash 游标", role: "分步迁移防卡顿", detail: "rehashidx 每次读写顺带迁移 1 个桶，避免一次性阻塞。", params: "迁移完毕交换 ht0/ht1", color: "#d97706", offset: [0, 2.4, 1.0] }
+          ]
+        },
+        {
+          id: "data_structures", name: "Data Structures", subtitle: "SDS / SkipList / Listpack", zone: "zone_memory",
+          pos: [6.8, 1.0, -5.6], shape: "glass_pod", color: "#a855f7",
+          protocol: "Compact Memory Encodings", healthStatus: "ok", latency: "0.03ms",
+          role: "Redis 丰富数据类型的底层编码引擎，根据元素数量与大小自动在紧凑结构与高性能结构间升级。",
+          params: "Redis 7.0 用 Listpack 全面取代 Ziplist，彻底消除连锁更新隐患。",
+          pitfalls: "单 Key 元素过多（BigKey）会导致内存不均、网络拥塞及删除阻塞（删 BigKey 须用 UNLINK）。",
+          voiceText: "核心数据结构引擎包含 SDS 动态字符串、SkipList 跳表以及 Redis 7.0 的 Listpack 紧凑列表，兼顾性能与内存效率。",
+          subModules: [
+            { id: "ds-sds", name: "SDS 动态字符串", role: "O(1) 长度与二进制安全", detail: "预分配空间防频繁 realloc，无缓冲区溢出。", params: "embstr (<=44B) / raw", color: "#e9d5ff", offset: [-1.7, 2.2, -0.8] },
+            { id: "ds-zset", name: "SkipList 跳表 ZSet", role: "范围查询与排行榜", detail: "多层有序链表 + Dict 实现 O(logN) 排序与 O(1) 查分。", params: "超过 128 元素升级", color: "#c084fc", offset: [1.7, 2.2, -0.8] },
+            { id: "ds-lp", name: "Listpack 紧凑列表", role: "替代 Ziplist 省内存", detail: "每个节点仅记录自身长度，彻底消除连锁更新。", params: "Hash/ZSet/List 底层", color: "#a855f7", offset: [-1.4, 2.3, 1.0] },
+            { id: "ds-ext", name: "Bitmap / HyperLogLog", role: "海量签到与 UV 去重", detail: "HLL 仅需 12KB 即可统计上亿独立 UV（误差 0.81%）。", params: "极致内存压缩", color: "#7e22ce", offset: [1.4, 2.3, 1.0] }
+          ]
+        },
+        {
+          id: "eviction_expire", name: "Eviction & Expire", subtitle: "过期清理与 8 种淘汰策略", zone: "zone_memory",
+          pos: [0.8, 1.0, -0.8], shape: "turbine_gear", color: "#f97316",
+          protocol: "LRU / LFU / TTL Engine", healthStatus: "ok", latency: "0.02ms",
+          role: "管理 Key 过期删除（惰性+定期抽样）以及触达 maxmemory 时的 8 种内存淘汰策略。",
+          params: "推荐生产缓存使用 allkeys-lru 或 allkeys-lfu；默认策略为 noeviction。",
+          pitfalls: "大量 Key 在同一秒集中过期会引发缓存雪崩，应给 TTL 加上随机抖动值。",
+          voiceText: "过期与淘汰引擎通过惰性删除加定期抽样清理过期键，并在内存触达上限时按 LRU 或 LFU 策略精准淘汰。",
+          subModules: [
+            { id: "ev-dict", name: "Expires 过期字典", role: "独立存储 Key 过期时间戳", detail: "与全局 Dict 共享 Key 指针，不额外占用 Key 内存。", params: "PEXPIRE 毫秒级精度", color: "#fdba74", offset: [-1.5, 2.2, -0.8] },
+            { id: "ev-del", name: "惰性+定期删除器", role: "CPU 与内存的折中", detail: "访问时检查过期；每 100ms 随机抽 20 个 Key 清理。", params: "过期占比 >25% 循环", color: "#f97316", offset: [1.5, 2.2, -0.8] },
+            { id: "ev-lru", name: "LRU/LFU 近似采样器", role: "无全量链表开销", detail: "随机抽取 5 个 Key 淘汰最久未用或访问频次最低者。", params: "maxmemory-samples 5", color: "#ea580c", offset: [0, 2.3, 1.0] }
+          ]
+        },
+        {
+          id: "pubsub_stream", name: "Pub/Sub & Stream", subtitle: "消息队列 / Consumer Group", zone: "zone_memory",
+          pos: [6.8, 1.0, -0.8], shape: "glass_pod", color: "#ec4899",
+          protocol: "Radix Tree / PEL ACK", healthStatus: "ok", latency: "0.06ms",
+          role: "轻量级实时消息引擎：Pub/Sub 即发即弃；Stream 持久化日志支持消费组与消息确认。",
+          params: "XADD MAXLEN ~ 10000 限制队列长度；XACK 确认 PEL 未确认列表。",
+          pitfalls: "Pub/Sub 不持久化，消费者断线期间的消息会直接丢失，可靠消息请用 Stream。",
+          voiceText: "Pub/Sub 提供即发即弃的实时广播，而 Redis Stream 基于基数树提供持久化、消费组和消息确认机制。"
+        },
+
+        // 4. zone_persist
+        {
+          id: "rdb_engine", name: "RDB Snapshot", subtitle: "BGSAVE fork + COW", zone: "zone_persist",
+          pos: [0.4, 1.0, 5.4], shape: "disk_stack", color: "#f43f5e",
+          protocol: "Binary Snapshot (LZF)", healthStatus: "ok", latency: "1.2ms",
+          role: "内存二进制快照持久化，通过 BGSAVE fork 子进程并借助操作系统写时复制（COW）生成 dump.rdb。",
+          params: "save 3600 1；rdbcompression yes；恢复速度远快于 AOF。",
+          pitfalls: "大内存实例 fork() 拷贝页表会阻塞主线程；快照期间高频写入会导致 COW 内存翻倍 OOM！",
+          voiceText: "RDB 引擎通过 BGSAVE fork 子进程和写时复制技术生成紧凑的二进制快照，恢复极快但大内存需防 COW 内存翻倍。",
+          subModules: [
+            { id: "rdb-fork", name: "fork() 页表拷贝", role: "创建子进程共享内存", detail: "只拷贝页表不拷贝物理内存，但 32GB+ 实例耗时显著。", params: "单机建议 <=16GB", color: "#fda4af", offset: [-1.6, 2.2, -0.8] },
+            { id: "rdb-cow", name: "Copy-on-Write", role: "写时复制隔离数据", detail: "主线程修改数据时复制 4KB 内存页，防止污染快照。", params: "极端情况内存翻倍", color: "#f43f5e", offset: [1.6, 2.2, -0.8] },
+            { id: "rdb-lzf", name: "RDB LZF 压缩编码", role: "生成紧凑二进制文件", detail: "适合冷备与主从全量同步传输。", params: "重启加载速度最快", color: "#e11d48", offset: [0, 2.3, 1.0] }
+          ]
+        },
+        {
+          id: "aof_engine", name: "AOF & Hybrid", subtitle: "aof_buf / everysec / 混合持久化", zone: "zone_persist",
+          pos: [4.2, 1.0, 7.6], shape: "disk_stack", color: "#fb7185",
+          protocol: "Append-Only Log", healthStatus: "ok", latency: "0.6ms",
+          role: "写后追加日志引擎，记录每条写命令；支持 BGREWRITEAOF 重写及 RDB+AOF 混合持久化。",
+          params: "appendfsync everysec（推荐，最多丢 1 秒）；aof-use-rdb-preamble yes；Redis 7.0 Multi-Part AOF。",
+          pitfalls: "appendfsync always 严重拖慢性能；磁盘 I/O 繁忙时 everysec 也可能因 fdatasync 阻塞主线程。",
+          voiceText: "AOF 引擎将写命令追加到缓冲区并按 everysec 策略每秒刷盘，配合混合持久化兼顾了高安全与快速重启。",
+          subModules: [
+            { id: "aof-buf", name: "aof_buf 内存缓冲", role: "先写内存缓冲再落盘", detail: "命令执行成功后追加至 aof_buf，避免每次直接写盘。", params: "写后日志不阻塞校验", color: "#fecdd3", offset: [-1.6, 2.2, -0.8] },
+            { id: "aof-fsync", name: "fsync 刷盘策略器", role: "always / everysec / no", detail: "everysec 由后台线程每秒刷盘，兼顾性能与安全。", params: "最多丢 1 秒数据", color: "#fb7185", offset: [1.6, 2.2, -0.8] },
+            { id: "aof-hyb", name: "AOF 重写与混合持久化", role: "RDB 头 + AOF 增量尾", detail: "Redis 4.0 混合持久化 + 7.0 多文件 MP-AOF 消除重写缓冲内存开销。", params: "aof-use-rdb-preamble yes", color: "#f43f5e", offset: [0, 2.3, 1.0] }
+          ]
+        },
+        {
+          id: "disk_storage", name: "Disk Storage", subtitle: "dump.rdb & appendonlydir", zone: "zone_persist",
+          pos: [7.6, 1.0, 5.4], shape: "disk_stack", color: "#e11d48",
+          protocol: "NVMe SSD / Page Cache", healthStatus: "ok", latency: "1.5ms",
+          role: "物理磁盘介质，持久化保存 dump.rdb 与 appendonlydir 增量日志文件。",
+          params: "no-appendfsync-on-rewrite yes 可缓解重写期间的磁盘 I/O 抖动。",
+          pitfalls: "切勿将高吞吐 Redis 部署在低速共享磁盘上，否则 AOF 刷盘会频繁拖慢主线程。",
+          voiceText: "物理磁盘存储最终的 dump.rdb 快照与 AOF 日志文件，生产环境推荐使用高速 NVMe SSD 防止刷盘抖动。"
+        },
+
+        // 5. zone_cluster
+        {
+          id: "master_repl", name: "Master Repl Buf", subtitle: "repl_backlog / PSYNC2", zone: "zone_cluster",
+          pos: [-11.4, 1.0, 4.8], shape: "circuit_chip", color: "#6366f1",
+          protocol: "PSYNC2 (runid + offset)", healthStatus: "ok", latency: "0.4ms",
+          role: "主节点复制引擎，维护环形复制积压缓冲区与偏移量，支持断线重连后的高效增量同步。",
+          params: "repl-backlog-size 建议调大至 64MB~256MB；min-replicas-to-write 防脑裂。",
+          pitfalls: "若 repl_backlog 过小导致从库断线期间被覆盖，会退化为昂贵的 RDB 全量同步！",
+          voiceText: "主节点复制缓冲区维护环形积压队列和偏移量，调大 repl_backlog 可以避免网络抖动引发的全量重同步。",
+          subModules: [
+            { id: "mr-back", name: "repl_backlog 环形区", role: "支撑断线增量同步", detail: "环形保存最近写命令，从库重连时按 offset 补发。", params: "建议 >= 64MB", color: "#a5b4fc", offset: [-1.6, 2.2, -0.8] },
+            { id: "mr-out", name: "Repl Output Buffer", role: "每个从库独立输出缓冲", detail: "全量 RDB 期间暂存新写命令，超限会断开从库。", params: "client-output-buffer-limit", color: "#818cf8", offset: [1.6, 2.2, -0.8] },
+            { id: "mr-off", name: "PSYNC2 偏移量追踪", role: "精确比对主从进度", detail: "通过 replid 与 master_repl_offset 判断全量或增量。", params: "支持级联复制", color: "#6366f1", offset: [0, 2.3, 1.0] }
+          ]
+        },
+        {
+          id: "replica_node", name: "Replica Node", subtitle: "全量 RDB + 增量读写分离", zone: "zone_cluster",
+          pos: [-5.0, 1.0, 4.8], shape: "glass_pod", color: "#818cf8",
+          protocol: "Async Replication", healthStatus: "ok", latency: "0.5ms",
+          role: "从节点副本，承接只读查询实现读写分离，并在主库故障时随时晋升为新主。",
+          params: "replica-read-only yes；支持无盘复制 repl-diskless-sync yes。",
+          pitfalls: "主从复制默认异步，读写分离可能读到短暂旧数据（甚至已过期但主库未发 DEL 的键）。",
+          voiceText: "从节点通过全量加增量同步保持与主库一致，既可分担只读流量，也是高可用故障转移的后备力量。",
+          subModules: [
+            { id: "rep-rdb", name: "RDB 全量加载器", role: "清空旧数据加载快照", detail: "初次同步时接收主库 RDB 并重建内存。", params: "支持无盘直传", color: "#c7d2fe", offset: [-1.5, 2.2, -0.8] },
+            { id: "rep-inc", name: "增量命令回放器", role: "持续追赶主库偏移量", detail: "长连接实时接收主库传播的写命令流。", params: "异步最终一致", color: "#818cf8", offset: [1.5, 2.2, -0.8] },
+            { id: "rep-ro", name: "只读查询引擎", role: "分担高并发读请求", detail: "默认拒绝写命令防止主从数据分叉。", params: "replica-read-only yes", color: "#4f46e5", offset: [0, 2.3, 1.0] }
+          ]
+        },
+        {
+          id: "sentinel", name: "Sentinel HA", subtitle: "SDOWN / ODOWN / Raft 选主", zone: "zone_cluster",
+          pos: [-11.4, 1.0, 8.0], shape: "turbine_gear", color: "#8b5cf6",
+          protocol: "Gossip / Raft Failover", healthStatus: "ok", latency: "1.0ms",
+          role: "哨兵高可用集群，负责监控主从心跳、仲裁客观下线（ODOWN）并自动执行故障转移。",
+          params: "至少部署 3 个奇数哨兵节点；quorum 通常设为 N/2 + 1。",
+          pitfalls: "网络分区可能引发脑裂，需在主库配 min-replicas-to-write 1 与 min-replicas-max-lag 10。",
+          voiceText: "Sentinel 哨兵集群通过心跳检测主观下线与仲裁客观下线，利用 Raft 选举领头哨兵完成自动主从切换。",
+          subModules: [
+            { id: "sen-sd", name: "心跳检测 SDOWN", role: "每秒 PING 探测存活", detail: "超时未回复即标记为主观下线。", params: "down-after-milliseconds", color: "#ddd6fe", offset: [-1.5, 2.2, -0.8] },
+            { id: "sen-od", name: "哨兵仲裁 ODOWN", role: "多数派确认主库宕机", detail: "达到 quorum 票数后升级为客观下线。", params: "防单点误判", color: "#a78bfa", offset: [1.5, 2.2, -0.8] },
+            { id: "sen-raft", name: "Raft 选主与切换", role: "提升最优从库为新主", detail: "按优先级、偏移量、runid 选出新主并通知客户端。", params: "SLAVEOF NO ONE", color: "#7c3aed", offset: [0, 2.3, 1.0] }
+          ]
+        },
+        {
+          id: "redis_cluster", name: "Redis Cluster", subtitle: "16384 Slots / Gossip / MOVED", zone: "zone_cluster",
+          pos: [-5.0, 1.0, 8.0], shape: "circuit_chip", color: "#d946ef",
+          protocol: "CRC16(key)%16384 / Gossip", healthStatus: "ok", latency: "0.4ms",
+          role: "官方去中心化分片集群，将数据水平切分为 16384 个 Hash Slot，支持在线扩缩容与自动故障转移。",
+          params: "槽位计算 CRC16(key) % 16384；支持 `{hash_tag}` 强制同槽位。",
+          pitfalls: "为何是 16384 而非 65536？因为 Gossip 心跳包携带位图，16384 仅占 2KB，65536 会占 8KB 浪费带宽！",
+          voiceText: "Redis Cluster 通过 CRC16 对 16384 取模实现数据分片，节点间用 Gossip 协议通信，客户端通过 MOVED 或 ASK 完成重定向。",
+          subModules: [
+            { id: "cl-slot", name: "CRC16 16384 槽位", role: "水平分片核心算法", detail: "每个节点负责一部分 Slot，位图仅 2KB 轻量传输。", params: "支持 {HashTag}", color: "#f5d0fe", offset: [-1.6, 2.2, -0.8] },
+            { id: "cl-gos", name: "Gossip 集群通信", role: "去中心化状态同步", detail: "通过总线端口（+10000）周期交换 PING/PONG 槽位表。", params: "推荐节点数 <=1000", color: "#e879f9", offset: [1.6, 2.2, -0.8] },
+            { id: "cl-mov", name: "MOVED / ASK 重定向", role: "路由纠偏与迁移过渡", detail: "MOVED 更新本地缓存表；ASK 用于槽位迁移中临时转发。", params: "Smart Client 自动处理", color: "#c026d3", offset: [0, 2.3, 1.0] }
+          ]
+        }
+      ],
+      edges: [
+        ["app_client", "io_threads", "#38bdf8"],
+        ["redis_cli", "io_threads", "#0ea5e9"],
+        ["io_threads", "ae_event_loop", "#10b981"],
+        ["ae_event_loop", "command_table", "#22d3ee"],
+        ["command_table", "global_dict", "#f59e0b"],
+        ["global_dict", "data_structures", "#a855f7"],
+        ["global_dict", "eviction_expire", "#f97316"],
+        ["command_table", "pubsub_stream", "#ec4899"],
+        ["command_table", "aof_engine", "#fb7185"],
+        ["global_dict", "rdb_engine", "#f43f5e"],
+        ["rdb_engine", "disk_storage", "#e11d48"],
+        ["aof_engine", "disk_storage", "#e11d48"],
+        ["command_table", "master_repl", "#6366f1"],
+        ["master_repl", "replica_node", "#818cf8"],
+        ["rdb_engine", "replica_node", "#818cf8"],
+        ["sentinel", "master_repl", "#8b5cf6"],
+        ["sentinel", "replica_node", "#8b5cf6"],
+        ["app_client", "redis_cluster", "#d946ef"],
+        ["redis_cluster", "command_table", "#d946ef"]
+      ],
+      scenarios: [
+        {
+          id: "v1", name: "v1.0 经典读写全链路 (I/O + AE + Dict)",
+          faultNodes: {},
+          metrics: { qps: "92,150", p99: "0.38ms", hit: "99.4%", frag: "1.06", status: "HEALTHY" },
+          aiSummary: "当前场景：经典高并发读写全链路。多线程 I/O 卸载协议解析，主线程纯内存纳秒级定位，整体 P99 延迟仅 0.38ms。",
+          steps: [
+            { from: "app_client", to: "io_threads", badge: "① RESP 请求", title: "1. 客户端发送 RESP 命令", desc: "应用通过 Lettuce 连接池发送二进制安全的 RESP 协议请求。", voice: "第一步，业务应用通过连接池发送 RESP 协议请求到 Redis。" },
+            { from: "io_threads", to: "ae_event_loop", badge: "② 多线程解析", title: "2. I/O 线程并发读 Socket 与解析", desc: "Redis 6.0+ 多线程 I/O 并发完成网络读取与 RESP 反序列化。", voice: "第二步，多线程网络 I/O 并发读取 Socket 并解析 RESP 协议。" },
+            { from: "ae_event_loop", to: "command_table", badge: "③ 单线程路由", title: "3. AE 事件循环派发命令", desc: "主线程 epoll 唤醒并查 O(1) 命令表，校验 ACL 权限。", voice: "第三步，AE 单线程事件循环分派命令并完成 ACL 权限校验。" },
+            { from: "command_table", to: "global_dict", badge: "④ Dict 查找", title: "4. 全局哈希表定位 & 渐进 Rehash", desc: "按 SipHash 查 ht[0]/ht[1] 定位 redisObject，顺带推进渐进式 Rehash。", voice: "第四步，在全局哈希表中定位键对象，并顺带推进渐进式 Rehash。" },
+            { from: "global_dict", to: "data_structures", badge: "⑤ 底层编码", title: "5. 读取底层紧凑数据结构", desc: "从 SDS、SkipList 或 Listpack 中高效读取目标数据。", voice: "第五步，从 SDS、跳表或 Listpack 底层编码中极速读取数据。" },
+            { from: "io_threads", to: "app_client", badge: "⑥ 并发回写", title: "6. I/O 线程并发回写响应", desc: "主线程将结果写入输出缓冲，由 I/O 线程并发 flush 回客户端。", voice: "第六步，网络写线程组将响应并发回写给客户端，读写闭环完成。" }
+          ]
+        },
+        {
+          id: "v2", name: "v2.0 持久化双引擎与混合持久化",
+          faultNodes: {},
+          metrics: { qps: "78,400", p99: "0.65ms", hit: "99.1%", frag: "1.14", status: "HEALTHY" },
+          aiSummary: "当前场景：RDB + AOF 混合持久化。主线程先执行命令再写 aof_buf，BGSAVE 利用 COW 后台落盘，兼顾零阻塞与快速恢复。",
+          steps: [
+            { from: "command_table", to: "global_dict", badge: "① 内存写入", title: "1. 主线程先执行写命令", desc: "Redis 采用写后日志，先在内存成功修改数据，避免记录错误命令。", voice: "第一步，主线程先在内存执行写命令，确保命令合法后再记日志。" },
+            { from: "command_table", to: "aof_engine", badge: "② aof_buf", title: "2. 追加写命令至 aof_buf", desc: "将 RESP 格式写命令追加进内存 aof_buf 缓冲区。", voice: "第二步，将写命令追加到内存中的 aof_buf 缓冲区。" },
+            { from: "aof_engine", to: "disk_storage", badge: "③ everysec", title: "3. 后台线程每秒 fsync 落盘", desc: "按 appendfsync everysec 策略每秒异步刷盘，最多丢 1 秒数据。", voice: "第三步，后台线程按 everysec 策略每秒执行一次 fsync 落盘。" },
+            { from: "global_dict", to: "rdb_engine", badge: "④ fork + COW", title: "4. BGSAVE fork 子进程 + COW", desc: "触发快照时 fork 子进程，借 OS 写时复制技术无阻塞遍历内存。", voice: "第四步，BGSAVE fork 出子进程，利用写时复制生成内存快照。" },
+            { from: "rdb_engine", to: "disk_storage", badge: "⑤ RDB 落盘", title: "5. LZF 压缩写入 dump.rdb", desc: "子进程将快照压缩写入临时文件并原子替换 dump.rdb。", voice: "第五步，子进程将快照压缩后原子替换磁盘上的 dump.rdb 文件。" },
+            { from: "aof_engine", to: "disk_storage", badge: "⑥ 混合持久化", title: "6. BGREWRITEAOF 混合落盘", desc: "重写时前半段写 RDB 二进制快照，后半段追加增量 AOF，兼顾恢复速度与安全。", voice: "第六步，AOF 重写采用混合持久化，前半段 RDB 加后半段 AOF，重启速度极快。" }
+          ]
+        },
+        {
+          id: "v3", name: "v3.0 过期清理、淘汰与缓存三大防护",
+          faultNodes: {},
+          metrics: { qps: "84,900", p99: "0.48ms", hit: "98.8%", frag: "1.11", status: "HEALTHY" },
+          aiSummary: "当前场景：内存治理与缓存防护。惰性+定期删除协同清理过期键，allkeys-lru 兜底内存上限，布隆过滤器与随机 TTL 抵御异常流量。",
+          steps: [
+            { from: "app_client", to: "command_table", badge: "① 穿透防护", title: "1. 布隆过滤器拦截缓存穿透", desc: "查询不存在的非法 ID 时，布隆过滤器直接拦截，保护后端数据库。", voice: "第一步，布隆过滤器前置拦截不存在的非法查询，防止缓存穿透。" },
+            { from: "global_dict", to: "eviction_expire", badge: "② 惰性删除", title: "2. 读取时触发惰性过期删除", desc: "访问 Key 前先查 Expires 字典，若已过期则立即删除并返回空。", voice: "第二步，读取键时若发现已过期，立即触发惰性删除并返回空。" },
+            { from: "ae_event_loop", to: "eviction_expire", badge: "③ 定期抽样", title: "3. serverCron 定期随机抽样清理", desc: "每 100ms 随机抽取 20 个过期键检查，过期占比超 25% 继续循环。", voice: "第三步，serverCron 周期性随机抽样清理过期键，避免内存泄漏。" },
+            { from: "eviction_expire", to: "global_dict", badge: "④ LRU 淘汰", title: "4. 触达 maxmemory 触发 allkeys-lru", desc: "内存满时随机采样 5 个键，淘汰最久未使用的冷数据。", voice: "第四步，内存触达上限时，按 allkeys-lru 策略近似采样淘汰冷键。" },
+            { from: "app_client", to: "global_dict", badge: "⑤ 击穿/雪崩", title: "5. 互斥锁防击穿 + 随机 TTL 防雪崩", desc: "热点 Key 失效用分布式互斥锁重建；批量 Key 设置随机过期偏移防集体雪崩。", voice: "第五步，热点键配合互斥锁防击穿，过期时间加随机值彻底防止缓存雪崩。" }
+          ]
+        },
+        {
+          id: "v4", name: "v4.0 主从 PSYNC2 与 Sentinel 故障转移",
+          faultNodes: { master_repl: "warn" },
+          metrics: { qps: "65,200", p99: "1.10ms", hit: "99.0%", frag: "1.09", status: "FAILOVER" },
+          aiSummary: "当前场景：高可用复制与自动故障转移。主库宕机后，Sentinel 集群在 3 秒内完成 ODOWN 仲裁与 Raft 选主切换。",
+          steps: [
+            { from: "replica_node", to: "master_repl", badge: "① PSYNC2", title: "1. Replica 发起 PSYNC2 同步", desc: "从库携带 replid 与 offset 请求同步，初次同步触发全量。", voice: "第一步，从节点携带复制 ID 和偏移量向主节点发起 PSYNC2 同步。" },
+            { from: "rdb_engine", to: "replica_node", badge: "② 全量 RDB", title: "2. 主库 BGSAVE 下发全量 RDB", desc: "主库生成 RDB 传给从库加载，期间新写入暂存 Replication Buffer。", voice: "第二步，主库生成 RDB 快照下发给从库完成全量加载。" },
+            { from: "master_repl", to: "replica_node", badge: "③ 增量追赶", title: "3. repl_backlog 增量命令追赶", desc: "全量完成后，主库持续将写命令流推送至从库保持最终一致。", voice: "第三步，主库持续通过环形缓冲区向从库推送增量写命令。" },
+            { from: "sentinel", to: "master_repl", badge: "④ SDOWN/ODOWN", title: "4. 主库失联触发 SDOWN → ODOWN", desc: "哨兵 PING 超时标记主观下线，多数派仲裁确认客观下线。", voice: "第四步，主库宕机后，哨兵集群经过心跳探测和多数派仲裁确认客观下线。" },
+            { from: "sentinel", to: "replica_node", badge: "⑤ Raft 选主", title: "5. Raft 选主并提升新 Master", desc: "领头哨兵挑选偏移量最大的从库执行 SLAVEOF NO ONE 晋升新主。", voice: "第五步，通过 Raft 选出领头哨兵，将最新从库晋升为新的主节点。" },
+            { from: "sentinel", to: "app_client", badge: "⑥ 通知切换", title: "6. 发布 +switch-master 通知客户端", desc: "哨兵通知业务端自动切换连接至新主节点，业务无感恢复。", voice: "第六步，哨兵通知所有客户端切换到新主节点，故障转移完成。" }
+          ]
+        },
+        {
+          id: "v5", name: "v5.0 故障模拟：Cluster 路由 + BigKey 阻塞与脑裂",
+          faultNodes: { ae_event_loop: "error", data_structures: "error", master_repl: "warn", redis_cluster: "warn" },
+          metrics: { qps: "11,300", p99: "184.5ms", hit: "94.1%", frag: "1.62", status: "CRITICAL" },
+          aiSummary: "🚨 严重告警：检测到 BigKey (20万字段 Hash) 执行 HGETALL 阻塞 AE 单线程，P99 延迟飙升至 184.5ms！请立即改用 HSCAN 并使用 UNLINK 异步删除！",
+          steps: [
+            { from: "app_client", to: "redis_cluster", badge: "① CRC16 路由", title: "1. 客户端 CRC16(key)%16384 路由", desc: "计算目标 Key 所属的 16384 哈希槽位，直连对应分片节点。", voice: "第一步，客户端通过 CRC16 对 16384 取模计算槽位并路由到分片节点。" },
+            { from: "redis_cluster", to: "app_client", badge: "② MOVED/ASK", title: "2. 槽位变更返回 MOVED / ASK 重定向", desc: "若槽位已迁移，服务端返回 MOVED 引导客户端更新本地路由表。", voice: "第二步，若槽位发生迁移，节点返回 MOVED 或 ASK 引导客户端重定向。" },
+            { from: "app_client", to: "ae_event_loop", badge: "③ BigKey 阻塞!", title: "3. ❌ BigKey 执行 HGETALL 阻塞单线程", desc: "对含 20 万字段的 BigKey 执行 HGETALL，主线程卡死，所有请求超时！", voice: "警告！业务对超大哈希执行 HGETALL，直接卡死 AE 单线程事件循环，延迟暴涨！" },
+            { from: "ae_event_loop", to: "data_structures", badge: "④ 内存抖动!", title: "4. 大对象序列化引发网络与内存抖动", desc: "单次响应达数十 MB，打满网卡带宽并导致内存碎片率飙升。", voice: "第四步，大对象序列化瞬间打满网络带宽并引发严重内存抖动。" },
+            { from: "sentinel", to: "master_repl", badge: "⑤ 脑裂防护", title: "5. 脑裂防护 min-replicas-to-write 校验", desc: "旧主孤立时因健康从库数不足拒绝写入，防止分区恢复后数据丢失。", voice: "第五步，主库通过 min-replicas-to-write 参数在脑裂期间拒绝写入，防止数据丢失。" },
+            { from: "redis_cli", to: "data_structures", badge: "⑥ UNLINK 根治", title: "6. ✅ SLOWLOG 定位 + UNLINK 异步删除", desc: "用 SLOWLOG 与 --bigkeys 定位，拆分大 Key，删除改用非阻塞 UNLINK！", voice: "第六步，通过慢日志和大键扫描定位，拆解大键并使用异步 UNLINK 安全删除，故障解除。" }
+          ]
+        }
+      ],
+      cheatsheets: [
+        {
+          title: "1. 五大基础 + 三大扩展数据结构底层编码",
+          headers: ["类型", "紧凑编码", "高性能编码 / 升级条件"],
+          rows: [
+            ["String", "int / embstr (<=44B)", "raw (>44B 动态 SDS)"],
+            ["Hash", "listpack (7.0+)", "hashtable (>512项或值>64B)"],
+            ["List", "listpack", "quicklist (双向链表+listpack)"],
+            ["Set", "intset / listpack", "hashtable (非整数或>512项)"],
+            ["ZSet", "listpack", "skiplist + dict (>128项或>64B)"],
+            ["扩展", "Bitmap / HyperLogLog", "Geo (ZSet) / Stream (Radix Tree)"]
+          ]
+        },
+        {
+          title: "2. RDB vs AOF vs 混合持久化对比",
+          headers: ["维度", "RDB", "AOF", "混合持久化"],
+          rows: [
+            ["数据安全", "丢分钟级快照间隔", "everysec 最多丢 1s", "最多丢 1s"],
+            ["文件体积", "小 (LZF 二进制)", "大 (纯文本命令)", "较小 (RDB+增量)"],
+            ["重启恢复", "极快", "慢 (逐条重放)", "快 (加载+少量重放)"],
+            ["性能开销", "fork + COW 内存风险", "重写与 fsync I/O", "综合最优 (推荐)"]
+          ]
+        },
+        {
+          title: "3. 8 种 maxmemory 内存淘汰策略",
+          headers: ["策略", "范围", "淘汰规则"],
+          rows: [
+            ["noeviction (默认)", "无", "不淘汰，新写命令直接报错 OOM"],
+            ["allkeys-lru / lfu", "所有 Key", "淘汰最久未用 / 访问频次最低 (推荐)"],
+            ["volatile-lru / lfu", "过期 Key", "仅在设了 TTL 的 Key 中按 LRU/LFU 淘汰"],
+            ["allkeys/volatile-random", "全/过期", "随机淘汰 Key"],
+            ["volatile-ttl", "过期 Key", "优先淘汰剩余寿命 (TTL) 最短的 Key"]
+          ]
+        },
+        {
+          title: "4. 缓存三大问题与高频故障排障速查",
+          headers: ["故障类型", "根因", "核心防护 / 排查命令"],
+          rows: [
+            ["缓存穿透", "查不存在的数据", "布隆过滤器 + 缓存空对象 (短 TTL)"],
+            ["缓存击穿", "热点 Key 瞬间过期", "互斥锁 (SET NX) 或逻辑过期异步更新"],
+            ["缓存雪崩", "大量 Key 同时过期", "TTL 加随机值 + 多级缓存 + 熔断降级"],
+            ["BigKey / 阻塞", "单 Key 过大/慢命令", "redis-cli --bigkeys、SLOWLOG、改用 UNLINK"],
+            ["主从脑裂", "网络分区双主写入", "min-replicas-to-write 1 + max-lag 10"]
+          ]
+        }
+      ],
+      quizzes: [
+        { q: "1. Redis 6.0 引入多线程后，命令执行本身是多线程的吗？", opts: ["是的，命令并发执行", "不是，仅网络 I/O 读写与协议解析多线程，命令执行仍为单线程", "只有 Lua 是多线程"], ans: 1, highlightNodeId: "io_threads", exp: "Redis 6.0 多线程只处理 Socket 读写与 RESP 编解码，核心内存操作保持单线程，避免加锁开销。" },
+        { q: "2. Redis 全局哈希表扩容时，如何避免一次性 Rehash 卡死主线程？", opts: ["后台另起线程拷贝", "渐进式 Rehash：每次读写顺带迁移 1 个哈希桶", "拒绝服务直到完成"], ans: 1, highlightNodeId: "global_dict", exp: "渐进式 Rehash 维护 ht[0] 和 ht[1] 两张表，将迁移开销平摊到每次命令请求中。" },
+        { q: "3. 大内存实例执行 RDB BGSAVE 时，最大的内存风险是什么？", opts: ["CPU 占用 100%", "高频写入触发操作系统 Copy-on-Write 导致内存翻倍 OOM", "连接全部断开"], ans: 1, highlightNodeId: "rdb_engine", exp: "主线程修改数据时，OS 会复制 4KB 内存页，若快照期间大量写操作可能引发内存暴涨甚至 OOM。" },
+        { q: "4. AOF 生产推荐配置 appendfsync everysec 极端情况下最多丢失多久数据？", opts: ["0 秒", "约 1 秒", "5 分钟"], ans: 1, highlightNodeId: "aof_engine", exp: "everysec 由后台线程每秒执行一次 fsync，宕机时最多丢失最近 1 秒未刷盘的缓冲数据。" },
+        { q: "5. 若希望作为纯缓存使用，内存满时优先淘汰最久未使用的任意 Key，应选哪种策略？", opts: ["noeviction", "volatile-ttl", "allkeys-lru"], ans: 2, highlightNodeId: "eviction_expire", exp: "allkeys-lru 在所有 Key 范围内近似采样淘汰最久未使用的冷数据，是纯缓存场景首选。" },
+        { q: "6. Redis Cluster 槽位总数为何设计为 16384 而不是 65536？", opts: ["CRC16 只能算到 16384", "Gossip 心跳包携带槽位位图，16384 仅占 2KB，65536 占 8KB 浪费带宽", "内存限制"], ans: 1, highlightNodeId: "redis_cluster", exp: "每个节点每秒高频发送 Gossip 心跳，2KB 位图足够紧凑且集群节点通常不超过 1000 个。" },
+        { q: "7. 如何配置主库来最大程度防止网络分区脑裂导致的数据丢失？", opts: ["关闭持久化", "配置 min-replicas-to-write 与 min-replicas-max-lag", "调大 maxclients"], ans: 1, highlightNodeId: "master_repl", exp: "当健康从库数不足或延迟超阈值时，旧主主动拒绝写入，避免分区恢复后被新主覆盖丢数据。" },
+        { q: "8. 生产环境删除一个包含 50 万元素的 BigKey，为什么必须用 UNLINK 而不是 DEL？", opts: ["DEL 不能删 Hash", "DEL 会同步释放内存阻塞主线程，UNLINK 仅摘除引用由后台线程异步释放", "UNLINK 速度更慢但更安全"], ans: 1, highlightNodeId: "data_structures", exp: "UNLINK 在主线程 O(1) 摘除键引用，将耗时的内存回收交给 lazyfree 后台线程异步完成。" }
+      ]
+    };
+
+    // =========================================================================
+    // 2. Web Speech API 中文语音讲解引擎
+    // =========================================================================
+    const synth = window.speechSynthesis || null;
+    let voiceEnabled = false;
+    let voiceRate = 1.0;
+
+    function setWaveActive(on) { document.getElementById("top-wave").classList.toggle("wave-paused", !on); }
+    function stopSpeaking() { if (synth) synth.cancel(); setWaveActive(false); }
+    function speakText(text, onEnd) {
+      if (!synth || !voiceEnabled || !text) { if (onEnd) onEnd(); return; }
+      synth.cancel();
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = "zh-CN";
+      u.rate = voiceRate;
+      const zh = synth.getVoices().find(v => v.lang === "zh-CN" || v.lang.startsWith("zh"));
+      if (zh) u.voice = zh;
+      u.onstart = () => setWaveActive(true);
+      u.onend = () => { setWaveActive(false); if (onEnd) onEnd(); };
+      u.onerror = () => setWaveActive(false);
+      synth.speak(u);
+    }
+
+    // =========================================================================
+    // 3. Three.js r128 赛博工业雕塑 3D 场景
+    // =========================================================================
+    const container = document.getElementById("canvas-container");
+    const scene = new THREE.Scene();
+    scene.fog = new THREE.FogExp2("#090f1d", 0.0105);
+
+    const camera = new THREE.PerspectiveCamera(38, window.innerWidth / window.innerHeight, 0.1, 220);
+    const DEFAULT_CAM_POS = new THREE.Vector3(-2.5, 22.0, 29.8);
+    const DEFAULT_TARGET = new THREE.Vector3(-2.2, 0.5, 1.2);
+    camera.position.copy(DEFAULT_CAM_POS);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.16;
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    container.appendChild(renderer.domElement);
+
+    const controls = new THREE.OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.06;
+    controls.maxPolarAngle = Math.PI / 2 - 0.06;
+    controls.minDistance = 10;
+    controls.maxDistance = 64;
+    controls.target.copy(DEFAULT_TARGET);
+
+    // 灯光系统
+    scene.add(new THREE.HemisphereLight("#bae6fd", "#0f172a", 0.85));
+    const keyLight = new THREE.DirectionalLight("#e0f2fe", 1.25);
+    keyLight.position.set(16, 30, 20);
+    keyLight.castShadow = true;
+    keyLight.shadow.mapSize.width = 1024;
+    keyLight.shadow.mapSize.height = 1024;
+    scene.add(keyLight);
+
+    const redRim = new THREE.PointLight("#f43f5e", 1.3, 52);
+    redRim.position.set(14, 10, 12);
+    scene.add(redRim);
+
+    const cyanRim = new THREE.PointLight("#38bdf8", 1.5, 55);
+    cyanRim.position.set(-16, 11, -10);
+    scene.add(cyanRim);
+
+    const grid = new THREE.GridHelper(76, 76, "#1e293b", "#0f172a");
+    grid.position.y = -0.36;
+    grid.material.opacity = 0.45;
+    grid.material.transparent = true;
+    scene.add(grid);
+
+    // 程序化贴图工具
+    const glowTexCache = new Map();
+    function getGlowTexture(hexColor) {
+      if (glowTexCache.has(hexColor)) return glowTexCache.get(hexColor);
+      const c = document.createElement("canvas");
+      c.width = 128; c.height = 128;
+      const ctx = c.getContext("2d");
+      const g = ctx.createRadialGradient(64, 64, 4, 64, 64, 62);
+      g.addColorStop(0, hexColor);
+      g.addColorStop(0.35, hexColor + "88");
+      g.addColorStop(1, hexColor + "00");
+      ctx.fillStyle = g; ctx.fillRect(0, 0, 128, 128);
+      const tex = new THREE.CanvasTexture(c);
+      glowTexCache.set(hexColor, tex);
+      return tex;
+    }
+
+    function createCircuitTexture(borderColor) {
+      const c = document.createElement("canvas");
+      c.width = 256; c.height = 256;
+      const ctx = c.getContext("2d");
+      ctx.fillStyle = "#141f33"; ctx.fillRect(0, 0, 256, 256);
+      ctx.strokeStyle = "rgba(148, 163, 184, 0.08)"; ctx.lineWidth = 1;
+      for (let i = 0; i <= 256; i += 32) {
+        ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i, 256); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(0, i); ctx.lineTo(256, i); ctx.stroke();
+      }
+      ctx.strokeStyle = borderColor + "2c"; ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(18, 42); ctx.lineTo(96, 42); ctx.lineTo(116, 62); ctx.lineTo(226, 62);
+      ctx.moveTo(28, 206); ctx.lineTo(132, 206); ctx.lineTo(152, 184); ctx.lineTo(234, 184);
+      ctx.stroke();
+      const tex = new THREE.CanvasTexture(c);
+      tex.wrapS = THREE.RepeatWrapping; tex.wrapT = THREE.RepeatWrapping; tex.repeat.set(2, 2);
+      return tex;
+    }
+
+    function createRoundedRectShape(w, h, r) {
+      const s = new THREE.Shape();
+      const x = -w / 2, y = -h / 2;
+      s.moveTo(x + r, y); s.lineTo(x + w - r, y); s.quadraticCurveTo(x + w, y, x + w, y + r);
+      s.lineTo(x + w, y + h - r); s.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+      s.lineTo(x + r, y + h); s.quadraticCurveTo(x, y + h, x, y + h - r);
+      s.lineTo(x, y + r); s.quadraticCurveTo(x, y, x + r, y);
+      return s;
+    }
+
+    function createSpriteLabel(text, bg, border, fg, scaleX, scaleY, fontSize = 25) {
+      const c = document.createElement("canvas");
+      c.width = 512; c.height = 96;
+      const ctx = c.getContext("2d");
+      ctx.fillStyle = bg; ctx.strokeStyle = border; ctx.lineWidth = 3.5;
+      ctx.beginPath(); ctx.roundRect(8, 12, 496, 72, 16); ctx.fill(); ctx.stroke();
+      ctx.font = `bold ${fontSize}px -apple-system, BlinkMacSystemFont, PingFang SC, Microsoft YaHei, sans-serif`;
+      ctx.fillStyle = fg; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.fillText(text, 256, 48);
+      const tex = new THREE.CanvasTexture(c);
+      const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false }));
+      sp.scale.set(scaleX, scaleY, 1);
+      return sp;
+    }
+
+    function createHoloScreenTexture(accentHex, label) {
+      const c = document.createElement("canvas");
+      c.width = 256; c.height = 160;
+      const ctx = c.getContext("2d");
+      ctx.fillStyle = "rgba(15, 23, 42, 0.88)"; ctx.strokeStyle = accentHex; ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.roundRect(6, 6, 244, 148, 14); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = accentHex; ctx.font = "bold 20px sans-serif"; ctx.fillText(label, 20, 36);
+      ctx.strokeStyle = accentHex; ctx.lineWidth = 3;
+      ctx.beginPath();
+      for (let x = 20; x <= 232; x += 12) {
+        const y = 92 + Math.sin(x * 0.12) * 22 + Math.cos(x * 0.25) * 10;
+        if (x === 20) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+      ctx.fillStyle = "rgba(148,163,184,0.22)"; ctx.fillRect(20, 126, 212, 12);
+      ctx.fillStyle = accentHex; ctx.fillRect(20, 126, 168, 12);
+      return new THREE.CanvasTexture(c);
+    }
+
+    // 1) 渲染 5 块圆角斜切金属玻璃底座
+    SCENE_DATA.zones.forEach(z => {
+      const shape = createRoundedRectShape(z.w, z.d, 0.9);
+      const extrudeGeo = new THREE.ExtrudeGeometry(shape, {
+        depth: 0.36, bevelEnabled: true, bevelSegments: 3, steps: 1, bevelSize: 0.14, bevelThickness: 0.14
+      });
+      extrudeGeo.rotateX(Math.PI / 2);
+      const baseMesh = new THREE.Mesh(extrudeGeo, new THREE.MeshStandardMaterial({
+        map: createCircuitTexture(z.color), color: "#cbd5e1", roughness: 0.32, metalness: 0.55, transparent: true, opacity: 0.9
+      }));
+      baseMesh.position.set(z.x, 0.14, z.z);
+      baseMesh.receiveShadow = true;
+      scene.add(baseMesh);
+
+      const pts = shape.getPoints(48).map(p => new THREE.Vector3(p.x, 0.29, p.y));
+      const neonLoop = new THREE.LineLoop(
+        new THREE.BufferGeometry().setFromPoints(pts),
+        new THREE.LineBasicMaterial({ color: z.color, transparent: true, opacity: 0.9 })
+      );
+      neonLoop.position.set(z.x, 0, z.z);
+      scene.add(neonLoop);
+
+      const plaque = createSpriteLabel(`${z.name} · ${z.cn}`, "rgba(7, 11, 20, 0.9)", z.color, "#e2e8f0", 5.3, 0.78, 22);
+      plaque.position.set(z.x, 0.44, z.z + z.d / 2 + 0.62);
+      scene.add(plaque);
+    });
+
+    // 2) 6 种多部件 3D 硬件雕塑工厂
+    const nodeGroupMap = new Map();
+    const clickableNodeMeshes = [];
+    const animatedParts = [];
+    const pulseRings = [];
+    const subModuleGroupMap = new Map();
+    const subModuleMeshes = [];
+    const subModuleRingMap = new Map();
+
+    function buildSculpture(n) {
+      const grp = new THREE.Group();
+      grp.position.set(n.pos[0], n.pos[1], n.pos[2]);
+
+      const glow = new THREE.Sprite(new THREE.SpriteMaterial({
+        map: getGlowTexture(n.color), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0.65
+      }));
+      glow.scale.set(3.8, 3.8, 1); glow.position.y = -0.55;
+      grp.add(glow);
+
+      const pad = new THREE.Mesh(
+        new THREE.BoxGeometry(2.1, 0.24, 1.7),
+        new THREE.MeshStandardMaterial({ color: "#1e293b", roughness: 0.3, metalness: 0.75 })
+      );
+      pad.position.y = -0.55; pad.castShadow = true;
+      grp.add(pad);
+
+      let hitMesh = pad;
+
+      if (n.shape === "crystal_core") {
+        const outerGeo = new THREE.BoxGeometry(1.75, 1.45, 1.75);
+        const outer = new THREE.Mesh(outerGeo, new THREE.MeshStandardMaterial({
+          color: n.color, emissive: n.color, emissiveIntensity: 0.25, roughness: 0.15, metalness: 0.2, transparent: true, opacity: 0.34
+        }));
+        outer.position.y = 0.28;
+        outer.add(new THREE.LineSegments(new THREE.EdgesGeometry(outerGeo), new THREE.LineBasicMaterial({ color: n.color, transparent: true, opacity: 0.9 })));
+        grp.add(outer);
+
+        // 四角金属支架
+        const pillarGeo = new THREE.CylinderGeometry(0.06, 0.06, 1.48, 8);
+        const pillarMat = new THREE.MeshStandardMaterial({ color: "#94a3b8", metalness: 0.85, roughness: 0.2 });
+        [[-0.86, -0.86], [0.86, -0.86], [-0.86, 0.86], [0.86, 0.86]].forEach(([px, pz]) => {
+          const p = new THREE.Mesh(pillarGeo, pillarMat); p.position.set(px, 0.28, pz); grp.add(p);
+        });
+
+        const crystal = new THREE.Mesh(
+          new THREE.OctahedronGeometry(0.54, 0),
+          new THREE.MeshStandardMaterial({ color: "#ffffff", emissive: n.color, emissiveIntensity: 1.15, roughness: 0.1 })
+        );
+        crystal.position.y = 0.3; grp.add(crystal);
+        animatedParts.push({ mesh: crystal, type: "spin_float", baseY: 0.3 });
+        hitMesh = outer;
+      } else if (n.shape === "disk_stack") {
+        for (let i = 0; i < 3; i++) {
+          const disk = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.88, 0.92, 0.3, 32),
+            new THREE.MeshStandardMaterial({ color: n.color, emissive: n.color, emissiveIntensity: 0.28, roughness: 0.25, metalness: 0.72 })
+          );
+          disk.position.y = -0.2 + i * 0.44; grp.add(disk);
+          const ring = new THREE.Mesh(new THREE.TorusGeometry(0.92, 0.038, 10, 32), new THREE.MeshBasicMaterial({ color: "#ffe4e6" }));
+          ring.rotation.x = Math.PI / 2; ring.position.y = -0.02 + i * 0.44; grp.add(ring);
+        }
+        const hitBox = new THREE.Mesh(new THREE.CylinderGeometry(0.96, 0.96, 1.45, 16), new THREE.MeshBasicMaterial({ visible: false }));
+        hitBox.position.y = 0.25; grp.add(hitBox);
+        hitMesh = hitBox;
+      } else if (n.shape === "turbine_gear") {
+        const base = new THREE.Mesh(
+          new THREE.CylinderGeometry(1.05, 1.15, 0.34, 24),
+          new THREE.MeshStandardMaterial({ color: n.color, emissive: n.color, emissiveIntensity: 0.35, roughness: 0.3, metalness: 0.6 })
+        );
+        base.position.y = -0.25; grp.add(base);
+
+        const torus = new THREE.Mesh(
+          new THREE.TorusGeometry(0.76, 0.12, 14, 32),
+          new THREE.MeshStandardMaterial({ color: "#fde68a", emissive: n.color, emissiveIntensity: 0.9, roughness: 0.2 })
+        );
+        torus.rotation.x = Math.PI / 2; torus.position.y = 0.15; grp.add(torus);
+        animatedParts.push({ mesh: torus, type: "spin_z" });
+
+        const beam = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.24, 0.24, 1.05, 20),
+          new THREE.MeshStandardMaterial({ color: "#ffffff", emissive: n.color, emissiveIntensity: 1.25 })
+        );
+        beam.position.y = 0.32; grp.add(beam);
+        hitMesh = base;
+      } else if (n.shape === "holo_screen") {
+        const body = new THREE.Mesh(
+          new THREE.BoxGeometry(1.75, 0.5, 1.35),
+          new THREE.MeshStandardMaterial({ color: n.color, emissive: n.color, emissiveIntensity: 0.35, roughness: 0.28, metalness: 0.55 })
+        );
+        body.position.y = -0.16; grp.add(body);
+
+        const screen = new THREE.Mesh(
+          new THREE.PlaneGeometry(1.65, 1.02),
+          new THREE.MeshBasicMaterial({ map: createHoloScreenTexture(n.color, n.name), transparent: true, opacity: 0.94, side: THREE.DoubleSide })
+        );
+        screen.position.set(0, 0.72, -0.12); screen.rotation.x = -0.22; grp.add(screen);
+        hitMesh = body;
+      } else if (n.shape === "circuit_chip") {
+        const chip = new THREE.Mesh(
+          new THREE.BoxGeometry(1.68, 0.4, 1.45),
+          new THREE.MeshStandardMaterial({ color: n.color, emissive: n.color, emissiveIntensity: 0.38, roughness: 0.25, metalness: 0.65 })
+        );
+        chip.position.y = -0.18;
+        chip.add(new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(1.7, 0.42, 1.47)), new THREE.LineBasicMaterial({ color: "#e2e8f0", transparent: true, opacity: 0.55 })));
+        grp.add(chip);
+
+        const pinGeo = new THREE.BoxGeometry(0.08, 0.14, 0.22);
+        const pinMat = new THREE.MeshStandardMaterial({ color: "#cbd5e1", metalness: 0.9, roughness: 0.2 });
+        for (let px = -0.6; px <= 0.6; px += 0.3) {
+          const p1 = new THREE.Mesh(pinGeo, pinMat); p1.position.set(px, -0.26, 0.8); grp.add(p1);
+          const p2 = new THREE.Mesh(pinGeo, pinMat); p2.position.set(px, -0.26, -0.8); grp.add(p2);
+        }
+        const c1 = new THREE.Mesh(new THREE.BoxGeometry(1.05, 0.05, 0.1), new THREE.MeshBasicMaterial({ color: "#ffffff" }));
+        c1.position.y = 0.05; c1.rotation.y = Math.PI / 4;
+        const c2 = c1.clone(); c2.rotation.y = -Math.PI / 4;
+        grp.add(c1, c2);
+        hitMesh = chip;
+      } else {
+        // glass_pod
+        const pod = new THREE.Mesh(
+          new THREE.BoxGeometry(1.6, 1.25, 1.42),
+          new THREE.MeshStandardMaterial({ color: n.color, emissive: n.color, emissiveIntensity: 0.2, roughness: 0.18, transparent: true, opacity: 0.34 })
+        );
+        pod.position.y = 0.2;
+        pod.add(new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(1.6, 1.25, 1.42)), new THREE.LineBasicMaterial({ color: n.color, transparent: true, opacity: 0.85 })));
+        grp.add(pod);
+
+        const coreColors = ["#38bdf8", "#a855f7", "#34d399"];
+        [-0.4, 0, 0.4].forEach((ox, idx) => {
+          const cell = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.16, 0.16, 0.78, 16),
+            new THREE.MeshStandardMaterial({ color: "#ffffff", emissive: coreColors[idx], emissiveIntensity: 1.0 })
+          );
+          cell.position.set(ox, 0.15, 0); grp.add(cell);
+        });
+        hitMesh = pod;
+      }
+
+      const ring = new THREE.Mesh(
+        new THREE.RingGeometry(1.22, 1.44, 36),
+        new THREE.MeshBasicMaterial({ color: n.color, side: THREE.DoubleSide, transparent: true, opacity: 0 })
+      );
+      ring.rotation.x = -Math.PI / 2; ring.position.y = -0.64;
+      grp.add(ring);
+      pulseRings.push({ id: n.id, mesh: ring, baseColor: n.color });
+
+      const lbl = createSpriteLabel(n.name, "rgba(9, 15, 29, 0.92)", n.color, "#f8fafc", 3.8, 0.66, 25);
+      lbl.position.y = 1.64; grp.add(lbl);
+
+      hitMesh.userData = { nodeData: n };
+      clickableNodeMeshes.push(hitMesh);
+      scene.add(grp);
+      nodeGroupMap.set(n.id, grp);
+
+      // 子模块 3D 爆炸视图组
+      if (n.subModules && n.subModules.length) {
+        const sGrp = new THREE.Group();
+        sGrp.position.set(n.pos[0], n.pos[1] + 0.3, n.pos[2]);
+        sGrp.visible = false;
+        scene.add(sGrp);
+
+        n.subModules.forEach((sm, idx) => {
+          const sGeo = idx % 2 === 0 ? new THREE.BoxGeometry(0.46, 0.36, 0.46) : new THREE.OctahedronGeometry(0.3, 0);
+          const sMesh = new THREE.Mesh(sGeo, new THREE.MeshStandardMaterial({
+            color: sm.color, emissive: sm.color, emissiveIntensity: 0.55, roughness: 0.2, metalness: 0.5, transparent: true, opacity: 0.92
+          }));
+          sMesh.userData = { subModule: sm, parentNode: n, targetOffset: new THREE.Vector3(...sm.offset), phase: idx * 1.3 };
+          sMesh.add(new THREE.LineSegments(new THREE.EdgesGeometry(sGeo), new THREE.LineBasicMaterial({ color: "#ffffff", transparent: true, opacity: 0.5 })));
+          sGrp.add(sMesh);
+
+          const sLbl = createSpriteLabel(sm.name, "rgba(9, 15, 29, 0.94)", sm.color, "#f1f5f9", 2.8, 0.48, 23);
+          sLbl.position.set(0, 0.56, 0); sMesh.add(sLbl);
+
+          const sRing = new THREE.Mesh(
+            new THREE.RingGeometry(0.42, 0.52, 20),
+            new THREE.MeshBasicMaterial({ color: "#ffffff", side: THREE.DoubleSide, transparent: true, opacity: 0 })
+          );
+          sRing.rotation.x = -Math.PI / 2; sRing.position.y = -0.32; sMesh.add(sRing);
+          subModuleRingMap.set(sm.id, sRing);
+
+          const lGeo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, 0, 0), new THREE.Vector3(...sm.offset)]);
+          const line = new THREE.Line(lGeo, new THREE.LineDashedMaterial({ color: sm.color, dashSize: 0.18, gapSize: 0.1, transparent: true, opacity: 0.7 }));
+          line.computeLineDistances(); line.userData = { targetMesh: sMesh };
+          sGrp.add(line);
+
+          subModuleMeshes.push(sMesh);
+        });
+        subModuleGroupMap.set(n.id, sGrp);
+      }
+    }
+
+    SCENE_DATA.nodes.forEach(buildSculpture);
+
+    // 3) 双层霓虹数据流光管
+    const edgeCurveMap = new Map();
+    SCENE_DATA.edges.forEach(([from, to, color]) => {
+      const g1 = nodeGroupMap.get(from), g2 = nodeGroupMap.get(to);
+      if (!g1 || !g2) return;
+      const p1 = g1.position.clone(); p1.y += 0.1;
+      const p2 = g2.position.clone(); p2.y += 0.1;
+      const mid = p1.clone().add(p2).multiplyScalar(0.5);
+      mid.y += Math.max(0.75, p1.distanceTo(p2) * 0.12);
+      const curve = new THREE.QuadraticBezierCurve3(p1, mid, p2);
+
+      scene.add(new THREE.Mesh(new THREE.TubeGeometry(curve, 24, 0.025, 6, false), new THREE.MeshBasicMaterial({ color: "#ffffff", transparent: true, opacity: 0.45 })));
+      scene.add(new THREE.Mesh(new THREE.TubeGeometry(curve, 24, 0.085, 8, false), new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.24, blending: THREE.AdditiveBlending, depthWrite: false })));
+      edgeCurveMap.set(`${from}->${to}`, curve);
+      edgeCurveMap.set(`${to}->${from}`, new THREE.QuadraticBezierCurve3(p2, mid, p1));
+    });
+
+    function getFlowCurve(from, to) {
+      const c = edgeCurveMap.get(`${from}->${to}`);
+      if (c) return c;
+      const g1 = nodeGroupMap.get(from), g2 = nodeGroupMap.get(to);
+      if (!g1 || !g2) return null;
+      const p1 = g1.position.clone(), p2 = g2.position.clone();
+      const mid = p1.clone().add(p2).multiplyScalar(0.5);
+      mid.y += Math.max(1.2, p1.distanceTo(p2) * 0.18);
+      return new THREE.QuadraticBezierCurve3(p1, mid, p2);
+    }
+
+    // 3 个带光晕能量光球 + 路径中段编号徽章
+    const flowOrbs = [];
+    for (let i = 0; i < 3; i++) {
+      const orb = new THREE.Mesh(new THREE.SphereGeometry(0.18, 14, 14), new THREE.MeshBasicMaterial({ color: "#ffffff" }));
+      const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: getGlowTexture("#38bdf8"), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
+      halo.scale.set(1.55, 1.55, 1); orb.add(halo);
+      scene.add(orb);
+      flowOrbs.push({ mesh: orb, offset: i * 0.33 });
+    }
+    let stepBadgeSprite = null;
+    function updateStepBadge(curve, text) {
+      if (stepBadgeSprite) { scene.remove(stepBadgeSprite); stepBadgeSprite = null; }
+      if (!curve || !text) return;
+      stepBadgeSprite = createSpriteLabel(text, "rgba(15, 23, 42, 0.94)", "#38bdf8", "#7dd3fc", 3.1, 0.56, 24);
+      const midPt = curve.getPointAt(0.5);
+      stepBadgeSprite.position.set(midPt.x, midPt.y + 0.72, midPt.z);
+      scene.add(stepBadgeSprite);
+    }
+
+    // =========================================================================
+    // 4. HUD 状态管理与交互
+    // =========================================================================
+    let currentScenarioIdx = 0;
+    let currentStepIdx = 0;
+    let isPlaying = true;
+    let stepTimer = 0;
+    const STEP_DURATION = 3.2;
+    let waitingSpeech = false;
+    let subModuleMode = "click"; // "click" | "all" | "off"
+    let selectedNodeId = "ae_event_loop";
+    let selectedSubModuleId = null;
+    let activeFlowCurve = null;
+    let activeFromId = null;
+    let activeToId = null;
+    let targetCamPos = null;
+    let targetLookAt = null;
+    const quizPicked = {};
+
+    function flyToNode(nodeId) {
+      const n = SCENE_DATA.nodes.find(x => x.id === nodeId);
+      if (!n) return;
+      targetLookAt = new THREE.Vector3(n.pos[0], n.pos[1] + 0.5, n.pos[2]);
+      targetCamPos = new THREE.Vector3(n.pos[0] + 6.5, n.pos[1] + 9.5, n.pos[2] + 11.5);
+    }
+
+    function updateSubModuleVisibility() {
+      subModuleGroupMap.forEach((grp, id) => {
+        if (subModuleMode === "all") grp.visible = true;
+        else if (subModuleMode === "click") grp.visible = (id === selectedNodeId);
+        else grp.visible = false;
+      });
+      document.getElementById("pill-explode").classList.toggle("active", subModuleMode === "all");
+      document.getElementById("pill-3d").classList.toggle("active", subModuleMode !== "all");
+    }
+
+    function switchRightTab(rtab) {
+      document.querySelectorAll(".right-tab").forEach(b => b.classList.toggle("active", b.dataset.rtab === rtab));
+      ["detail", "step", "cheat", "quiz"].forEach(t => document.getElementById(`rpanel-${t}`).classList.toggle("hidden", t !== rtab));
+      document.getElementById("right-panel").classList.remove("hidden");
+      document.getElementById("btn-expand-right").classList.add("hidden");
+    }
+
+    function renderHealthList() {
+      const sc = SCENE_DATA.scenarios[currentScenarioIdx];
+      document.getElementById("metric-qps").textContent = sc.metrics.qps;
+      document.getElementById("metric-p99").textContent = sc.metrics.p99;
+      document.getElementById("metric-hit").textContent = sc.metrics.hit;
+      document.getElementById("metric-frag").textContent = sc.metrics.frag;
+      const pill = document.getElementById("ai-status-pill");
+      pill.textContent = sc.metrics.status;
+      pill.className = "text-[9.5px] px-1.5 py-0.5 rounded border " + (
+        sc.metrics.status === "CRITICAL" ? "bg-rose-500/20 text-rose-300 border-rose-500/40" :
+        (sc.metrics.status === "FAILOVER" ? "bg-amber-500/20 text-amber-300 border-amber-500/40" : "bg-emerald-500/20 text-emerald-300 border-emerald-500/30")
+      );
+
+      document.getElementById("health-list").innerHTML = SCENE_DATA.zones.map(z => {
+        const items = SCENE_DATA.nodes.filter(n => n.zone === z.id);
+        return `
+          <div class="space-y-1">
+            <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400 px-1">${z.name}</div>
+            ${items.map(n => {
+              const st = sc.faultNodes[n.id] || n.healthStatus || "ok";
+              const dot = st === "error" ? "bg-rose-500 shadow-[0_0_8px_#f43f5e]" : (st === "warn" ? "bg-amber-400 shadow-[0_0_8px_#fbbf24]" : "bg-emerald-400 shadow-[0_0_6px_#34d399]");
+              const act = n.id === selectedNodeId ? "bg-sky-500/20 border-sky-500/50 text-white" : "bg-slate-900/55 border-slate-800/80 text-slate-300 hover:bg-slate-800/80";
+              return `
+                <button data-nid="${n.id}" class="health-btn w-full flex items-center justify-between px-2 py-1.5 rounded-lg border text-[11px] transition cursor-pointer ${act}">
+                  <span class="flex items-center gap-2 truncate">
+                    <span class="w-2 h-2 rounded-full shrink-0 ${dot}"></span>
+                    <span class="truncate">${n.name}</span>
+                  </span>
+                  <span class="text-[9.5px] font-mono ${st === "error" ? "text-rose-400" : (st === "warn" ? "text-amber-300" : "text-slate-400")}">${st === "error" ? "ERR" : n.latency}</span>
+                </button>`;
+            }).join("")}
+          </div>`;
+      }).join("");
+
+      document.querySelectorAll(".health-btn").forEach(b => {
+        b.onclick = () => {
+          const nid = b.dataset.nid;
+          renderNodeDetail(nid);
+          flyToNode(nid);
+          switchRightTab("detail");
+          const nd = SCENE_DATA.nodes.find(x => x.id === nid);
+          if (nd && voiceEnabled) speakText(nd.voiceText);
+        };
+      });
+    }
+
+    function renderNodeDetail(nodeId) {
+      const n = SCENE_DATA.nodes.find(x => x.id === nodeId);
+      if (!n) return;
+      selectedNodeId = nodeId;
+      selectedSubModuleId = null;
+      updateSubModuleVisibility();
+      renderHealthList();
+
+      const subsHtml = (n.subModules && n.subModules.length)
+        ? `<div class="pt-2 border-t border-slate-700/60 space-y-1.5">
+            <div class="text-[10px] font-semibold text-indigo-300">内部子模块（点击联动 3D 高亮与语音）</div>
+            ${n.subModules.map(sm => `
+              <button data-sm="${sm.id}" class="sm-btn w-full text-left px-2.5 py-1.5 rounded-lg bg-slate-900/80 hover:bg-slate-800 border border-slate-700/70 hover:border-sky-500/60 transition cursor-pointer">
+                <div class="text-[11px] font-semibold text-white flex items-center gap-1.5">
+                  <span class="w-2 h-2 rounded-full" style="background:${sm.color}"></span>${sm.name}
+                </div>
+                <div class="text-[10px] text-slate-400 truncate">${sm.role}</div>
+              </button>`).join("")}
+          </div>` : "";
+
+      document.getElementById("rpanel-detail").innerHTML = `
+        <div class="flex items-start justify-between gap-2">
+          <div>
+            <span class="inline-block text-[10px] px-2 py-0.5 rounded-full bg-sky-500/20 text-sky-300 border border-sky-500/30 mb-1">${n.protocol}</span>
+            <h2 class="text-sm font-bold text-white">${n.name}</h2>
+            <div class="text-[10.5px] text-slate-400">${n.subtitle}</div>
+          </div>
+          <button id="btn-spk-node" class="px-2 py-1 rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-[10px] shrink-0 cursor-pointer">🔊 朗读</button>
+        </div>
+        <p class="text-[11px] text-slate-200 leading-relaxed">${n.role}</p>
+        <div class="bg-emerald-950/40 rounded-lg p-2 border border-emerald-500/35 text-[11px] text-emerald-200"><strong>核心参数：</strong>${n.params}</div>
+        <div class="bg-rose-950/45 rounded-lg p-2 border border-rose-500/35 text-[11px] text-rose-200"><strong>生产避坑：</strong>${n.pitfalls}</div>
+        ${subsHtml}
+      `;
+
+      document.getElementById("btn-spk-node").onclick = () => {
+        const p = voiceEnabled; voiceEnabled = true;
+        speakText(n.voiceText, () => { if (!p) voiceEnabled = false; });
+      };
+      document.querySelectorAll(".sm-btn").forEach(b => {
+        b.onclick = () => {
+          const sm = n.subModules.find(x => x.id === b.dataset.sm);
+          if (sm) renderSubModuleDetail(n, sm);
+        };
+      });
+    }
+
+    function renderSubModuleDetail(parent, sm) {
+      selectedNodeId = parent.id;
+      selectedSubModuleId = sm.id;
+      activeFromId = parent.id;
+      activeToId = parent.id;
+      updateSubModuleVisibility();
+
+      document.getElementById("rpanel-detail").innerHTML = `
+        <button id="btn-back-node" class="text-[10.5px] text-sky-400 hover:underline cursor-pointer">← 返回父组件：${parent.name}</button>
+        <div class="flex items-start justify-between gap-2">
+          <h2 class="text-sm font-bold text-white flex items-center gap-1.5">
+            <span class="w-2.5 h-2.5 rounded-full" style="background:${sm.color}"></span>${sm.name}
+          </h2>
+          <button id="btn-spk-sm" class="px-2 py-1 rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-[10px] shrink-0 cursor-pointer">🔊 朗读</button>
+        </div>
+        <div class="bg-slate-900/75 rounded-lg p-2.5 border border-slate-700/60 text-[11px] text-slate-200"><strong>职责：</strong>${sm.role}</div>
+        <p class="text-[11px] text-slate-300 leading-relaxed">${sm.detail}</p>
+        <div class="bg-emerald-950/40 rounded-lg p-2 border border-emerald-500/35 text-[11px] text-emerald-200"><strong>要点：</strong>${sm.params}</div>
+      `;
+
+      document.getElementById("btn-back-node").onclick = () => renderNodeDetail(parent.id);
+      const txt = `${parent.name} 子模块 ${sm.name}。${sm.role}。${sm.detail}`;
+      document.getElementById("btn-spk-sm").onclick = () => {
+        const p = voiceEnabled; voiceEnabled = true;
+        speakText(txt, () => { if (!p) voiceEnabled = false; });
+      };
+      if (voiceEnabled) speakText(txt);
+    }
+
+    function applyStep(idx, allowSpeak) {
+      const sc = SCENE_DATA.scenarios[currentScenarioIdx];
+      currentStepIdx = ((idx % sc.steps.length) + sc.steps.length) % sc.steps.length;
+      const st = sc.steps[currentStepIdx];
+      activeFromId = st.from;
+      activeToId = st.to;
+      activeFlowCurve = getFlowCurve(st.from, st.to);
+      updateStepBadge(activeFlowCurve, st.badge);
+
+      document.getElementById("step-badge").textContent = `Step ${currentStepIdx + 1}/${sc.steps.length}`;
+      document.getElementById("step-title").textContent = st.title;
+      document.getElementById("step-slider").max = sc.steps.length - 1;
+      document.getElementById("step-slider").value = currentStepIdx;
+      document.getElementById("ai-agent-text").textContent = sc.aiSummary;
+
+      document.getElementById("rpanel-step").innerHTML = sc.steps.map((s, i) => `
+        <button data-sidx="${i}" class="step-card w-full text-left p-2 rounded-lg border transition cursor-pointer ${i === currentStepIdx ? "bg-sky-500/20 border-sky-500/60 text-white" : "bg-slate-900/60 border-slate-800 text-slate-400 hover:bg-slate-800/80"}">
+          <div class="text-[11px] font-semibold ${i === currentStepIdx ? "text-sky-300" : "text-slate-200"}">${s.title}</div>
+          <div class="text-[10px] mt-0.5 leading-snug">${s.desc}</div>
+        </button>`).join("");
+      document.querySelectorAll(".step-card").forEach(b => {
+        b.onclick = () => { stepTimer = 0; applyStep(parseInt(b.dataset.sidx, 10), voiceEnabled); };
+      });
+
+      if (allowSpeak && voiceEnabled && st.voice) {
+        waitingSpeech = true;
+        speakText(st.voice, () => {
+          waitingSpeech = false;
+          if (isPlaying) { stepTimer = 0; applyStep(currentStepIdx + 1, true); }
+        });
+      }
+    }
+
+    function renderCheatsheets() {
+      document.getElementById("rpanel-cheat").innerHTML = SCENE_DATA.cheatsheets.map(tbl => `
+        <div class="bg-slate-900/75 rounded-lg p-2.5 border border-slate-700/60 space-y-1.5">
+          <div class="text-[11px] font-bold text-sky-300">${tbl.title}</div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-[10px] text-left border-collapse">
+              <thead><tr class="border-b border-slate-700 text-slate-400">${tbl.headers.map(h => `<th class="py-1 pr-2">${h}</th>`).join("")}</tr></thead>
+              <tbody class="divide-y divide-slate-800 text-slate-200">
+                ${tbl.rows.map(r => `<tr>${r.map(c => `<td class="py-1 pr-2 align-top">${c}</td>`).join("")}</tr>`).join("")}
+              </tbody>
+            </table>
+          </div>
+        </div>`).join("");
+    }
+
+    function renderQuizzes() {
+      const box = document.getElementById("rpanel-quiz");
+      let score = 0;
+      SCENE_DATA.quizzes.forEach((q, i) => { if (quizPicked[i] === q.ans) score++; });
+      box.innerHTML = `<div class="flex items-center justify-between text-[11px] bg-slate-900/80 px-2.5 py-1.5 rounded-lg border border-slate-700/70">
+        <span class="font-semibold text-sky-300">当前得分：${score} / ${SCENE_DATA.quizzes.length}</span>
+        <button id="btn-reset-quiz" class="text-[10px] text-slate-400 hover:text-white cursor-pointer">重新作答</button>
+      </div>`;
+      document.getElementById("btn-reset-quiz").onclick = () => {
+        Object.keys(quizPicked).forEach(k => delete quizPicked[k]);
+        renderQuizzes();
+      };
+
+      SCENE_DATA.quizzes.forEach((item, qi) => {
+        const picked = quizPicked[qi];
+        const card = document.createElement("div");
+        card.className = "bg-slate-900/75 rounded-lg p-2.5 border border-slate-700/60 space-y-1.5";
+        card.innerHTML = `<div class="text-[11px] font-semibold text-white">${item.q}</div>`;
+        item.opts.forEach((opt, oi) => {
+          const btn = document.createElement("button");
+          let cls = "w-full text-left px-2 py-1 rounded-md text-[10.5px] border transition cursor-pointer ";
+          if (picked === undefined) cls += "bg-slate-800 border-slate-700 text-slate-200 hover:border-sky-500";
+          else if (oi === item.ans) cls += "bg-emerald-900/50 border-emerald-500 text-emerald-200";
+          else if (oi === picked) cls += "bg-rose-900/50 border-rose-500 text-rose-200";
+          else cls += "bg-slate-900/40 border-slate-800 text-slate-500";
+          btn.className = cls; btn.textContent = opt;
+          btn.onclick = () => {
+            quizPicked[qi] = oi;
+            activeFromId = item.highlightNodeId;
+            activeToId = item.highlightNodeId;
+            flyToNode(item.highlightNodeId);
+            renderQuizzes();
+            if (voiceEnabled) speakText(item.exp);
+          };
+          card.appendChild(btn);
+        });
+        if (picked !== undefined) {
+          const row = document.createElement("div");
+          row.className = "flex items-start justify-between gap-2 text-[10px] " + (picked === item.ans ? "text-emerald-300" : "text-amber-300");
+          row.innerHTML = `<span>${picked === item.ans ? "✓ 正确：" : "✗ 解析："}${item.exp}</span>`;
+          const spk = document.createElement("button");
+          spk.className = "shrink-0 px-1.5 py-0.5 rounded bg-sky-700/80 hover:bg-sky-600 text-white text-[9.5px] cursor-pointer";
+          spk.textContent = "🔊";
+          spk.onclick = () => {
+            const p = voiceEnabled; voiceEnabled = true;
+            speakText(item.exp, () => { if (!p) voiceEnabled = false; });
+          };
+          row.appendChild(spk); card.appendChild(row);
+        }
+        box.appendChild(card);
+      });
+    }
+
+    // 绑定所有 HUD 控件事件
+    const scSelect = document.getElementById("scenario-select");
+    SCENE_DATA.scenarios.forEach((s, i) => {
+      const o = document.createElement("option");
+      o.value = i; o.textContent = s.name; scSelect.appendChild(o);
+    });
+    scSelect.onchange = e => {
+      currentScenarioIdx = parseInt(e.target.value, 10);
+      stepTimer = 0; renderHealthList(); applyStep(0, voiceEnabled);
+    };
+
+    document.querySelectorAll(".nav-tab").forEach(b => {
+      b.onclick = () => {
+        document.querySelectorAll(".nav-tab").forEach(x => x.classList.remove("active"));
+        b.classList.add("active");
+        const m = b.dataset.mode;
+        if (m === "topology") switchRightTab("detail");
+        else if (m === "trace") switchRightTab("step");
+        else if (m === "quiz") switchRightTab("quiz");
+      };
+    });
+    document.querySelectorAll(".right-tab").forEach(b => { b.onclick = () => switchRightTab(b.dataset.rtab); });
+
+    const subModeBtn = document.getElementById("btn-submodule-mode");
+    const subOrder = ["click", "all", "off"];
+    const subLabels = { click: "子模块: 按点击展开", all: "子模块: 全部展开", off: "子模块: 全部收起" };
+    subModeBtn.onclick = () => {
+      subModuleMode = subOrder[(subOrder.indexOf(subModuleMode) + 1) % subOrder.length];
+      subModeBtn.textContent = subLabels[subModuleMode];
+      updateSubModuleVisibility();
+    };
+
+    document.getElementById("btn-voice-toggle").onclick = () => {
+      voiceEnabled = !voiceEnabled;
+      document.getElementById("voice-label").textContent = voiceEnabled ? "语音: 开" : "语音: 关";
+      if (!voiceEnabled) { stopSpeaking(); waitingSpeech = false; }
+      else applyStep(currentStepIdx, true);
+    };
+    document.getElementById("voice-speed").onchange = e => { voiceRate = parseFloat(e.target.value); };
+
+    document.getElementById("btn-play").onclick = () => {
+      isPlaying = !isPlaying;
+      document.getElementById("play-icon").textContent = isPlaying ? "⏸" : "▶";
+      if (!isPlaying) stopSpeaking();
+    };
+    document.getElementById("btn-prev").onclick = () => { stepTimer = 0; applyStep(currentStepIdx - 1, voiceEnabled); };
+    document.getElementById("btn-next").onclick = () => { stepTimer = 0; applyStep(currentStepIdx + 1, voiceEnabled); };
+    document.getElementById("step-slider").oninput = e => { stepTimer = 0; applyStep(parseInt(e.target.value, 10), voiceEnabled); };
+
+    document.getElementById("btn-reset-cam").onclick = () => { targetCamPos = DEFAULT_CAM_POS.clone(); targetLookAt = DEFAULT_TARGET.clone(); };
+    document.getElementById("btn-zoom-in").onclick = () => camera.position.lerp(controls.target, 0.22);
+    document.getElementById("btn-zoom-out").onclick = () => camera.position.add(camera.position.clone().sub(controls.target).multiplyScalar(0.25));
+
+    document.getElementById("btn-collapse-left").onclick = () => { document.getElementById("left-panel").classList.add("hidden"); document.getElementById("btn-expand-left").classList.remove("hidden"); };
+    document.getElementById("btn-expand-left").onclick = () => { document.getElementById("left-panel").classList.remove("hidden"); document.getElementById("btn-expand-left").classList.add("hidden"); };
+    document.getElementById("btn-collapse-right").onclick = () => { document.getElementById("right-panel").classList.add("hidden"); document.getElementById("btn-expand-right").classList.remove("hidden"); };
+    document.getElementById("btn-expand-right").onclick = () => { document.getElementById("right-panel").classList.remove("hidden"); document.getElementById("btn-expand-right").classList.add("hidden"); };
+
+    const jsonModal = document.getElementById("json-modal");
+    document.getElementById("json-content").textContent = JSON.stringify(SCENE_DATA, null, 2);
+    document.getElementById("btn-json").onclick = () => jsonModal.classList.remove("hidden");
+    document.getElementById("pill-json").onclick = () => jsonModal.classList.remove("hidden");
+    document.getElementById("btn-close-json").onclick = () => jsonModal.classList.add("hidden");
+    document.getElementById("btn-close-json-2").onclick = () => jsonModal.classList.add("hidden");
+    document.getElementById("pill-3d").onclick = () => { subModuleMode = "click"; subModeBtn.textContent = subLabels.click; updateSubModuleVisibility(); };
+    document.getElementById("pill-explode").onclick = () => { subModuleMode = "all"; subModeBtn.textContent = subLabels.all; updateSubModuleVisibility(); };
+    document.getElementById("btn-copy-json").onclick = () => {
+      const ta = document.createElement("textarea");
+      ta.value = document.getElementById("json-content").textContent;
+      document.body.appendChild(ta); ta.select(); document.execCommand("copy"); document.body.removeChild(ta);
+      const b = document.getElementById("btn-copy-json");
+      b.textContent = "已复制 ✓";
+      setTimeout(() => b.textContent = "复制 JSON", 1500);
+    };
+
+    // Raycaster 点击 3D 组件与子模块
+    const raycaster = new THREE.Raycaster();
+    const pointer = new THREE.Vector2();
+    let downPos = { x: 0, y: 0 };
+    renderer.domElement.addEventListener("pointerdown", e => {
+      downPos = { x: e.clientX, y: e.clientY };
+      targetCamPos = null; targetLookAt = null;
+    });
+    renderer.domElement.addEventListener("pointerup", e => {
+      if (Math.hypot(e.clientX - downPos.x, e.clientY - downPos.y) > 6) return;
+      pointer.x = (e.clientX / window.innerWidth) * 2 - 1;
+      pointer.y = -(e.clientY / window.innerHeight) * 2 + 1;
+      raycaster.setFromCamera(pointer, camera);
+
+      const visibleSubs = subModuleMeshes.filter(m => m.parent && m.parent.visible);
+      const subHits = raycaster.intersectObjects(visibleSubs, false);
+      if (subHits.length > 0) {
+        const ud = subHits[0].object.userData;
+        renderSubModuleDetail(ud.parentNode, ud.subModule);
+        switchRightTab("detail");
+        return;
+      }
+
+      const hits = raycaster.intersectObjects(clickableNodeMeshes, false);
+      if (hits.length > 0) {
+        const nd = hits[0].object.userData.nodeData;
+        activeFromId = nd.id; activeToId = nd.id;
+        renderNodeDetail(nd.id);
+        switchRightTab("detail");
+        if (voiceEnabled && nd.voiceText) speakText(nd.voiceText);
+      }
+    });
+
+    window.addEventListener("resize", () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    // =========================================================================
+    // 5. 渲染动画循环
+    // =========================================================================
+    const clock = new THREE.Clock();
+    function animate() {
+      requestAnimationFrame(animate);
+      const dt = Math.min(clock.getDelta(), 0.1);
+      const tNow = clock.elapsedTime;
+
+      if (targetCamPos && targetLookAt) {
+        camera.position.lerp(targetCamPos, Math.min(1, dt * 4.5));
+        controls.target.lerp(targetLookAt, Math.min(1, dt * 4.5));
+        if (camera.position.distanceTo(targetCamPos) < 0.15) { targetCamPos = null; targetLookAt = null; }
+      }
+      controls.update();
+
+      animatedParts.forEach(p => {
+        if (p.type === "spin_float") { p.mesh.rotation.y += dt * 0.9; p.mesh.position.y = p.baseY + Math.sin(tNow * 2.4) * 0.08; }
+        else if (p.type === "spin_z") { p.mesh.rotation.z += dt * 0.85; }
+      });
+
+      if (isPlaying && !waitingSpeech) {
+        stepTimer += dt;
+        if (stepTimer >= STEP_DURATION) { stepTimer = 0; applyStep(currentStepIdx + 1, voiceEnabled); }
+      }
+
+      if (activeFlowCurve) {
+        flowOrbs.forEach(o => {
+          o.mesh.visible = true;
+          o.mesh.position.copy(activeFlowCurve.getPointAt((tNow * 0.42 + o.offset) % 1));
+        });
+      } else {
+        flowOrbs.forEach(o => o.mesh.visible = false);
+      }
+
+      const faultMap = SCENE_DATA.scenarios[currentScenarioIdx].faultNodes || {};
+      pulseRings.forEach(r => {
+        const fState = faultMap[r.id];
+        const isHit = r.id === activeFromId || r.id === activeToId || r.id === selectedNodeId;
+        if (fState) {
+          r.mesh.material.color.set(fState === "error" ? "#f43f5e" : "#fbbf24");
+          const s = 1 + 0.2 * Math.sin(tNow * 7);
+          r.mesh.scale.set(s, s, 1);
+          r.mesh.material.opacity = 0.55 + 0.4 * Math.sin(tNow * 7);
+        } else if (isHit) {
+          r.mesh.material.color.set(r.baseColor);
+          const s = 1 + 0.14 * Math.sin(tNow * 4.5);
+          r.mesh.scale.set(s, s, 1);
+          r.mesh.material.opacity = 0.45 + 0.3 * Math.sin(tNow * 4.5);
+        } else {
+          r.mesh.material.opacity = 0;
+        }
+      });
+
+      subModuleGroupMap.forEach(grp => {
+        grp.children.forEach(child => {
+          if (child.isMesh && child.userData.targetOffset) {
+            const target = grp.visible ? child.userData.targetOffset : new THREE.Vector3(0, 0, 0);
+            child.position.lerp(target, Math.min(1, dt * 8));
+            if (grp.visible) {
+              child.position.y += Math.sin(tNow * 2.5 + child.userData.phase) * 0.002;
+              child.rotation.y += dt * 0.5;
+            }
+          } else if (child.isLine && child.userData.targetMesh) {
+            const attr = child.geometry.attributes.position;
+            const tp = child.userData.targetMesh.position;
+            attr.setXYZ(1, tp.x, tp.y, tp.z);
+            attr.needsUpdate = true;
+            child.computeLineDistances();
+          }
+        });
+      });
+
+      subModuleRingMap.forEach((ring, smId) => {
+        ring.material.opacity = smId === selectedSubModuleId ? (0.65 + 0.3 * Math.sin(tNow * 6)) : 0;
+      });
+
+      renderer.render(scene, camera);
+    }
+
+    window.onload = function () {
+      renderNodeDetail("ae_event_loop");
+      renderCheatsheets();
+      renderQuizzes();
+      applyStep(0, false);
+      animate();
+    };
+  </script>
+</body>
+</html>
