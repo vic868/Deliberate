@@ -1,0 +1,1348 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LangChain + RAG 对话系统 3D 架构与数据流沙盘</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; user-select: none; }
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
+      background: radial-gradient(circle at 50% 42%, #13223d 0%, #09101f 68%, #04070f 100%);
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+      color: #e2e8f0;
+    }
+    #canvas-container { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 1; }
+    .glass-panel {
+      background: rgba(11, 18, 34, 0.78);
+      backdrop-filter: blur(15px);
+      -webkit-backdrop-filter: blur(15px);
+      border: 1px solid rgba(148, 163, 184, 0.22);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.52), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+    }
+    .nav-tab {
+      position: relative; color: #94a3b8; transition: color 0.2s; white-space: nowrap;
+    }
+    .nav-tab:hover { color: #f1f5f9; }
+    .nav-tab.active { color: #38bdf8; font-weight: 600; }
+    .nav-tab.active::after {
+      content: ""; position: absolute; left: 0; right: 0; bottom: -7px; height: 2px;
+      background: linear-gradient(90deg, #38bdf8, #a855f7, #ec4899);
+      box-shadow: 0 0 8px rgba(56, 189, 248, 0.85); border-radius: 2px;
+    }
+    .pill-btn {
+      border: 1px solid rgba(148, 163, 184, 0.28);
+      background: rgba(30, 41, 59, 0.78);
+      color: #cbd5e1;
+      transition: all 0.2s;
+    }
+    .pill-btn:hover { background: rgba(51, 65, 85, 0.88); color: #fff; }
+    .pill-btn.active {
+      background: rgba(56, 189, 248, 0.22);
+      border-color: rgba(56, 189, 248, 0.65);
+      color: #ffffff;
+    }
+    .right-tab.active {
+      background: linear-gradient(90deg, #0284c7, #6366f1);
+      color: #ffffff;
+      border-color: transparent;
+    }
+    .wave-bar {
+      display: inline-block; width: 2.5px; height: 9px; margin: 0 1px;
+      background: #38bdf8; border-radius: 2px;
+      animation: wavePulse 0.8s infinite ease-in-out;
+    }
+    .wave-bar:nth-child(2) { animation-delay: 0.15s; }
+    .wave-bar:nth-child(3) { animation-delay: 0.3s; }
+    .wave-bar:nth-child(4) { animation-delay: 0.45s; }
+    .wave-paused .wave-bar { animation: none; height: 3px; background: #64748b; }
+    @keyframes wavePulse { 0%, 100% { height: 3px; } 50% { height: 13px; } }
+    input[type="range"].cyber-slider {
+      -webkit-appearance: none; appearance: none; height: 5px; border-radius: 999px;
+      background: linear-gradient(90deg, #38bdf8 0%, #a855f7 55%, #ec4899 100%);
+      outline: none;
+    }
+    input[type="range"].cyber-slider::-webkit-slider-thumb {
+      -webkit-appearance: none; appearance: none; width: 14px; height: 14px; border-radius: 50%;
+      background: #38bdf8; border: 2px solid #e0f2fe;
+      box-shadow: 0 0 10px rgba(56, 189, 248, 0.9); cursor: pointer;
+    }
+    .cinema-hidden { opacity: 0 !important; pointer-events: none !important; transform: translateY(-8px); }
+    .hud-transition { transition: opacity 0.25s ease, transform 0.25s ease; }
+    pre, code { user-select: text; }
+    ::-webkit-scrollbar { width: 4px; height: 4px; }
+    ::-webkit-scrollbar-track { background: rgba(15, 23, 42, 0.3); }
+    ::-webkit-scrollbar-thumb { background: rgba(100, 116, 139, 0.5); border-radius: 3px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(148, 163, 184, 0.85); }
+  </style>
+</head>
+<body>
+  <!-- 3D 渲染画布 -->
+  <div id="canvas-container"></div>
+
+  <!-- Toast 非阻塞提示 -->
+  <div id="toast-box" class="hidden fixed top-24 left-1/2 -translate-x-1/2 z-50 glass-panel rounded-xl px-4 py-2 text-xs font-medium text-emerald-200 border border-emerald-500/45"></div>
+
+  <!-- 顶部双层磨砂导航栏 -->
+  <header id="top-header" class="fixed top-0 left-0 right-0 z-30 glass-panel border-t-0 border-x-0 hud-transition">
+    <div class="px-4 py-2 flex flex-wrap items-center justify-between gap-2 border-b border-slate-700/50">
+      <div class="flex items-center gap-2.5">
+        <div class="w-7 h-7 rounded-lg bg-gradient-to-br from-sky-500 via-purple-500 to-pink-500 flex items-center justify-center shadow-[0_0_14px_rgba(168,85,247,0.55)]">
+          <svg class="w-4 h-4 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z" />
+          </svg>
+        </div>
+        <div class="flex items-baseline gap-2 flex-wrap">
+          <span class="text-xs font-bold tracking-wide text-sky-400">LangChain 3D</span>
+          <span class="text-slate-600 text-xs">|</span>
+          <h1 id="main-title" class="text-xs sm:text-sm font-semibold text-slate-100 tracking-tight">LangChain + RAG 对话系统 3D 架构与数据流沙盘</h1>
+          <span id="main-subtitle" class="hidden lg:inline text-[10.5px] text-slate-400"></span>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-1.5">
+        <button id="btn-submodule-mode" type="button" class="pill-btn active px-2.5 py-1 rounded-lg text-[11px] font-medium cursor-pointer">
+          子模块: 点击展开
+        </button>
+
+        <div class="flex items-center gap-1.5 px-2 py-1 rounded-lg bg-slate-900/85 border border-slate-700/80">
+          <button id="btn-voice-toggle" type="button" class="flex items-center gap-1.5 text-[11px] font-medium text-sky-300 hover:text-sky-200 cursor-pointer">
+            <span id="top-wave" class="wave-paused inline-flex items-center h-3.5">
+              <span class="wave-bar"></span><span class="wave-bar"></span><span class="wave-bar"></span><span class="wave-bar"></span>
+            </span>
+            <span id="voice-label">语音: 关</span>
+          </button>
+          <span class="text-slate-700">|</span>
+          <select id="voice-speed" class="bg-transparent text-[10.5px] text-slate-300 focus:outline-none cursor-pointer" title="语速">
+            <option value="0.8" class="bg-slate-900">0.8x</option>
+            <option value="1.0" class="bg-slate-900" selected>1.0x</option>
+            <option value="1.2" class="bg-slate-900">1.2x</option>
+            <option value="1.5" class="bg-slate-900">1.5x</option>
+          </select>
+        </div>
+
+        <button id="btn-fullscreen" type="button" class="pill-btn px-2.5 py-1 rounded-lg text-[11px] font-medium text-amber-300 border-amber-500/35 cursor-pointer" title="全屏 / 纯净模式 (F)">
+          ⛶ 全屏 (F)
+        </button>
+      </div>
+    </div>
+
+    <!-- 第二层：5 大场景切换 Tabs -->
+    <nav id="scenario-tabs" class="px-4 py-1.5 flex items-center gap-5 overflow-x-auto bg-slate-950/40 text-xs"></nav>
+  </header>
+
+  <!-- 左侧悬浮磨砂面板：AI 智能诊断 + 分区组件列表 -->
+  <aside id="left-panel" class="fixed top-[88px] left-3 bottom-[72px] z-20 w-64 glass-panel rounded-xl overflow-hidden flex flex-col hud-transition">
+    <div class="px-3 py-2 border-b border-slate-700/60 flex items-center justify-between bg-slate-900/45">
+      <span class="text-[11px] font-semibold text-slate-200">AI 链路诊断 &amp; 组件状态</span>
+      <button id="btn-collapse-left" type="button" class="text-slate-400 hover:text-white text-xs px-1 cursor-pointer" title="折叠面板">◀</button>
+    </div>
+
+    <div class="p-2.5 overflow-y-auto flex-1 space-y-2.5">
+      <div class="rounded-lg bg-slate-900/80 border border-sky-500/30 p-2.5 space-y-1.5">
+        <div class="flex items-center justify-between">
+          <span class="text-[11px] font-bold text-sky-300 flex items-center gap-1.5">
+            <span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
+            AI 链路诊断
+          </span>
+          <span id="ai-status-badge" class="text-[9.5px] px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">HEALTHY</span>
+        </div>
+        <p id="ai-summary-text" class="text-[10.5px] text-slate-300 leading-relaxed"></p>
+      </div>
+
+      <div id="health-list" class="space-y-2.5"></div>
+    </div>
+  </aside>
+  <button id="btn-expand-left" type="button" class="hidden fixed top-[88px] left-3 z-20 glass-panel rounded-xl px-2.5 py-2 text-[11px] font-semibold text-sky-300 cursor-pointer">
+    组件导航 ▶
+  </button>
+
+  <!-- 右侧悬浮磨砂面板：4 个 Tab -->
+  <aside id="right-panel" class="fixed top-[88px] right-3 bottom-[72px] z-20 w-80 sm:w-[348px] glass-panel rounded-xl overflow-hidden flex flex-col hud-transition">
+    <div class="px-2.5 py-2 border-b border-slate-700/60 flex items-center justify-between gap-1 bg-slate-900/45">
+      <div class="flex flex-1 gap-1">
+        <button data-rtab="detail" type="button" class="right-tab active flex-1 py-1 rounded-lg text-[11px] font-semibold border border-transparent text-slate-300 cursor-pointer">详情</button>
+        <button data-rtab="cheat" type="button" class="right-tab flex-1 py-1 rounded-lg text-[11px] font-semibold border border-transparent text-slate-400 hover:text-white cursor-pointer">速查</button>
+        <button data-rtab="quiz" type="button" class="right-tab flex-1 py-1 rounded-lg text-[11px] font-semibold border border-transparent text-slate-400 hover:text-white cursor-pointer">测验</button>
+        <button data-rtab="json" type="button" class="right-tab flex-1 py-1 rounded-lg text-[11px] font-semibold border border-transparent text-slate-400 hover:text-white cursor-pointer">JSON</button>
+      </div>
+      <button id="btn-collapse-right" type="button" class="text-slate-400 hover:text-white text-xs px-1 cursor-pointer" title="折叠面板">▶</button>
+    </div>
+
+    <div class="p-3 overflow-y-auto flex-1 text-xs space-y-3">
+      <div id="rpanel-detail" class="space-y-3"></div>
+      <div id="rpanel-cheat" class="hidden space-y-3"></div>
+      <div id="rpanel-quiz" class="hidden space-y-3"></div>
+      <div id="rpanel-json" class="hidden space-y-2.5">
+        <button id="btn-copy-json" type="button" class="w-full py-1.5 rounded-lg bg-gradient-to-r from-sky-600 to-indigo-600 hover:from-sky-500 hover:to-indigo-500 text-white text-[11px] font-semibold cursor-pointer">
+          一键复制完整 SCENE_DATA JSON
+        </button>
+        <pre id="json-view" class="bg-slate-950/90 border border-slate-800 rounded-lg p-2.5 text-[10.5px] font-mono text-emerald-300 whitespace-pre-wrap leading-relaxed overflow-x-auto"></pre>
+      </div>
+    </div>
+  </aside>
+  <button id="btn-expand-right" type="button" class="hidden fixed top-[88px] right-3 z-20 glass-panel rounded-xl px-2.5 py-2 text-[11px] font-semibold text-sky-300 cursor-pointer">
+    ◀ 知识面板
+  </button>
+
+  <!-- 底部居中播放控制条 -->
+  <footer class="fixed bottom-3 left-1/2 -translate-x-1/2 z-20 flex flex-col items-center w-[94vw] max-w-2xl pointer-events-none">
+    <div class="glass-panel rounded-xl px-3.5 py-1.5 flex items-center gap-2.5 w-full pointer-events-auto">
+      <button id="btn-play" type="button" title="播放/暂停" class="w-7 h-7 rounded-lg bg-sky-600 hover:bg-sky-500 text-white flex items-center justify-center text-xs cursor-pointer shrink-0">
+        <span id="play-icon">⏸</span>
+      </button>
+      <button id="btn-next" type="button" title="下一步" class="w-7 h-7 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 flex items-center justify-center text-xs cursor-pointer shrink-0">
+        ⏭
+      </button>
+      <input id="step-slider" type="range" min="0" max="9" value="0" class="cyber-slider flex-1 min-w-[80px] cursor-pointer" />
+      <span id="step-label" class="text-[11px] font-medium text-slate-200 truncate max-w-[200px] sm:max-w-[240px]">Step 1</span>
+      <button id="btn-reset-cam" type="button" title="重置视角" class="w-7 h-7 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 flex items-center justify-center text-xs cursor-pointer shrink-0">
+        ↺
+      </button>
+    </div>
+  </footer>
+
+  <!-- 右下角操作提示 -->
+  <div class="hidden xl:flex fixed bottom-3.5 right-3 z-20 glass-panel rounded-lg px-3 py-1.5 text-[10px] text-slate-400 items-center gap-2">
+    <span>拖拽旋转</span><span>·</span>
+    <span>滚轮缩放</span><span>·</span>
+    <span>点击展开子模块</span><span>·</span>
+    <span class="text-amber-300">按 F 全屏</span>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. SCENE_DATA — LangChain + RAG 对话系统纯 JSON 数据源
+    // =========================================================================
+    const SCENE_DATA = {
+      meta: {
+        id: "langchain-rag-v1",
+        title: "LangChain + RAG 对话系统 3D 架构与数据流沙盘",
+        subtitle: "Session Memory · Hybrid RAG · PromptTemplate · LLM · OutputParser"
+      },
+      zones: [
+        { id: "input", name: "1. 用户输入与接入层 (Client / Input)", x: -16.2, z: -1.8, w: 5.4, d: 9.2, color: "#38bdf8" },
+        { id: "memory", name: "2. Session Memory 会话记忆层", x: -7.4, z: -4.2, w: 9.2, d: 7.4, color: "#f59e0b" },
+        { id: "rag", name: "3. RAG 检索增强层", x: -7.4, z: 4.8, w: 10.6, d: 7.6, color: "#10b981" },
+        { id: "llm", name: "4. LLM 提示词与推理层", x: 5.2, z: -2.2, w: 9.4, d: 8.8, color: "#a855f7" },
+        { id: "output", name: "5. 返回整理与输出层", x: 14.8, z: 1.4, w: 6.4, d: 9.6, color: "#ec4899" }
+      ],
+      nodes: [
+        // 1. 用户输入与接入层
+        {
+          id: "user_input", zone: "input", name: "用户输入 / UI", modelType: "chip_router",
+          pos: [-16.2, 0.55, -4.0], color: "#38bdf8",
+          metaphor: "前台点单窗口（带上会员号 session_id）",
+          role: "接收用户自然语言提问，携带 session_id 与历史上下文标记，并维持 SSE 长连接流式接收回答。",
+          params: "session_id、user_id、stream=true (SSE / EventSource)",
+          misconception: "前端不传或随机生成 session_id，会导致后端无法关联任何历史对话记忆。"
+        },
+        {
+          id: "query_rewrite", zone: "input", name: "Query 改写与意图识别", modelType: "turbine_ring",
+          pos: [-16.2, 0.55, 0.4], color: "#0ea5e9",
+          metaphor: "把「它/那个」翻译成全称的速记员",
+          role: "结合会话记忆将指代不明的追问（如“它支持分布式吗？”）改写为完整独立的检索 Query。",
+          params: "create_history_aware_retriever；意图分类：直答 / RAG / 工具调用",
+          misconception: "直接拿含代词的原始追问去查向量库，向量相似度会严重失真、召回完全偏题。"
+        },
+
+        // 2. Session Memory 会话记忆层
+        {
+          id: "session_store", zone: "memory", name: "Session Memory Store", modelType: "disk_stack",
+          pos: [-9.8, 0.42, -4.2], color: "#f59e0b",
+          metaphor: "带索引的会话档案柜（Redis / PG）",
+          role: "基于 session_id 持久化维护多轮对话历史，支持热记忆滑窗与冷历史摘要压缩。",
+          params: "RedisChatMessageHistory / PostgresChatMessageHistory；TTL=24h",
+          misconception: "生产多实例部署绝不能只用内存 dict，重启或负载均衡切机都会立刻失忆。",
+          subModules: [
+            { id: "ms-win", name: "Sliding Window", role: "滑窗保留最近 K 轮对话，控制输入长度" },
+            { id: "ms-sum", name: "Summary Buffer", role: "早期长历史自动压缩为摘要节省 Token" },
+            { id: "ms-tok", name: "Token 预算裁剪", role: "trim_messages 按最大 Token 裁剪旧消息" },
+            { id: "ms-ttl", name: "TTL 过期清理", role: "闲置会话自动过期释放内存/存储" }
+          ]
+        },
+        {
+          id: "memory_manager", zone: "memory", name: "Memory Loader / Saver", modelType: "crystal_core",
+          pos: [-4.8, 0.78, -4.2], color: "#fbbf24",
+          metaphor: "取档案与归档的双臂管理员",
+          role: "RunnableWithMessageHistory 在链调用前自动加载历史，在流式结束后写回本轮 HumanMessage 与 AIMessage。",
+          params: "input_messages_key='input'; history_messages_key='chat_history'",
+          misconception: "并发请求同一 session_id 时若不加锁，可能导致两条消息顺序错乱或覆盖写。",
+          subModules: [
+            { id: "mm-load", name: "load_memory_variables", role: "调用前按 session_id 读取历史消息列表" },
+            { id: "mm-save", name: "save_context", role: "回答结束后持久化本轮 Q&A 消息对" },
+            { id: "mm-run", name: "RunnableWithMessageHistory", role: "LCEL 标准记忆包装器，自动串联读写" },
+            { id: "mm-lock", name: "并发防串话锁", role: "按 session_id 加锁确保多轮写入有序" }
+          ]
+        },
+
+        // 3. RAG 检索增强层
+        {
+          id: "embed_model", zone: "rag", name: "Embedding 向量化", modelType: "chip_router",
+          pos: [-11.0, 0.55, 4.8], color: "#10b981",
+          metaphor: "把文字翻译成语义坐标的翻译机",
+          role: "使用 text-embedding-v3 / qwen 等模型将改写后的 Query 编码为 1024 或 1536 维稠密向量。",
+          params: "embed_query(text)；维度必须与入库建表时完全一致",
+          misconception: "切换 Embedding 模型或维度不匹配（如 1536 vs 1024）会直接报错或召回垃圾。",
+          subModules: [
+            { id: "em-1d", name: "embed_query (1D)", role: "单条提问实时向量化编码" },
+            { id: "em-dim", name: "维度对齐检查", role: "强校验 1024/1536 维与向量库 Schema 一致" },
+            { id: "em-l2", name: "L2 归一化", role: "向量单位化，加速余弦相似度计算" },
+            { id: "em-cache", name: "批量缓存", role: "高频相同 Query 走 Redis 向量缓存降延迟" }
+          ]
+        },
+        {
+          id: "vector_db", zone: "rag", name: "向量库与混合检索", modelType: "disk_stack",
+          pos: [-7.2, 0.42, 4.8], color: "#14b8a6",
+          metaphor: "语义地图 + 关键词目录双检书库",
+          role: "pgvector / Milvus 执行 Dense 向量检索与 BM25 稀疏关键词检索，并通过 RRF 融合排序。",
+          params: "HNSW 索引；Top-K=20；filter={tenant_id, dept}",
+          misconception: "只靠纯向量检索对报错码、专有名词和版本号匹配效果差，必须结合 BM25。",
+          subModules: [
+            { id: "vd-hnsw", name: "HNSW/IVFFlat 索引", role: "毫秒级近似最近邻向量检索" },
+            { id: "vd-topk", name: "Top-K 召回", role: "初筛召回 15~30 个候选文档切片" },
+            { id: "vd-meta", name: "Metadata 过滤", role: "按租户/权限/更新时间硬过滤" },
+            { id: "vd-rrf", name: "RRF 混合融合", role: "倒数排名融合 Dense 与 BM25 结果" }
+          ]
+        },
+        {
+          id: "reranker", zone: "rag", name: "Rerank 精排与文档组装", modelType: "turbine_ring",
+          pos: [-3.2, 0.55, 4.8], color: "#34d399",
+          metaphor: "把关质量的终审编辑",
+          role: "使用 Cross-Encoder 对初筛候选文档逐对精排重打分、去重并注入可溯源编号 [1][2]。",
+          params: "bge-reranker-v2-m3；Top-20 → Top-5；score_threshold=0.35",
+          misconception: "跳过 Rerank 直接把 20 段噪声塞进 Prompt，会稀释注意力并推高幻觉与 Token 成本。",
+          subModules: [
+            { id: "rr-ce", name: "Cross-Encoder 打分", role: "Query 与文档联合注意力精排相关性" },
+            { id: "rr-thr", name: "相似度阈值过滤", role: "低于阈值直接丢弃，避免硬答无依据问题" },
+            { id: "rr-cmp", name: "Context 压缩", role: "去除重复段落，只保留高信息密度句子" },
+            { id: "rr-cit", name: "Citation 编号", role: "注入 [1]~[N] 来源角标供前端溯源" }
+          ]
+        },
+
+        // 4. LLM 提示词与推理层
+        {
+          id: "prompt_template", zone: "llm", name: "PromptTemplate 组装", modelType: "glass_pod", isLogical: true,
+          pos: [2.8, 0.6, -2.2], color: "#a855f7",
+          metaphor: "虚线模具（把多路材料拼成标准试卷）",
+          role: "逻辑模板对象：将 System Prompt + Few-Shot + Session History + RAG Context + User Question 拼装成消息列表。",
+          params: "ChatPromptTemplate.from_messages；MessagesPlaceholder('chat_history')",
+          misconception: "不做输入转义与边界分隔，RAG 外部文档中的恶意文本可能触发提示词注入攻击。",
+          subModules: [
+            { id: "pt-sys", name: "System 指令", role: "定义角色、回答边界与拒答规则" },
+            { id: "pt-fs", name: "Few-Shot 示例", role: "提供 1~3 个格式示范稳定输出风格" },
+            { id: "pt-hist", name: "History 占位符", role: "自动填入裁剪后的多轮历史消息" },
+            { id: "pt-ctx", name: "Context 注入与防注入", role: "用 XML 标签包裹检索片段防指令劫持" }
+          ]
+        },
+        {
+          id: "llm_core", zone: "llm", name: "LLM 大模型调用", modelType: "crystal_core",
+          pos: [7.6, 0.85, -2.2], color: "#c084fc",
+          metaphor: "核心推理引擎（生成回答的大脑）",
+          role: "调用 ChatOpenAI / DeepSeek / 通义千问等大模型执行推理，支持 SSE 流式 Token 输出与工具调用。",
+          params: "temperature=0.1~0.3 (RAG场景)；max_tokens=2048；timeout=30s",
+          misconception: "知识问答场景把 temperature 设太高（如 1.0），会显著放大无依据幻觉概率。",
+          subModules: [
+            { id: "llm-tmp", name: "temperature/top_p", role: "控制采样随机性，RAG 推荐低温稳定" },
+            { id: "llm-max", name: "max_tokens 预算", role: "防止输出无限生成或意外截断" },
+            { id: "llm-sse", name: "SSE Token 流式", role: "逐字吐出降低用户首字等待延迟 TTFT" },
+            { id: "llm-rty", name: "超时重试与降级", role: "限流 429 自动退避重试或切备用模型" }
+          ]
+        },
+
+        // 5. 返回整理与输出层
+        {
+          id: "output_parser", zone: "output", name: "OutputParser 与结果整理", modelType: "chip_router",
+          pos: [14.8, 0.55, -0.8], color: "#ec4899",
+          metaphor: "质检与装订车间",
+          role: "对大模型原始返回执行结构化解析、引用角标校验、Markdown/JSON 格式化与敏感词安全过滤。",
+          params: "StrOutputParser / JsonOutputParser / PydanticOutputParser / RetryWithErrorOutputParser",
+          misconception: "直接信任模型返回的 JSON 字符串而不做校验，遇到多余 markdown 包裹符就会解析崩溃。",
+          subModules: [
+            { id: "op-str", name: "Str/JsonOutputParser", role: "将 AIMessage 解析为干净文本或 JSON" },
+            { id: "op-pyd", name: "Pydantic 校验", role: "强校验字段类型、必填项与枚举合法性" },
+            { id: "op-cit", name: "引用溯源对齐", role: "检查 [1][2] 角标是否真实对应召回片段" },
+            { id: "op-rty", name: "兜底修复 RetryParser", role: "解析失败自动回传错误让模型修正输出" }
+          ]
+        },
+        {
+          id: "final_response", zone: "output", name: "最终响应与记忆回写", modelType: "holo_screen",
+          pos: [14.8, 0.65, 3.8], color: "#f472b6",
+          metaphor: "出货大屏与异步记账台",
+          role: "通过 SSE 流式渲染回答与引用来源卡片，同时异步触发写回 Session Memory 与记录 Token/耗时日志。",
+          params: "异步回调 on_chain_end；上报 TTFT、总耗时、Prompt/Completion Token",
+          misconception: "同步阻塞写库和日志采集会拖慢最后一段响应返回速度。",
+          subModules: [
+            { id: "fr-sse", name: "SSE 推送渲染", role: "前端逐字打字机流畅呈现答案" },
+            { id: "fr-card", name: "引用来源卡片", role: "点击 [1] 展开原文片段与文档标题" },
+            { id: "fr-mem", name: "异步写回 Memory", role: "回答完毕后异步持久化至 Session Store" },
+            { id: "fr-stat", name: "耗时/Token 统计", role: "监控成本、命中率与 P99 延迟" }
+          ]
+        }
+      ],
+      edges: [
+        { from: "user_input", to: "memory_manager", color: "#f59e0b" },
+        { from: "memory_manager", to: "session_store", color: "#fbbf24" },
+        { from: "user_input", to: "query_rewrite", color: "#38bdf8" },
+        { from: "memory_manager", to: "query_rewrite", color: "#f59e0b", dashed: true },
+        { from: "query_rewrite", to: "embed_model", color: "#10b981" },
+        { from: "embed_model", to: "vector_db", color: "#14b8a6" },
+        { from: "vector_db", to: "reranker", color: "#34d399" },
+        { from: "reranker", to: "prompt_template", color: "#10b981" },
+        { from: "memory_manager", to: "prompt_template", color: "#f59e0b" },
+        { from: "prompt_template", to: "llm_core", color: "#a855f7" },
+        { from: "llm_core", to: "output_parser", color: "#ec4899" },
+        { from: "output_parser", to: "final_response", color: "#f472b6" },
+        { from: "final_response", to: "memory_manager", color: "#f59e0b", dashed: true },
+        { from: "final_response", to: "user_input", color: "#38bdf8", dashed: true }
+      ],
+      scenarios: [
+        {
+          id: "v1-full-rag",
+          label: "v1.0 完整 RAG 对话全链路",
+          status: "HEALTHY",
+          aiSummary: "当前演示标准 LangChain + RAG 10 步全链路：从用户输入、加载记忆、改写检索，到 LLM 推理、输出解析与异步回写记忆。",
+          steps: [
+            { title: "1. 用户提交提问 (session_id)", from: "user_input", to: "memory_manager", proto: "HTTP / SSE", color: "#38bdf8", brief: "用户输入问题并携带 session_id，先触发加载会话历史。", detail: "前端建立 SSE 流式通道，确保后续 Token 可逐字推送。" },
+            { title: "2. 读取 Session Memory", from: "memory_manager", to: "session_store", proto: "load_memory_variables", color: "#f59e0b", brief: "从 Redis/PG 按 session_id 取出裁剪后的历史消息。", detail: "结合 Sliding Window 或 Summary Buffer 控制历史 Token 长度。" },
+            { title: "3. 结合历史改写 Query", from: "memory_manager", to: "query_rewrite", proto: "History-Aware Rewrite", color: "#0ea5e9", brief: "结合历史上下文将口语化提问改写为适合检索的标准 Query。", detail: "消除代词与省略，显著提升后续向量召回率。" },
+            { title: "4. Embedding 向量化", from: "query_rewrite", to: "embed_model", proto: "embed_query (1024d)", color: "#10b981", brief: "将独立 Query 编码为 1024/1536 维稠密语义向量。", detail: "执行 L2 归一化与维度对齐检查，高频 Query 命中缓存。" },
+            { title: "5. 向量库混合检索", from: "embed_model", to: "vector_db", proto: "Dense + BM25 (RRF)", color: "#14b8a6", brief: "并行执行 HNSW 向量召回与 BM25 关键词检索并 RRF 融合。", detail: "结合 Metadata 过滤租户与权限，初筛 Top-20 候选片段。" },
+            { title: "6. Cross-Encoder 精排", from: "vector_db", to: "reranker", proto: "Top-20 → Top-5", color: "#34d399", brief: "精排模型重打分、过滤低分噪声并注入 [1]~[5] 引用编号。", detail: "压缩冗余上下文，提升大模型回答的信噪比。" },
+            { title: "7. PromptTemplate 组装", from: "reranker", to: "prompt_template", proto: "ChatPromptTemplate", color: "#a855f7", brief: "拼接 System + History + RAG Context + User Question。", detail: "使用分隔标签隔离外部检索内容，防止提示词注入。" },
+            { title: "8. 调用 LLM 流式推理", from: "prompt_template", to: "llm_core", proto: "SSE Token Stream", color: "#c084fc", brief: "将完整消息列表发给大模型，低温稳定生成带引用回答。", detail: "支持 429 超时退避重试与备用模型无缝降级。" },
+            { title: "9. OutputParser 结果整理", from: "llm_core", to: "output_parser", proto: "Pydantic / Citation", color: "#ec4899", brief: "执行结构化解析、引用角标校验与敏感词安全过滤。", detail: "失败时自动触发 RetryWithErrorOutputParser 兜底修复。" },
+            { title: "10. 响应前端并回写 Memory", from: "output_parser", to: "final_response", proto: "Async save_context", color: "#f472b6", brief: "流式呈现回答与引用卡片，异步写回本轮对话并统计 Token。", detail: "同步完成日志监控上报（TTFT、总耗时、Token 成本）。" }
+          ]
+        },
+        {
+          id: "v2-followup",
+          label: "v2.0 多轮追问与指代消解",
+          status: "HEALTHY",
+          aiSummary: "演示用户追问「它怎么防止丢消息？」时，如何借 Session Memory 把「它」消解为完整主题再去检索。",
+          steps: [
+            { title: "1. 模糊追问进入", from: "user_input", to: "memory_manager", proto: "追问: 它怎么防丢消息?", color: "#38bdf8", brief: "提问中出现代词「它」，脱离上文无法独立检索。", detail: "必须先拉取上一轮讨论主体（例如 Apache Kafka）。" },
+            { title: "2. 提取上一轮主体上下文", from: "session_store", to: "query_rewrite", proto: "History: 正在聊 Kafka", color: "#f59e0b", brief: "Memory Loader 将上一轮 Human/AI 消息送入改写器。", detail: "识别到「它」指代的是「Kafka 消息队列」。" },
+            { title: "3. 改写为独立检索 Query", from: "query_rewrite", to: "embed_model", proto: "Kafka 如何防止消息丢失?", color: "#10b981", brief: "输出无歧义的独立检索句，再送去 Embedding 向量化。", detail: "向量检索精准命中 acks=all、ISR 与手动提交 Offset 段落。" },
+            { title: "4. 召回精准片段并作答", from: "vector_db", to: "llm_core", proto: "High Recall Top-5", color: "#a855f7", brief: "精排后的 Kafka 高可靠资料注入 Prompt，回答准确无幻觉。", detail: "若跳过改写步骤，向量库大概率返回无关文档。" }
+          ]
+        },
+        {
+          id: "v3-memory-overflow",
+          label: "v3.0 记忆爆炸与摘要压缩",
+          status: "WARN",
+          aiSummary: "⚠ 模拟长对话触发 Token 预算：从全量缓冲自动切换为 Sliding Window + Summary Buffer 压缩。",
+          steps: [
+            { title: "1. 历史消息逼近 Token 上限", from: "session_store", to: "memory_manager", proto: "History > 4000 Tokens", color: "#f59e0b", brief: "连续 30 轮对话导致全量缓冲即将撑爆模型上下文窗口。", detail: "继续全量传入会推高首字延迟与成本，甚至报 ContextLengthExceeded。" },
+            { title: "2. 触发 Sliding Window 滑窗", from: "memory_manager", to: "session_store", proto: "保留最近 K=4 轮原文", color: "#fbbf24", brief: "仅保留最近 4 轮精细对话原文，保证指代与语境连贯。", detail: "更早的 26 轮对话移出热窗口等待压缩。" },
+            { title: "3. Summary Buffer 摘要压缩", from: "session_store", to: "prompt_template", proto: "压缩为 200 Token 摘要", color: "#a855f7", brief: "后台轻量模型将旧对话提炼为结构化事实摘要注入 System。", detail: "以不到 1/10 的 Token 开销完整留住关键用户偏好与结论。" },
+            { title: "4. 安全预算内完成推理", from: "prompt_template", to: "llm_core", proto: "Total < 3200 Tokens", color: "#10b981", brief: "Prompt 恢复健康水位，推理延迟与成本双双回落。", detail: "建议为不同模型配置动态 trim_messages 预算。" }
+          ]
+        },
+        {
+          id: "v4-output-parser",
+          label: "v4.0 结构化输出与返回整理",
+          status: "HEALTHY",
+          aiSummary: "演示 LLM 原始输出如何经 OutputParser、Pydantic 强校验与引用溯源对齐，输出可靠 JSON 或干净 Markdown。",
+          steps: [
+            { title: "1. LLM 返回原始文本", from: "llm_core", to: "output_parser", proto: "Raw AIMessage", color: "#c084fc", brief: "模型吐出带 ```json 包裹符和引用角标 [1][2] 的原始文本。", detail: "直接 JSON.parse() 很容易因多余说明文字而失败。" },
+            { title: "2. Json/Pydantic 结构化校验", from: "output_parser", to: "output_parser", proto: "Schema Validation", color: "#ec4899", brief: "剥离代码围栏，强校验 answer、citations、confidence 字段。", detail: "格式不合法时触发 RetryWithErrorOutputParser 自动修复。" },
+            { title: "3. 引用角标溯源对齐", from: "reranker", to: "output_parser", proto: "Verify [1]~[5]", color: "#34d399", brief: "核对回答中的 [1][2] 是否真实存在于 Rerank 输出列表。", detail: "剔除模型凭空捏造的无效角标，确保每一句有据可查。" },
+            { title: "4. 输出卡片并异步归档", from: "output_parser", to: "final_response", proto: "Clean JSON / MD", color: "#f472b6", brief: "前端渲染干净回答与可点击来源卡片，异步写入 Memory。", detail: "同时记录解析成功率与端到端延迟。" }
+          ]
+        },
+        {
+          id: "v5-troubleshoot",
+          label: "v5.0 常见故障排障演练",
+          status: "CRITICAL",
+          aiSummary: "🚨 演练 4 大高频故障：维度不匹配 (1536 vs 1024)、未带历史改写偏题、Context 超长截断、无依据幻觉。",
+          steps: [
+            { title: "故障1：Embedding 维度不匹配", from: "embed_model", to: "vector_db", proto: "1536d ≠ 1024d", color: "#ef4444", brief: "更换向量模型后未重建索引，写入或检索直接抛维度异常。", detail: "根治：在入库与查询入口加维度断言校验，并做好模型版本号隔离。" },
+            { title: "故障2：未带历史改写致偏题", from: "user_input", to: "query_rewrite", proto: "Missing History", color: "#f97316", brief: "追问「它的参数呢？」未加载 Session Memory，检索返回完全无关内容。", detail: "根治：强制串联 History-Aware Retriever，确保先取记忆再改写。" },
+            { title: "故障3：Context 超长被截断", from: "prompt_template", to: "llm_core", proto: "Token Overflow", color: "#f43f5e", brief: "Top-K 设过大且无滑窗裁剪，关键 System 指令或最新提问被截断。", detail: "根治：启用 Rerank Top-5 精排 + trim_messages 动态 Token 预算。" },
+            { title: "故障4：无依据幻觉回答", from: "reranker", to: "output_parser", proto: "Low Score / Hallucination", color: "#ec4899", brief: "向量库没有相关文档却强行回答，甚至伪造不存在的引用编号。", detail: "根治：设置 score_threshold 低于阈值直接走「未找到相关资料」拒答分支。" }
+          ]
+        }
+      ],
+      cheatsheet: [
+        {
+          title: "1. LangChain Memory 选型对照表",
+          headers: ["类型", "机制", "适用场景"],
+          rows: [
+            ["BufferMemory", "全量保留所有历史", "短对话（<5轮），注意 Token 暴涨"],
+            ["WindowMemory", "滑窗保留最近 K 轮", "常规多轮客服，成本可控"],
+            ["SummaryMemory", "旧对话压成摘要", "超长陪伴/顾问对话"],
+            ["SummaryBuffer", "滑窗原文 + 旧摘要", "生产级推荐默认方案 ⭐"]
+          ]
+        },
+        {
+          title: "2. RAG 调优关键参数表",
+          headers: ["参数", "推荐参考值", "调优要点"],
+          rows: [
+            ["chunk_size / overlap", "500 / 80 Token", "保留语义完整性防截断"],
+            ["初筛 Top-K", "15 ~ 30", "宁宽勿漏，交给 Rerank"],
+            ["精排 Rerank", "Top-5", "剔除噪声，提升信噪比"],
+            ["temperature", "0.1 ~ 0.3", "知识问答低温防幻觉"]
+          ]
+        },
+        {
+          title: "3. PromptTemplate 组装结构",
+          headers: ["槽位", "作用", "注意点"],
+          rows: [
+            ["System", "角色定义与拒答规则", "明确要求无依据时拒答"],
+            ["History", "多轮上下文消息", "使用 MessagesPlaceholder"],
+            ["Context", "Rerank 精排片段", "用 XML 标签包裹防注入"],
+            ["Human", "本轮真实提问", "放末尾保证最高注意力"]
+          ]
+        }
+      ],
+      quizzes: [
+        {
+          q: "1. 多轮追问「它支持分布式吗？」为什么容易导致向量检索偏题？",
+          opts: ["向量库不支持中文", "脱离 Session Memory 的代词无法独立检索，需先经 Query 改写", "Embedding 维度太高"],
+          ans: 1,
+          node: "query_rewrite",
+          exp: "先加载历史记忆把「它」消解为具体技术名词，再做向量化检索才能准确命中。"
+        },
+        {
+          q: "2. 生产级多实例部署 LangChain 时，Session Memory 应该存在哪里？",
+          opts: ["Python 内存 dict", "Redis 或 PostgreSQL 等持久化共享存储", "前端 localStorage"],
+          ans: 1,
+          node: "session_store",
+          exp: "内存 dict 在服务重启或多副本负载均衡时会直接丢失会话状态。"
+        },
+        {
+          q: "3. 为什么推荐「Dense 向量 + BM25 稀疏检索」混合召回？",
+          opts: ["向量擅长语义，BM25 擅长报错码/专有名词精确匹配，互补提升召回率", "BM25 不需要任何内存", "可以省去 Embedding 模型"],
+          ans: 0,
+          node: "vector_db",
+          exp: "混合检索通过 RRF 融合排序，兼顾语义相似与字面精确命中。"
+        },
+        {
+          q: "4. RAG 链路中 Cross-Encoder Rerank 的核心作用是什么？",
+          opts: ["生成最终自然语言答案", "对初筛候选文档精排打分、去重并过滤低相关噪声", "持久化保存聊天记录"],
+          ans: 1,
+          node: "reranker",
+          exp: "Rerank 把 Top-20 压成高信噪比 Top-5，显著降低幻觉与 Token 成本。"
+        },
+        {
+          q: "5. 面对超长多轮对话即将撑爆上下文窗口，最均衡的记忆策略是？",
+          opts: ["直接报错拒绝服务", "Sliding Window（最近原文）+ Summary Buffer（早期摘要）", "把 temperature 调到 0"],
+          ans: 1,
+          node: "memory_manager",
+          exp: "既保留最近几轮精细语境，又用极少 Token 留住早期关键事实。"
+        },
+        {
+          q: "6. 防止大模型输出不符合 JSON 格式导致业务崩溃的最佳组件是？",
+          opts: ["直接 eval() 执行返回文本", "OutputParser + Pydantic 校验 + RetryParser 兜底修复", "加大 max_tokens"],
+          ans: 1,
+          node: "output_parser",
+          exp: "结构化解析与强校验是连接非确定性 LLM 与确定性工程系统的安全闸门。"
+        }
+      ]
+    };
+
+    // =========================================================================
+    // 2. 全局状态与工具函数
+    // =========================================================================
+    let currentScenarioIdx = 0;
+    let currentStepIdx = 0;
+    let selectedNodeId = "memory_manager";
+    let selectedSubId = null;
+    let subMode = "click"; // 'click' | 'all' | 'collapse'
+    let isPlaying = true;
+    let voiceEnabled = false;
+    let voiceRate = 1.0;
+    let cinemaMode = false;
+    let stepTimer = 0;
+    const STEP_DURATION = 3.2;
+    let waitingSpeech = false;
+    const quizPicked = {};
+    let toastTimer = null;
+
+    function showToast(msg) {
+      const box = document.getElementById("toast-box");
+      box.textContent = msg;
+      box.classList.remove("hidden");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => box.classList.add("hidden"), 2800);
+    }
+
+    function stopSpeaking() {
+      if (window.speechSynthesis) window.speechSynthesis.cancel();
+      document.getElementById("top-wave").classList.add("wave-paused");
+    }
+
+    function speakText(text, onEnd) {
+      const synth = window.speechSynthesis;
+      if (!synth || !voiceEnabled || !text) { if (onEnd) onEnd(); return; }
+      synth.cancel();
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = "zh-CN";
+      u.rate = voiceRate;
+      const zh = synth.getVoices().find(v => v.lang === "zh-CN" || v.lang.startsWith("zh"));
+      if (zh) u.voice = zh;
+      u.onstart = () => document.getElementById("top-wave").classList.remove("wave-paused");
+      u.onend = () => {
+        document.getElementById("top-wave").classList.add("wave-paused");
+        if (onEnd) onEnd();
+      };
+      u.onerror = () => document.getElementById("top-wave").classList.add("wave-paused");
+      synth.speak(u);
+    }
+
+    // =========================================================================
+    // 3. Three.js r128 赛博磨砂工业雕塑场景构建
+    // =========================================================================
+    const container = document.getElementById("canvas-container");
+    const scene = new THREE.Scene();
+    scene.fog = new THREE.FogExp2(0x09101f, 0.0115);
+
+    const camera = new THREE.PerspectiveCamera(38, window.innerWidth / window.innerHeight, 0.1, 200);
+    const DEFAULT_CAM_POS = new THREE.Vector3(1.5, 22.5, 31.5);
+    const DEFAULT_TARGET = new THREE.Vector3(-0.6, 0.4, 0.6);
+    camera.position.copy(DEFAULT_CAM_POS);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.18;
+    container.appendChild(renderer.domElement);
+
+    const controls = new THREE.OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.06;
+    controls.maxPolarAngle = Math.PI / 2.12;
+    controls.minDistance = 10;
+    controls.maxDistance = 68;
+    controls.target.copy(DEFAULT_TARGET);
+
+    // 灯光系统
+    scene.add(new THREE.HemisphereLight(0xcbe8ff, 0x162036, 0.9));
+    const keyLight = new THREE.DirectionalLight(0xe0f2fe, 1.25);
+    keyLight.position.set(16, 28, 20);
+    scene.add(keyLight);
+
+    const cyanRim = new THREE.PointLight(0x38bdf8, 1.8, 48);
+    cyanRim.position.set(-16, 9, 6);
+    scene.add(cyanRim);
+
+    const purpleRim = new THREE.PointLight(0xa855f7, 1.6, 48);
+    purpleRim.position.set(10, 9, -8);
+    scene.add(purpleRim);
+
+    const pinkRim = new THREE.PointLight(0xec4899, 1.2, 42);
+    pinkRim.position.set(16, 7, 8);
+    scene.add(pinkRim);
+
+    const grid = new THREE.GridHelper(78, 60, 0x24344d, 0x131d30);
+    grid.position.y = -0.66;
+    scene.add(grid);
+
+    // Canvas 程序化电路纹理
+    function createCircuitTexture(accentHex) {
+      const size = 512;
+      const c = document.createElement("canvas");
+      c.width = c.height = size;
+      const ctx = c.getContext("2d");
+      ctx.fillStyle = "#162238";
+      ctx.fillRect(0, 0, size, size);
+
+      ctx.strokeStyle = "rgba(148, 163, 184, 0.08)";
+      ctx.lineWidth = 1;
+      for (let i = 0; i <= size; i += 32) {
+        ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i, size); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(0, i); ctx.lineTo(size, i); ctx.stroke();
+      }
+
+      ctx.strokeStyle = accentHex;
+      ctx.globalAlpha = 0.28;
+      ctx.lineWidth = 2;
+      const traces = [
+        [[40, 80], [160, 80], [200, 120], [340, 120]],
+        [[460, 90], [360, 90], [320, 150], [240, 150]],
+        [[60, 420], [200, 420], [240, 360], [420, 360]],
+        [[110, 200], [110, 310], [180, 350]]
+      ];
+      traces.forEach(pts => {
+        ctx.beginPath();
+        pts.forEach(([x, y], i) => (i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y)));
+        ctx.stroke();
+        const [ex, ey] = pts[pts.length - 1];
+        ctx.beginPath(); ctx.arc(ex, ey, 4, 0, Math.PI * 2);
+        ctx.fillStyle = accentHex; ctx.fill();
+      });
+
+      const tex = new THREE.CanvasTexture(c);
+      tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+      return tex;
+    }
+
+    function createRoundedShape(w, d, r = 0.6) {
+      const hw = w / 2, hd = d / 2;
+      const rr = Math.min(r, hw * 0.4, hd * 0.4);
+      const s = new THREE.Shape();
+      s.moveTo(-hw + rr, -hd);
+      s.lineTo(hw - rr, -hd);
+      s.quadraticCurveTo(hw, -hd, hw, -hd + rr);
+      s.lineTo(hw, hd - rr);
+      s.quadraticCurveTo(hw, hd, hw - rr, hd);
+      s.lineTo(-hw + rr, hd);
+      s.quadraticCurveTo(-hw, hd, -hw, hd - rr);
+      s.lineTo(-hw, -hd + rr);
+      s.quadraticCurveTo(-hw, -hd, -hw + rr, -hd);
+      return s;
+    }
+
+    function createLabelSprite(text, accent = "#38bdf8", isZone = false) {
+      const canvas = document.createElement("canvas");
+      canvas.width = isZone ? 480 : 320;
+      canvas.height = isZone ? 54 : 50;
+      const ctx = canvas.getContext("2d");
+
+      if (isZone) {
+        ctx.font = "bold 24px Inter, PingFang SC, Microsoft YaHei, sans-serif";
+        ctx.fillStyle = "#e2e8f0";
+        ctx.textAlign = "left";
+        ctx.textBaseline = "middle";
+        ctx.fillText(text, 8, 27);
+      } else {
+        ctx.fillStyle = "rgba(10, 18, 34, 0.86)";
+        ctx.beginPath();
+        if (ctx.roundRect) ctx.roundRect(6, 6, canvas.width - 12, canvas.height - 12, 10);
+        else ctx.rect(6, 6, canvas.width - 12, canvas.height - 12);
+        ctx.fill();
+        ctx.strokeStyle = accent;
+        ctx.globalAlpha = 0.78;
+        ctx.lineWidth = 2;
+        ctx.stroke();
+        ctx.globalAlpha = 1;
+        ctx.font = "bold 20px Inter, PingFang SC, Microsoft YaHei, sans-serif";
+        ctx.fillStyle = "#f8fafc";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(text, canvas.width / 2, canvas.height / 2 + 1);
+      }
+
+      const tex = new THREE.CanvasTexture(canvas);
+      const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false }));
+      sp.scale.set(isZone ? 5.6 : 2.75, isZone ? 0.62 : 0.44, 1);
+      sp.renderOrder = 20;
+      return sp;
+    }
+
+    function createChassis(w, h, d, bodyHex, accentHex, opacity = 1, emissiveIntensity = 0.24) {
+      const g = new THREE.Group();
+      const geo = new THREE.ExtrudeGeometry(createRoundedShape(w, d, Math.min(w, d) * 0.2), {
+        depth: h, bevelEnabled: true, bevelSegments: 3, steps: 1, bevelSize: 0.08, bevelThickness: 0.07
+      });
+      geo.rotateX(-Math.PI / 2);
+      geo.translate(0, -h / 2, 0);
+      const mat = new THREE.MeshStandardMaterial({
+        color: bodyHex, roughness: 0.28, metalness: 0.56,
+        emissive: new THREE.Color(accentHex), emissiveIntensity,
+        transparent: opacity < 1, opacity
+      });
+      g.add(new THREE.Mesh(geo, mat));
+      g.add(new THREE.LineSegments(
+        new THREE.EdgesGeometry(geo, 28),
+        new THREE.LineBasicMaterial({ color: accentHex, transparent: true, opacity: 0.85 })
+      ));
+      const led = new THREE.Mesh(
+        new THREE.BoxGeometry(w * 0.45, 0.06, 0.06),
+        new THREE.MeshBasicMaterial({ color: accentHex })
+      );
+      led.position.set(0, -h * 0.14, d / 2 + 0.08);
+      g.add(led);
+      return g;
+    }
+
+    const nodeGroups = new Map();
+    const subGroupMap = new Map();
+    const pulseRingMap = new Map();
+    const rotatingParts = [];
+    const pulses = [];
+
+    // 1) 渲染 5 大圆角斜切金属玻璃分区底座
+    SCENE_DATA.zones.forEach(z => {
+      const geo = new THREE.ExtrudeGeometry(createRoundedShape(z.w, z.d, 0.85), {
+        depth: 0.48, bevelEnabled: true, bevelSegments: 3, steps: 1, bevelSize: 0.14, bevelThickness: 0.12
+      });
+      geo.rotateX(-Math.PI / 2);
+      const posAttr = geo.attributes.position;
+      const uvAttr = geo.attributes.uv;
+      for (let i = 0; i < posAttr.count; i++) {
+        uvAttr.setXY(i, (posAttr.getX(i) + z.w / 2) / z.w, (posAttr.getZ(i) + z.d / 2) / z.d);
+      }
+      const base = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({
+        color: 0x3b4f6e, map: createCircuitTexture(z.color), roughness: 0.34, metalness: 0.52
+      }));
+      base.position.set(z.x, -0.48, z.z);
+      scene.add(base);
+
+      const edge = new THREE.LineSegments(
+        new THREE.EdgesGeometry(geo, 30),
+        new THREE.LineBasicMaterial({ color: z.color, transparent: true, opacity: 0.85 })
+      );
+      edge.position.copy(base.position);
+      scene.add(edge);
+
+      const lbl = createLabelSprite(z.name, z.color, true);
+      lbl.position.set(z.x - z.w / 2 + 2.8, 0.35, z.z + z.d / 2 + 0.46);
+      scene.add(lbl);
+    });
+
+    // 2) 渲染 11 个多部件 3D 硬件雕塑
+    SCENE_DATA.nodes.forEach(n => {
+      const g = new THREE.Group();
+      g.position.set(n.pos[0], n.pos[1], n.pos[2]);
+      const c = new THREE.Color(n.color);
+
+      const body = new THREE.Group();
+      if (n.isLogical) {
+        const boxGeo = new THREE.BoxGeometry(2.35, 1.12, 2.05);
+        body.add(new THREE.Mesh(boxGeo, new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: 0.14 })));
+        const dashed = new THREE.LineSegments(
+          new THREE.EdgesGeometry(boxGeo),
+          new THREE.LineDashedMaterial({ color: c, dashSize: 0.24, gapSize: 0.14 })
+        );
+        dashed.computeLineDistances();
+        body.add(dashed);
+        const core = new THREE.Mesh(
+          new THREE.OctahedronGeometry(0.36, 0),
+          new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: c, emissiveIntensity: 1.1 })
+        );
+        body.add(core);
+        rotatingParts.push({ obj: core, y: 0.014 });
+      } else if (n.modelType === "crystal_core") {
+        body.add(createChassis(2.2, 1.32, 2.2, 0x1e293b, n.color, 0.5, 0.16));
+        const crystal = new THREE.Mesh(
+          new THREE.OctahedronGeometry(0.56, 0),
+          new THREE.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: 1.5, roughness: 0.12 })
+        );
+        body.add(crystal);
+        rotatingParts.push({ obj: crystal, y: 0.012, z: 0.005 });
+      } else if (n.modelType === "disk_stack") {
+        body.add(createChassis(2.15, 0.36, 2.15, 0x2c2214, n.color, 1, 0.16));
+        for (let i = 0; i < 3; i++) {
+          const disk = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.76, 0.8, 0.22, 32),
+            new THREE.MeshStandardMaterial({
+              color: c, emissive: c, emissiveIntensity: 0.32 + i * 0.2, metalness: 0.72, roughness: 0.22
+            })
+          );
+          disk.position.y = 0.34 + i * 0.31;
+          body.add(disk);
+        }
+      } else if (n.modelType === "turbine_ring") {
+        body.add(createChassis(2.2, 0.66, 1.85, 0x1a2e35, n.color, 1, 0.22));
+        const ring = new THREE.Mesh(
+          new THREE.TorusGeometry(0.5, 0.065, 12, 32),
+          new THREE.MeshBasicMaterial({ color: c })
+        );
+        ring.rotation.x = Math.PI / 2;
+        ring.position.y = 0.44;
+        body.add(ring);
+        rotatingParts.push({ obj: ring, z: 0.02 });
+      } else if (n.modelType === "holo_screen") {
+        body.add(createChassis(2.6, 0.52, 1.6, 0x2b1734, n.color, 1, 0.24));
+        const scr = new THREE.Mesh(
+          new THREE.BoxGeometry(2.1, 1.15, 0.1),
+          new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: 0.42 })
+        );
+        scr.position.set(0, 0.9, 0);
+        body.add(scr);
+      } else {
+        body.add(createChassis(2.2, 0.72, 1.7, 0x1d314b, n.color, 1, 0.22));
+        const top = new THREE.Mesh(
+          new THREE.BoxGeometry(1.1, 0.1, 0.9),
+          new THREE.MeshBasicMaterial({ color: c })
+        );
+        top.position.y = 0.44;
+        body.add(top);
+      }
+
+      body.traverse(obj => { if (obj.isMesh) obj.userData.nodeId = n.id; });
+      g.add(body);
+
+      // 选中脉冲底环
+      const ring = new THREE.Mesh(
+        new THREE.RingGeometry(1.32, 1.54, 36),
+        new THREE.MeshBasicMaterial({ color: c, side: THREE.DoubleSide, transparent: true, opacity: 0 })
+      );
+      ring.rotation.x = -Math.PI / 2;
+      ring.position.y = -n.pos[1] + 0.08;
+      g.add(ring);
+      pulseRingMap.set(n.id, ring);
+
+      // 标签
+      const sp = createLabelSprite(n.name, n.color, false);
+      sp.position.set(0, n.modelType === "disk_stack" ? 1.85 : (n.modelType === "holo_screen" ? 1.95 : 1.55), 0);
+      g.add(sp);
+
+      // 子模块 3D 爆炸视图组
+      if (n.subModules && n.subModules.length) {
+        const sg = new THREE.Group();
+        sg.visible = false;
+        const count = n.subModules.length;
+        const radius = 2.05;
+        n.subModules.forEach((sub, i) => {
+          const angle = (i / count) * Math.PI * 2 + Math.PI / 6;
+          const pos = new THREE.Vector3(Math.cos(angle) * radius, 1.5, Math.sin(angle) * radius);
+          const mini = new THREE.Mesh(
+            new THREE.BoxGeometry(0.54, 0.34, 0.54),
+            new THREE.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: 0.78, roughness: 0.2 })
+          );
+          mini.position.copy(pos);
+          mini.userData = { nodeId: n.id, subId: sub.id };
+          const sLbl = createLabelSprite(sub.name, n.color, false);
+          sLbl.scale.set(1.9, 0.31, 1);
+          sLbl.position.set(pos.x, pos.y + 0.42, pos.z);
+          const conn = new THREE.Line(
+            new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, 0.4, 0), pos]),
+            new THREE.LineBasicMaterial({ color: c, transparent: true, opacity: 0.6 })
+          );
+          sg.add(mini, sLbl, conn);
+        });
+        g.add(sg);
+        subGroupMap.set(n.id, sg);
+      }
+
+      scene.add(g);
+      nodeGroups.set(n.id, g);
+    });
+
+    // 3) 渲染双层发光 CatmullRomCurve3 管道与流动能量光球
+    SCENE_DATA.edges.forEach((e, idx) => {
+      const a = nodeGroups.get(e.from);
+      const b = nodeGroups.get(e.to);
+      if (!a || !b) return;
+      const p0 = a.position.clone();
+      const p2 = b.position.clone();
+      const p1 = p0.clone().lerp(p2, 0.5);
+      p1.y += 1.05;
+      const curve = new THREE.CatmullRomCurve3([p0, p1, p2]);
+      const c = new THREE.Color(e.color);
+
+      scene.add(new THREE.Mesh(
+        new THREE.TubeGeometry(curve, 36, 0.082, 8, false),
+        new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: e.dashed ? 0.14 : 0.25 })
+      ));
+      scene.add(new THREE.Mesh(
+        new THREE.TubeGeometry(curve, 36, 0.028, 8, false),
+        new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: 0.92 })
+      ));
+
+      const ball = new THREE.Mesh(
+        new THREE.SphereGeometry(0.13, 14, 14),
+        new THREE.MeshBasicMaterial({ color: 0xffffff })
+      );
+      scene.add(ball);
+      pulses.push({ mesh: ball, curve, t: (idx * 0.17) % 1, speed: 0.0042 });
+    });
+
+    // =========================================================================
+    // 4. UI 渲染与交互控制
+    // =========================================================================
+    let targetCamPos = null;
+    let targetLookAt = null;
+
+    function updateSubModuleVisibility() {
+      subGroupMap.forEach((sg, id) => {
+        if (subMode === "all") sg.visible = true;
+        else if (subMode === "collapse") sg.visible = false;
+        else sg.visible = (id === selectedNodeId);
+      });
+    }
+
+    function focusNode(nodeId) {
+      selectedNodeId = nodeId;
+      selectedSubId = null;
+      updateSubModuleVisibility();
+      const g = nodeGroups.get(nodeId);
+      if (g) {
+        targetLookAt = g.position.clone();
+        targetCamPos = g.position.clone().add(new THREE.Vector3(7.5, 7.2, 10.8));
+      }
+      renderHealthList();
+      renderDetailPanel();
+    }
+
+    function switchRightTab(tab) {
+      document.querySelectorAll(".right-tab").forEach(b => b.classList.toggle("active", b.dataset.rtab === tab));
+      ["detail", "cheat", "quiz", "json"].forEach(t => {
+        document.getElementById(`rpanel-${t}`).classList.toggle("hidden", t !== tab);
+      });
+    }
+
+    function renderScenarioTabs() {
+      const nav = document.getElementById("scenario-tabs");
+      nav.innerHTML = SCENE_DATA.scenarios.map((s, i) => `
+        <button data-sc="${i}" type="button" class="nav-tab py-0.5 cursor-pointer ${i === currentScenarioIdx ? "active" : ""}">
+          ${s.label}
+        </button>
+      `).join("");
+      nav.querySelectorAll(".nav-tab").forEach(btn => {
+        btn.onclick = () => selectScenario(parseInt(btn.dataset.sc, 10));
+      });
+    }
+
+    function selectScenario(idx) {
+      currentScenarioIdx = idx;
+      currentStepIdx = 0;
+      stepTimer = 0;
+      renderScenarioTabs();
+      applyStep(0, voiceEnabled);
+    }
+
+    function applyStep(idx, allowSpeak) {
+      const sc = SCENE_DATA.scenarios[currentScenarioIdx];
+      currentStepIdx = ((idx % sc.steps.length) + sc.steps.length) % sc.steps.length;
+      const st = sc.steps[currentStepIdx];
+
+      document.getElementById("ai-summary-text").textContent = sc.aiSummary;
+      const badge = document.getElementById("ai-status-badge");
+      badge.textContent = sc.status;
+      badge.className = "text-[9.5px] px-1.5 py-0.5 rounded border " + (
+        sc.status === "CRITICAL" ? "bg-rose-500/20 text-rose-300 border-rose-500/40" :
+        sc.status === "WARN" ? "bg-amber-500/20 text-amber-300 border-amber-500/40" :
+        "bg-emerald-500/20 text-emerald-300 border-emerald-500/30"
+      );
+
+      document.getElementById("step-slider").max = Math.max(0, sc.steps.length - 1);
+      document.getElementById("step-slider").value = currentStepIdx;
+      document.getElementById("step-label").textContent = st.title;
+
+      selectedNodeId = st.to;
+      updateSubModuleVisibility();
+      renderHealthList();
+      renderDetailPanel();
+
+      if (allowSpeak && voiceEnabled) {
+        waitingSpeech = true;
+        speakText(`${st.title}。${st.brief}`, () => {
+          waitingSpeech = false;
+          if (isPlaying) { stepTimer = 0; applyStep(currentStepIdx + 1, true); }
+        });
+      }
+    }
+
+    function renderHealthList() {
+      const box = document.getElementById("health-list");
+      box.innerHTML = SCENE_DATA.zones.map(z => {
+        const items = SCENE_DATA.nodes.filter(n => n.zone === z.id);
+        return `
+          <div class="space-y-1">
+            <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400 px-1 truncate">${z.name}</div>
+            ${items.map(n => {
+              const act = n.id === selectedNodeId ? "bg-sky-500/20 border-sky-500/50 text-white" : "bg-slate-900/55 border-slate-800/80 text-slate-300 hover:bg-slate-800/80";
+              return `
+                <button data-nid="${n.id}" type="button" class="health-btn w-full flex items-center justify-between px-2 py-1.5 rounded-lg border text-[11px] transition cursor-pointer ${act}">
+                  <span class="flex items-center gap-2 truncate">
+                    <span class="w-2 h-2 rounded-full shrink-0" style="background:${n.color};box-shadow:0 0 6px ${n.color}"></span>
+                    <span class="truncate">${n.name}</span>
+                  </span>
+                  <span class="text-[9px] font-mono text-slate-400">${n.isLogical ? "LOGIC" : "OK"}</span>
+                </button>`;
+            }).join("")}
+          </div>`;
+      }).join("");
+
+      box.querySelectorAll(".health-btn").forEach(btn => {
+        btn.onclick = () => {
+          focusNode(btn.dataset.nid);
+          switchRightTab("detail");
+          const nd = SCENE_DATA.nodes.find(x => x.id === btn.dataset.nid);
+          if (nd && voiceEnabled) speakText(`${nd.name}。${nd.role}`);
+        };
+      });
+    }
+
+    function renderDetailPanel() {
+      const sc = SCENE_DATA.scenarios[currentScenarioIdx];
+      const st = sc.steps[currentStepIdx];
+      const n = SCENE_DATA.nodes.find(x => x.id === selectedNodeId) || SCENE_DATA.nodes[0];
+
+      const subsHtml = (n.subModules && n.subModules.length)
+        ? `<div class="space-y-1.5 pt-2 border-t border-slate-700/60">
+            <div class="text-[10.5px] font-semibold text-indigo-300">内部子模块 (${n.subModules.length})</div>
+            ${n.subModules.map(s => `
+              <button data-sub="${s.id}" type="button" class="sub-btn w-full text-left px-2.5 py-1.5 rounded-lg border transition cursor-pointer ${selectedSubId === s.id ? "bg-sky-500/20 border-sky-400 text-white" : "bg-slate-900/75 border-slate-700/70 text-slate-200 hover:border-sky-500/50"}">
+                <div class="text-[11px] font-semibold">${s.name}</div>
+                <div class="text-[10px] text-slate-400">${s.role}</div>
+              </button>`).join("")}
+          </div>` : "";
+
+      document.getElementById("rpanel-detail").innerHTML = `
+        <div class="bg-slate-900/70 border border-slate-700/70 rounded-lg p-2.5 space-y-1">
+          <div class="text-[10px] text-slate-400">当前演示步骤 (${currentStepIdx + 1}/${sc.steps.length})</div>
+          <div class="text-[12px] font-bold text-white">${st.title}</div>
+          <span class="inline-block text-[10px] font-mono px-1.5 py-0.5 rounded bg-sky-500/20 text-sky-300 border border-sky-500/30">${st.proto}</span>
+          <p class="text-[11px] text-slate-300 leading-relaxed pt-0.5">${st.detail}</p>
+        </div>
+
+        <div class="space-y-1.5">
+          <div class="text-[10px] text-slate-400">选中组件</div>
+          <div class="text-sm font-bold" style="color:${n.color}">${n.name}</div>
+          <div class="text-[11px] text-indigo-200 bg-indigo-950/45 border border-indigo-500/35 rounded-lg p-2"><strong>比喻：</strong>${n.metaphor}</div>
+          <p class="text-[11px] text-slate-200 leading-relaxed"><strong>职责：</strong>${n.role}</p>
+          <div class="text-[10.5px] text-amber-200 bg-slate-900/80 border border-slate-700/70 rounded-lg p-2 font-mono">${n.params}</div>
+          <div class="text-[11px] text-rose-200 bg-rose-950/45 border border-rose-500/35 rounded-lg p-2"><strong>易错边界：</strong>${n.misconception}</div>
+        </div>
+        ${subsHtml}
+      `;
+
+      document.querySelectorAll(".sub-btn").forEach(btn => {
+        btn.onclick = () => {
+          selectedSubId = btn.dataset.sub;
+          const sub = n.subModules.find(x => x.id === selectedSubId);
+          renderDetailPanel();
+          if (sub && voiceEnabled) speakText(`${sub.name}：${sub.role}`);
+        };
+      });
+    }
+
+    function renderCheatsheet() {
+      document.getElementById("rpanel-cheat").innerHTML = SCENE_DATA.cheatsheet.map(tbl => `
+        <div class="bg-slate-900/75 rounded-lg p-2.5 border border-slate-700/60 space-y-1.5">
+          <div class="text-[11px] font-bold text-sky-300">${tbl.title}</div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-[10px] text-left border-collapse">
+              <thead><tr class="border-b border-slate-700 text-slate-400">${tbl.headers.map(h => `<th class="py-1 pr-2">${h}</th>`).join("")}</tr></thead>
+              <tbody class="divide-y divide-slate-800 text-slate-200">
+                ${tbl.rows.map(r => `<tr>${r.map(c => `<td class="py-1 pr-2 align-top">${c}</td>`).join("")}</tr>`).join("")}
+              </tbody>
+            </table>
+          </div>
+        </div>`).join("");
+    }
+
+    function renderQuizzes() {
+      const box = document.getElementById("rpanel-quiz");
+      let score = 0;
+      SCENE_DATA.quizzes.forEach((q, i) => { if (quizPicked[i] === q.ans) score++; });
+
+      box.innerHTML = `<div class="flex items-center justify-between text-[11px] bg-slate-900/80 px-2.5 py-1.5 rounded-lg border border-slate-700/70">
+        <span class="font-semibold text-emerald-300">得分：${score} / ${SCENE_DATA.quizzes.length}</span>
+        <button id="btn-reset-quiz" type="button" class="text-[10px] text-slate-400 hover:text-white cursor-pointer">重新作答</button>
+      </div>`;
+      document.getElementById("btn-reset-quiz").onclick = () => {
+        Object.keys(quizPicked).forEach(k => delete quizPicked[k]);
+        renderQuizzes();
+      };
+
+      SCENE_DATA.quizzes.forEach((q, qi) => {
+        const picked = quizPicked[qi];
+        const card = document.createElement("div");
+        card.className = "bg-slate-900/75 rounded-lg p-2.5 border border-slate-700/60 space-y-1.5";
+        card.innerHTML = `<div class="text-[11px] font-semibold text-white leading-snug">${q.q}</div>`;
+        q.opts.forEach((opt, oi) => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          let cls = "w-full text-left px-2 py-1.5 rounded-md text-[10.5px] border transition cursor-pointer ";
+          if (picked === undefined) cls += "bg-slate-800/80 border-slate-700 text-slate-200 hover:border-sky-500";
+          else if (oi === q.ans) cls += "bg-emerald-900/50 border-emerald-500 text-emerald-200";
+          else if (oi === picked) cls += "bg-rose-900/50 border-rose-500 text-rose-200";
+          else cls += "bg-slate-900/40 border-slate-800 text-slate-500";
+          btn.className = cls;
+          btn.textContent = opt;
+          btn.onclick = () => {
+            quizPicked[qi] = oi;
+            if (oi !== q.ans && q.node) focusNode(q.node);
+            renderQuizzes();
+            if (voiceEnabled) speakText(q.exp);
+          };
+          card.appendChild(btn);
+        });
+        if (picked !== undefined) {
+          const exp = document.createElement("div");
+          exp.className = "text-[10px] leading-snug " + (picked === q.ans ? "text-emerald-300" : "text-amber-300");
+          exp.textContent = (picked === q.ans ? "✓ 正确：" : "✗ 解析：") + q.exp;
+          card.appendChild(exp);
+        }
+        box.appendChild(card);
+      });
+    }
+
+    function setCinemaMode(enable) {
+      cinemaMode = enable;
+      ["top-header", "left-panel", "right-panel", "btn-expand-left", "btn-expand-right"].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.classList.toggle("cinema-hidden", enable);
+      });
+    }
+
+    async function toggleFullscreen() {
+      try {
+        if (!document.fullscreenElement) {
+          await document.documentElement.requestFullscreen();
+          showToast("已进入全屏模式（按 Esc 或 F 退出）");
+        } else {
+          await document.exitFullscreen();
+        }
+      } catch {
+        setCinemaMode(!cinemaMode);
+        showToast(cinemaMode ? "受限预览环境：已切换纯净 3D 电影模式（按 F 恢复）" : "已恢复完整 HUD 界面");
+      }
+    }
+
+    // 绑定所有事件
+    document.getElementById("main-subtitle").textContent = SCENE_DATA.meta.subtitle;
+    document.getElementById("json-view").textContent = JSON.stringify(SCENE_DATA, null, 2);
+
+    document.querySelectorAll(".right-tab").forEach(b => {
+      b.onclick = () => switchRightTab(b.dataset.rtab);
+    });
+
+    const subBtn = document.getElementById("btn-submodule-mode");
+    subBtn.onclick = () => {
+      subMode = subMode === "click" ? "all" : (subMode === "all" ? "collapse" : "click");
+      subBtn.textContent = subMode === "click" ? "子模块: 点击展开" : (subMode === "all" ? "子模块: 全部展开" : "子模块: 已收起");
+      subBtn.classList.toggle("active", subMode !== "collapse");
+      updateSubModuleVisibility();
+    };
+
+    document.getElementById("btn-voice-toggle").onclick = () => {
+      voiceEnabled = !voiceEnabled;
+      document.getElementById("voice-label").textContent = voiceEnabled ? "语音: 开" : "语音: 关";
+      if (!voiceEnabled) { stopSpeaking(); waitingSpeech = false; }
+      else applyStep(currentStepIdx, true);
+    };
+    document.getElementById("voice-speed").onchange = e => { voiceRate = parseFloat(e.target.value); };
+    document.getElementById("btn-fullscreen").onclick = toggleFullscreen;
+    document.addEventListener("keydown", e => {
+      if (e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA") return;
+      if (e.key === "f" || e.key === "F") toggleFullscreen();
+    });
+
+    document.getElementById("btn-play").onclick = () => {
+      isPlaying = !isPlaying;
+      document.getElementById("play-icon").textContent = isPlaying ? "⏸" : "▶";
+      if (!isPlaying) stopSpeaking();
+    };
+    document.getElementById("btn-next").onclick = () => { stepTimer = 0; applyStep(currentStepIdx + 1, voiceEnabled); };
+    document.getElementById("step-slider").oninput = e => { stepTimer = 0; applyStep(parseInt(e.target.value, 10), voiceEnabled); };
+    document.getElementById("btn-reset-cam").onclick = () => {
+      targetCamPos = DEFAULT_CAM_POS.clone();
+      targetLookAt = DEFAULT_TARGET.clone();
+    };
+
+    document.getElementById("btn-collapse-left").onclick = () => {
+      document.getElementById("left-panel").classList.add("hidden");
+      document.getElementById("btn-expand-left").classList.remove("hidden");
+    };
+    document.getElementById("btn-expand-left").onclick = () => {
+      document.getElementById("left-panel").classList.remove("hidden");
+      document.getElementById("btn-expand-left").classList.add("hidden");
+    };
+    document.getElementById("btn-collapse-right").onclick = () => {
+      document.getElementById("right-panel").classList.add("hidden");
+      document.getElementById("btn-expand-right").classList.remove("hidden");
+    };
+    document.getElementById("btn-expand-right").onclick = () => {
+      document.getElementById("right-panel").classList.remove("hidden");
+      document.getElementById("btn-expand-right").classList.add("hidden");
+    };
+
+    document.getElementById("btn-copy-json").onclick = () => {
+      const ta = document.createElement("textarea");
+      ta.value = document.getElementById("json-view").textContent;
+      document.body.appendChild(ta); ta.select(); document.execCommand("copy"); document.body.removeChild(ta);
+      showToast("✅ 已复制完整 SCENE_DATA JSON 到剪贴板");
+    };
+
+    // Raycaster 点击 3D 节点与子模块
+    const raycaster = new THREE.Raycaster();
+    const pointer = new THREE.Vector2();
+    let downPos = { x: 0, y: 0 };
+    renderer.domElement.addEventListener("pointerdown", e => {
+      downPos = { x: e.clientX, y: e.clientY };
+      targetCamPos = null; targetLookAt = null;
+    });
+    renderer.domElement.addEventListener("pointerup", e => {
+      if (Math.hypot(e.clientX - downPos.x, e.clientY - downPos.y) > 6) return;
+      pointer.x = (e.clientX / window.innerWidth) * 2 - 1;
+      pointer.y = -(e.clientY / window.innerHeight) * 2 + 1;
+      raycaster.setFromCamera(pointer, camera);
+      const hits = raycaster.intersectObjects(Array.from(nodeGroups.values()), true);
+      if (hits.length) {
+        const { nodeId, subId } = hits[0].object.userData || {};
+        if (nodeId) {
+          focusNode(nodeId);
+          if (subId) selectedSubId = subId;
+          switchRightTab("detail");
+          renderDetailPanel();
+        }
+      }
+    });
+
+    window.addEventListener("resize", () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    // =========================================================================
+    // 5. 渲染动画循环
+    // =========================================================================
+    const clock = new THREE.Clock();
+    function animate() {
+      requestAnimationFrame(animate);
+      const dt = Math.min(clock.getDelta(), 0.1);
+      const tNow = clock.elapsedTime;
+
+      if (targetCamPos && targetLookAt) {
+        camera.position.lerp(targetCamPos, Math.min(1, dt * 4.5));
+        controls.target.lerp(targetLookAt, Math.min(1, dt * 4.5));
+        if (camera.position.distanceTo(targetCamPos) < 0.12) {
+          targetCamPos = null; targetLookAt = null;
+        }
+      }
+      controls.update();
+
+      rotatingParts.forEach(p => {
+        if (p.y) p.obj.rotation.y += p.y;
+        if (p.z) p.obj.rotation.z += p.z;
+      });
+
+      if (isPlaying && !waitingSpeech) {
+        stepTimer += dt;
+        if (stepTimer >= STEP_DURATION) {
+          stepTimer = 0;
+          applyStep(currentStepIdx + 1, voiceEnabled);
+        }
+      }
+
+      pulses.forEach(p => {
+        if (isPlaying) p.t = (p.t + p.speed) % 1;
+        p.mesh.position.copy(p.curve.getPointAt(p.t));
+      });
+
+      pulseRingMap.forEach((ring, id) => {
+        if (id === selectedNodeId) {
+          const s = 1 + 0.14 * Math.sin(tNow * 4.5);
+          ring.scale.set(s, s, 1);
+          ring.material.opacity = 0.45 + 0.3 * Math.sin(tNow * 4.5);
+        } else {
+          ring.material.opacity = 0;
+        }
+      });
+
+      renderer.render(scene, camera);
+    }
+
+    window.onload = function () {
+      renderScenarioTabs();
+      renderCheatsheet();
+      renderQuizzes();
+      applyStep(0, false);
+      animate();
+    };
+  </script>
+</body>
+</html>

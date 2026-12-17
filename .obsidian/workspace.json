@@ -366,6 +366,7 @@
   },
   "active": "cbd20d16adbf3456",
   "lastOpenFiles": [
+    "deliberate-vue/html/1-langchan.html",
     "deliberate-vue/html/0-幂等 3D 沙盘.html",
     "deliberate-vue/html",
     "11-高并发高可用/Markdown 图像_1.md",
@@ -393,7 +394,6 @@
     "deliberate-vue/src/views/KafkaView.vue",
     "deliberate-vue/__unconfig_vite.config.ts",
     "deliberate-vue/src/data/kafkaScene.ts",
-    "deliberate-vue/src/components/K8sSandbox3D.vue.txt",
     "deliberate-vue/node_modules/@rolldown/pluginutils/README.md",
     "deliberate-vue/node_modules/@babel/helper-module-transforms/README.md",
     "deliberate-vue/node_modules/@babel/types/README.md",
