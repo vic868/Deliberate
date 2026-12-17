@@ -1,10 +1,12 @@
 <script setup lang="ts">
-import { ref, computed, onMounted, onUnmounted } from 'vue'
+import { ref, computed, watch, onMounted, onUnmounted } from 'vue'
 import { RouterLink, RouterView, useRoute } from 'vue-router'
 import { menuGroups, stats } from './data/knowledge'
 
 const route = useRoute()
 const sidebarCollapsed = ref(false)
+/** 沙盘沉浸模式下的抽屉菜单开关（右上角「菜单」按钮呼出） */
+const sandboxNavOpen = ref(false)
 const clock = ref('')
 let timer: number | undefined
 
@@ -19,6 +21,16 @@ function toggleGroup(en: string) {
 
 /** K8s 沙盘页（原 HTML iframe 版 + Vue 组件版）：主内容区铺满，无内边距 */
 const isSandbox = computed(() => route.name === 'k8s' || route.name === 'k8s-3d')
+
+/** 切换沙盘抽屉菜单；点击菜单项导航后自动收起 */
+function toggleSandboxNav() {
+  sandboxNavOpen.value = !sandboxNavOpen.value
+}
+function closeSandboxNav() {
+  sandboxNavOpen.value = false
+}
+// 路由变化（含点击菜单项跳转）时收起抽屉，避免菜单残留遮挡
+watch(() => route.fullPath, closeSandboxNav)
 
 function updateClock() {
   const now = new Date()
@@ -71,10 +83,32 @@ onUnmounted(() => {
       </div>
     </header>
 
+    <!-- 沙盘模式：呼出菜单的悬浮按钮（顶栏被隐藏时的唯一入口） -->
+    <button
+      v-if="isSandbox"
+      class="sandbox-nav-trigger mono"
+      :class="{ open: sandboxNavOpen }"
+      :aria-label="sandboxNavOpen ? '收起菜单' : '展开菜单'"
+      @click="toggleSandboxNav"
+    >
+      <span class="snt-bars"><i></i><i></i><i></i></span>
+      <span class="snt-label">{{ sandboxNavOpen ? 'CLOSE' : 'MENU' }}</span>
+    </button>
+
+    <!-- 沙盘抽屉遮罩：点击关闭 -->
+    <div
+      v-if="isSandbox && sandboxNavOpen"
+      class="sandbox-nav-backdrop"
+      @click="closeSandboxNav"
+    ></div>
+
     <!-- 侧边栏 -->
-    <aside class="sidebar" :class="{ collapsed: sidebarCollapsed }">
+    <aside
+      class="sidebar"
+      :class="{ collapsed: sidebarCollapsed, 'sandbox-drawer': isSandbox, 'drawer-open': sandboxNavOpen }"
+    >
       <nav class="nav-scroll">
-        <RouterLink to="/" class="nav-overview" :class="{ active: route.name === 'home' }">
+        <RouterLink to="/" class="nav-overview" :class="{ active: route.name === 'home' }" @click="closeSandboxNav">
           <span class="nav-ico">⌂</span>
           <span class="nav-text">知识库总览</span>
           <span class="nav-count mono">00</span>
@@ -101,6 +135,7 @@ onUnmounted(() => {
                 class="nav-item"
                 :class="{ active: route.name === item.id }"
                 :style="{ '--item-color': item.color }"
+                @click="closeSandboxNav"
               >
                 <span class="nav-ico">{{ item.icon }}</span>
                 <span class="item-main">
@@ -588,9 +623,9 @@ onUnmounted(() => {
 }
 
 /* ===== K8s 沙盘：全屏沉浸模式（1:1 还原原始 3D 页面） ===== */
-/* 进入沙盘时隐藏知识库外壳（顶栏 / 侧栏 / 装饰层），让 iframe 独占整个视口 */
+/* 进入沙盘时隐藏顶栏与装饰层，让 3D 主体独占整个视口。
+   侧栏不再彻底删除，而是变成可用右上角按钮呼出的抽屉。 */
 .sandbox-mode .topbar,
-.sandbox-mode .sidebar,
 .sandbox-mode .bg-grid,
 .sandbox-mode .bg-glow,
 .sandbox-mode .scanline {
@@ -607,6 +642,70 @@ onUnmounted(() => {
   overflow: hidden;
   z-index: 100;
 }
+
+/* 沙盘模式下的侧边栏抽屉：默认完全移出屏幕，点击「MENU」滑入 */
+.sandbox-mode .sidebar.sandbox-drawer {
+  top: 0;
+  z-index: 320;
+  transform: translateX(-100%);
+  box-shadow: 6px 0 40px rgba(0, 0, 0, 0.6);
+}
+.sandbox-mode .sidebar.sandbox-drawer.drawer-open {
+  transform: translateX(0);
+}
+
+/* 抽屉遮罩：盖住 3D 主体但允许点击关闭 */
+.sandbox-nav-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 310;
+  background: rgba(4, 7, 18, 0.55);
+  backdrop-filter: blur(2px);
+}
+
+/* 右上角「MENU」呼出按钮：沙盘模式下常驻，层级高于 3D 主体 */
+.sandbox-nav-trigger {
+  position: fixed;
+  top: 16px;
+  right: 16px;
+  z-index: 330;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 9px 14px;
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  color: var(--neon-cyan);
+  background: linear-gradient(135deg, rgba(0, 229, 255, 0.12), rgba(8, 11, 24, 0.92));
+  border: 1px solid var(--neon-cyan);
+  border-radius: 4px;
+  cursor: pointer;
+  box-shadow: 0 0 14px rgba(0, 229, 255, 0.25), inset 0 0 10px rgba(0, 229, 255, 0.08);
+  transition: color 0.2s, background 0.2s, box-shadow 0.2s;
+}
+.sandbox-nav-trigger:hover {
+  color: #fff;
+  box-shadow: 0 0 22px rgba(0, 229, 255, 0.5), inset 0 0 12px rgba(0, 229, 255, 0.16);
+}
+.sandbox-nav-trigger.open {
+  color: var(--neon-magenta);
+  border-color: var(--neon-magenta);
+  background: rgba(20, 8, 24, 0.94);
+}
+.snt-bars {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  width: 15px;
+}
+.snt-bars i {
+  display: block;
+  height: 2px;
+  background: currentColor;
+  box-shadow: 0 0 6px currentColor;
+}
+.snt-bars i:nth-child(2) { width: 70%; }
+.snt-bars i:nth-child(3) { width: 85%; }
 
 .fade-enter-active,
 .fade-leave-active {
