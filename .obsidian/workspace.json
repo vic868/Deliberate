@@ -350,8 +350,12 @@
       }
     ]
   },
-  "active": "fc008af45dd48025",
+  "active": "69b72e3490e469f5",
   "lastOpenFiles": [
+    "deliberate-vue/src/views/K8sView.vue",
+    "deliberate-vue/src/views/CategoryView.vue",
+    "deliberate-vue/src/data/knowledge.ts",
+    "deliberate-vue/src/data",
     "9-k8s/10 张图，说透 Kubernetes 架构和数据流 - 快猫星云Flashcat.pdf",
     "deliberate-vue/pnpm-lock.yaml",
     "deliberate-vue/node_modules/@vue",
@@ -359,10 +363,6 @@
     "deliberate-vue/node_modules/@types",
     "deliberate-vue/node_modules/@tsconfig",
     "deliberate-vue/node_modules",
-    "deliberate-vue/node_modules/@babel/generator/lib",
-    "deliberate-vue/node_modules/vue-router/dist/volar/sfc-typed-router.d.cts",
-    "deliberate-vue/node_modules/vue-router/dist/volar/sfc-typed-router.cjs",
-    "deliberate-vue/node_modules/vue-router/dist/volar/sfc-route-blocks.d.cts",
     "deliberate-vue/node_modules/@rolldown/pluginutils/README.md",
     "deliberate-vue/node_modules/@babel/helper-module-transforms/README.md",
     "deliberate-vue/node_modules/@babel/types/README.md",

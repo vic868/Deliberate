@@ -1,85 +1,554 @@
 <script setup lang="ts">
-import { RouterLink, RouterView } from 'vue-router'
-import HelloWorld from './components/HelloWorld.vue'
+import { ref, computed, onMounted, onUnmounted } from 'vue'
+import { RouterLink, RouterView, useRoute } from 'vue-router'
+import { menuGroups, stats } from './data/knowledge'
+
+const route = useRoute()
+const sidebarCollapsed = ref(false)
+const clock = ref('')
+let timer: number | undefined
+
+/** K8s 沙盘页：主内容区铺满，无内边距 */
+const isSandbox = computed(() => route.name === 'k8s')
+
+function updateClock() {
+  const now = new Date()
+  clock.value = now.toLocaleTimeString('zh-CN', { hour12: false })
+}
+
+onMounted(() => {
+  updateClock()
+  timer = window.setInterval(updateClock, 1000)
+})
+
+onUnmounted(() => {
+  if (timer) window.clearInterval(timer)
+})
 </script>
 
 <template>
-  <header>
-    <img alt="Vue logo" class="logo" src="@/assets/logo.svg" width="125" height="125" />
+  <div class="cyber-shell">
+    <!-- 背景装饰层 -->
+    <div class="bg-grid" aria-hidden="true"></div>
+    <div class="bg-glow" aria-hidden="true"></div>
+    <div class="scanline" aria-hidden="true"></div>
 
-    <div class="wrapper">
-      <HelloWorld msg="You did it!" />
+    <!-- 顶部状态栏 -->
+    <header class="topbar">
+      <div class="topbar-left">
+        <button
+          class="hamburger"
+          :aria-label="sidebarCollapsed ? '展开菜单' : '收起菜单'"
+          @click="sidebarCollapsed = !sidebarCollapsed"
+        >
+          <span></span><span></span><span></span>
+        </button>
+        <RouterLink to="/" class="brand">
+          <span class="brand-mark">◈</span>
+          <span class="brand-name glitch" data-text="DELIBERATE">DELIBERATE</span>
+          <span class="brand-sub">// KNOWLEDGE_BASE</span>
+        </RouterLink>
+      </div>
 
-      <nav>
-        <RouterLink to="/">Home</RouterLink>
-        <RouterLink to="/about">About</RouterLink>
+      <div class="topbar-center">
+        <span class="status-chip"><i class="dot"></i> SYSTEM ONLINE</span>
+        <span class="status-chip dim">NODES {{ stats.categories }}</span>
+        <span class="status-chip dim">NOTES {{ stats.totalNotes }}</span>
+      </div>
+
+      <div class="topbar-right mono">
+        <span class="coord">SYS://LOCAL</span>
+        <span class="clock">{{ clock }}</span>
+      </div>
+    </header>
+
+    <!-- 侧边栏 -->
+    <aside class="sidebar" :class="{ collapsed: sidebarCollapsed }">
+      <nav class="nav-scroll">
+        <RouterLink to="/" class="nav-overview" :class="{ active: route.name === 'home' }">
+          <span class="nav-ico">⌂</span>
+          <span class="nav-text">知识库总览</span>
+          <span class="nav-count mono">00</span>
+        </RouterLink>
+
+        <div v-for="group in menuGroups" :key="group.en" class="nav-group">
+          <div class="group-title">
+            <span class="group-ico">{{ group.icon }}</span>
+            <span>{{ group.label }}</span>
+            <span class="group-en mono">{{ group.en }}</span>
+          </div>
+          <RouterLink
+            v-for="item in group.items"
+            :key="item.id"
+            :to="item.path"
+            class="nav-item"
+            :class="{ active: route.name === item.id }"
+            :style="{ '--item-color': item.color }"
+          >
+            <span class="nav-ico">{{ item.icon }}</span>
+            <span class="item-main">
+              <span class="item-name">{{ item.name }}</span>
+              <span class="item-en mono">{{ item.en }}</span>
+            </span>
+            <span class="nav-count mono">{{ item.count }}</span>
+          </RouterLink>
+        </div>
       </nav>
-    </div>
-  </header>
 
-  <RouterView />
+      <div class="sidebar-footer mono">
+        <div><span class="dot"></span> CONNECTED</div>
+        <div class="dim">v1.0.0 // DELIBERATE</div>
+      </div>
+    </aside>
+
+    <!-- 主内容区 -->
+    <main class="content" :class="{ sandbox: isSandbox, 'sidebar-closed': sidebarCollapsed }">
+      <RouterView v-slot="{ Component }">
+        <transition name="fade" mode="out-in">
+          <component :is="Component" />
+        </transition>
+      </RouterView>
+    </main>
+  </div>
 </template>
 
 <style scoped>
-header {
-  line-height: 1.5;
-  max-height: 100vh;
+.cyber-shell {
+  position: relative;
+  width: 100vw;
+  height: 100vh;
+  overflow: hidden;
+  background: radial-gradient(ellipse at 70% -10%, #16123a 0%, transparent 55%),
+    radial-gradient(ellipse at 0% 100%, #06202b 0%, transparent 50%),
+    var(--bg-abyss);
 }
 
-.logo {
+/* ---------- 背景装饰 ---------- */
+.bg-grid {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  background-image: linear-gradient(var(--line) 1px, transparent 1px),
+    linear-gradient(90deg, var(--line) 1px, transparent 1px);
+  background-size: 48px 48px;
+  mask-image: radial-gradient(ellipse at center, #000 30%, transparent 85%);
+  -webkit-mask-image: radial-gradient(ellipse at center, #000 30%, transparent 85%);
+  opacity: 0.5;
+}
+
+.bg-glow {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  background: radial-gradient(circle at 62% 45%, rgba(168, 85, 247, 0.1), transparent 42%),
+    radial-gradient(circle at 30% 70%, rgba(0, 229, 255, 0.08), transparent 45%);
+  animation: pulse-glow 8s ease-in-out infinite;
+}
+
+.scanline {
+  position: fixed;
+  left: 0;
+  right: 0;
+  height: 120px;
+  pointer-events: none;
+  z-index: 50;
+  background: linear-gradient(180deg, transparent, rgba(0, 229, 255, 0.045), transparent);
+  animation: scanline-move 9s linear infinite;
+}
+
+/* ---------- 顶部栏 ---------- */
+.topbar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: var(--header-h);
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 22px;
+  background: linear-gradient(180deg, rgba(8, 10, 22, 0.96), rgba(8, 10, 22, 0.72));
+  border-bottom: 1px solid var(--line-strong);
+  backdrop-filter: blur(12px);
+}
+
+.topbar::after {
+  content: '';
+  position: absolute;
+  bottom: -1px;
+  left: 0;
+  width: 34%;
+  height: 1px;
+  background: linear-gradient(90deg, var(--neon-cyan), transparent);
+  box-shadow: 0 0 10px var(--neon-cyan);
+}
+
+.topbar-left,
+.topbar-right,
+.topbar-center {
+  display: flex;
+  align-items: center;
+}
+
+.hamburger {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 30px;
+  margin-right: 16px;
+  padding: 6px 4px;
+  background: transparent;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  transition: border-color 0.2s;
+}
+
+.hamburger:hover {
+  border-color: var(--neon-cyan);
+}
+
+.hamburger span {
   display: block;
-  margin: 0 auto 2rem;
+  height: 2px;
+  background: var(--neon-cyan);
+  box-shadow: 0 0 6px rgba(0, 229, 255, 0.6);
 }
 
-nav {
+.hamburger span:nth-child(2) { width: 70%; }
+.hamburger span:nth-child(3) { width: 85%; }
+
+.brand {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+
+.brand-mark {
+  font-size: 22px;
+  color: var(--neon-cyan);
+  text-shadow: 0 0 12px rgba(0, 229, 255, 0.8);
+  animation: pulse-glow 3s ease-in-out infinite;
+}
+
+.brand-name {
+  position: relative;
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  color: #fff;
+}
+
+.brand-sub {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.15em;
+  color: var(--neon-magenta);
+}
+
+/* Glitch 标题 */
+.glitch::before,
+.glitch::after {
+  content: attr(data-text);
+  position: absolute;
+  left: 0;
+  top: 0;
   width: 100%;
-  font-size: 12px;
-  text-align: center;
-  margin-top: 2rem;
+  overflow: hidden;
+  opacity: 0.8;
 }
 
-nav a.router-link-exact-active {
-  color: var(--color-text);
+.glitch::before {
+  color: var(--neon-cyan);
+  animation: glitch-a 3s infinite linear alternate-reverse;
 }
 
-nav a.router-link-exact-active:hover {
-  background-color: transparent;
+.glitch::after {
+  color: var(--neon-magenta);
+  animation: glitch-b 2.6s infinite linear alternate-reverse;
 }
 
-nav a {
+@keyframes glitch-a {
+  0%, 92% { clip-path: inset(0 0 100% 0); transform: translate(0); }
+  94% { clip-path: inset(10% 0 60% 0); transform: translate(-2px, -1px); }
+  96% { clip-path: inset(40% 0 30% 0); transform: translate(2px, 1px); }
+  100% { clip-path: inset(0 0 100% 0); transform: translate(0); }
+}
+
+@keyframes glitch-b {
+  0%, 90% { clip-path: inset(0 0 100% 0); transform: translate(0); }
+  92% { clip-path: inset(60% 0 10% 0); transform: translate(2px, 1px); }
+  95% { clip-path: inset(25% 0 50% 0); transform: translate(-2px, -1px); }
+  100% { clip-path: inset(0 0 100% 0); transform: translate(0); }
+}
+
+.topbar-center {
+  gap: 10px;
+}
+
+.status-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 12px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  color: var(--neon-cyan);
+  border: 1px solid var(--line-strong);
+  border-radius: 3px;
+  background: rgba(0, 229, 255, 0.06);
+  clip-path: polygon(6px 0, 100% 0, 100% calc(100% - 6px), calc(100% - 6px) 100%, 0 100%, 0 6px);
+}
+
+.status-chip.dim {
+  color: var(--text-dim);
+  border-color: rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.02);
+}
+
+.dot {
   display: inline-block;
-  padding: 0 1rem;
-  border-left: 1px solid var(--color-border);
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #39ff14;
+  box-shadow: 0 0 8px #39ff14;
+  animation: pulse-glow 2s ease-in-out infinite;
 }
 
-nav a:first-of-type {
-  border: 0;
+.topbar-right {
+  gap: 16px;
+  font-size: 11px;
 }
 
-@media (min-width: 1024px) {
-  header {
-    display: flex;
-    place-items: center;
-    padding-right: calc(var(--section-gap) / 2);
-  }
+.coord { color: var(--text-dim); }
+.clock { color: var(--neon-cyan); font-size: 13px; min-width: 74px; text-align: right; }
 
-  .logo {
-    margin: 0 2rem 0 0;
-  }
+/* ---------- 侧边栏 ---------- */
+.sidebar {
+  position: fixed;
+  top: var(--header-h);
+  left: 0;
+  bottom: 0;
+  width: var(--sidebar-w);
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  background: linear-gradient(180deg, rgba(10, 13, 28, 0.92), rgba(7, 9, 20, 0.96));
+  border-right: 1px solid var(--line);
+  backdrop-filter: blur(10px);
+  transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
 
-  header .wrapper {
-    display: flex;
-    place-items: flex-start;
-    flex-wrap: wrap;
-  }
+.sidebar.collapsed {
+  transform: translateX(calc(-1 * var(--sidebar-w) + 14px));
+}
 
-  nav {
-    text-align: left;
-    margin-left: -1rem;
-    font-size: 1rem;
+.nav-scroll {
+  flex: 1;
+  overflow-y: auto;
+  padding: 16px 12px 24px;
+}
 
-    padding: 1rem 0;
-    margin-top: 1rem;
-  }
+/* 侧边栏边缘装饰 */
+.sidebar::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  right: -1px;
+  width: 1px;
+  height: 120px;
+  background: linear-gradient(var(--neon-cyan), transparent);
+  box-shadow: 0 0 10px var(--neon-cyan);
+}
+
+.nav-overview,
+.nav-item {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 10px 12px;
+  color: var(--text-secondary);
+  border: 1px solid transparent;
+  border-radius: 4px;
+  transition: all 0.2s;
+}
+
+.nav-overview {
+  margin-bottom: 10px;
+  color: var(--neon-cyan);
+  border-color: var(--line);
+  background: rgba(0, 229, 255, 0.04);
+}
+
+.nav-group { margin-bottom: 16px; }
+
+.group-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 10px 8px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  color: var(--text-primary);
+  text-transform: uppercase;
+}
+
+.group-ico {
+  color: var(--neon-purple);
+  font-size: 14px;
+}
+
+.group-en {
+  margin-left: auto;
+  font-size: 8px;
+  color: var(--text-dim);
+  letter-spacing: 0.05em;
+}
+
+.nav-item {
+  margin-bottom: 3px;
+  padding-left: 16px;
+}
+
+.nav-ico {
+  width: 22px;
+  font-size: 16px;
+  text-align: center;
+  flex-shrink: 0;
+  transition: transform 0.2s;
+}
+
+.item-main {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.25;
+  overflow: hidden;
+}
+
+.item-name {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-primary);
+  white-space: nowrap;
+}
+
+.item-en {
+  font-size: 8px;
+  letter-spacing: 0.08em;
+  color: var(--text-dim);
+}
+
+.nav-count {
+  margin-left: auto;
+  font-size: 10px;
+  padding: 2px 6px;
+  color: var(--text-dim);
+  background: rgba(255, 255, 255, 0.04);
+  border-radius: 3px;
+}
+
+.nav-overview.active,
+.nav-item.active {
+  border-color: color-mix(in srgb, var(--item-color, var(--neon-cyan)) 50%, transparent);
+  background: linear-gradient(90deg, color-mix(in srgb, var(--item-color, var(--neon-cyan)) 16%, transparent), transparent);
+}
+
+.nav-item.active {
+  --item-color: var(--neon-cyan);
+}
+
+.nav-item:not(.active):hover,
+.nav-overview:not(.active):hover {
+  background: rgba(255, 255, 255, 0.05);
+  border-color: var(--line);
+  transform: translateX(3px);
+}
+
+.nav-item:hover .nav-ico,
+.nav-item.active .nav-ico {
+  transform: scale(1.2);
+}
+
+.nav-overview.active .nav-ico,
+.nav-item.active .nav-ico {
+  filter: drop-shadow(0 0 6px currentColor);
+}
+
+.nav-item.active::before {
+  content: '';
+  position: absolute;
+  left: -12px;
+  top: 20%;
+  bottom: 20%;
+  width: 3px;
+  border-radius: 2px;
+  background: var(--item-color);
+  box-shadow: 0 0 10px var(--item-color);
+}
+
+.nav-overview.active {
+  --item-color: var(--neon-cyan);
+}
+
+.sidebar-footer {
+  padding: 14px 20px;
+  border-top: 1px solid var(--line);
+  font-size: 10px;
+  color: var(--neon-cyan);
+  letter-spacing: 0.08em;
+}
+
+.sidebar-footer .dim { color: var(--text-dim); margin-top: 4px; }
+
+/* ---------- 主内容 ---------- */
+.content {
+  position: fixed;
+  top: var(--header-h);
+  left: var(--sidebar-w);
+  right: 0;
+  bottom: 0;
+  z-index: 10;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 34px 40px 60px;
+  transition: left 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.content.sidebar-closed {
+  left: 14px;
+}
+
+/* K8s 沙盘：铺满，无内边距、无滚动 */
+.content.sandbox {
+  padding: 0;
+  overflow: hidden;
+}
+
+.fade-enter-active,
+.fade-leave-active {
+  transition: opacity 0.25s ease, transform 0.25s ease;
+}
+
+.fade-enter-from {
+  opacity: 0;
+  transform: translateY(10px);
+}
+
+.fade-leave-to {
+  opacity: 0;
+  transform: translateY(-6px);
+}
+
+@media (max-width: 860px) {
+  .topbar-center { display: none; }
+  .content { padding: 24px 18px 50px; }
+  .brand-sub { display: none; }
 }
 </style>
