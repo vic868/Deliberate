@@ -1,0 +1,191 @@
+/**
+ * 消息队列（Kafka / RabbitMQ / RocketMQ）3D 知识沙盘场景
+ * 组织主线：一条消息的旅程 —— Producer → Broker(Exchange/Topic) → Queue/Partition → Consumer，对比三剑客差异
+ * 数据来源：3-mq 目录笔记（Kafka 已有独立沙盘，这里聚焦三剑客对比与通用机制）
+ */
+export const MQ_SCENE = {
+  meta: {
+    id: 'mq-core',
+    title: '消息队列三剑客对比',
+    subtitle: 'Producer / Broker / Exchange·Topic / Queue·Partition / Consumer / 可靠性 · 顺序 · 幂等',
+  },
+  zones: [
+    { id: 'z_prod', name: '① 生产层', x: -15.0, z: -2.4, w: 4.6, d: 8.4, color: '#38bdf8' },
+    { id: 'z_broker', name: '② Broker 路由存储层', x: -5.8, z: -3.0, w: 10.4, d: 9.2, color: '#10b981' },
+    { id: 'z_cons', name: '③ 消费层', x: 5.8, z: -3.0, w: 9.4, d: 9.2, color: '#f59e0b' },
+    { id: 'z_guarantee', name: '④ 可靠性保证层', x: 0.0, z: 6.3, w: 18.0, d: 5.6, color: '#a855f7' },
+  ],
+  nodes: [
+    {
+      id: 'producer', name: 'Producer 生产者', zone: 'z_prod', pos: [-15.0, 1.0, -2.4],
+      modelType: 'holo_screen', color: '#38bdf8', protocol: 'push 推送',
+      metaphor: '寄快递的人',
+      role: '生产者把业务消息发到 Broker。可选择同步/异步发送，设置确认机制（publisher confirm / acks）保证消息到达，用事务消息保证本地事务与发送一致。',
+      params: 'confirm · acks · transaction · key/tag',
+      pitfalls: '异步发送需处理回调失败；RocketMQ 事务消息解决「本地事务成功但消息没发出」的不一致。',
+      voiceText: '生产者推送消息到Broker，用确认机制保证消息到达。',
+    },
+    {
+      id: 'exchange', name: 'Exchange 交换机', zone: 'z_broker', pos: [-9.4, 1.05, -5.2],
+      modelType: 'chip_router', color: '#10b981', protocol: 'RabbitMQ: Direct/Fanout/Topic',
+      metaphor: '快递分拣中心',
+      role: 'RabbitMQ 中生产者发到 Exchange，按 binding key 与路由规则分发到队列：Direct 精确匹配、Fanout 广播、Topic 通配符匹配。',
+      params: 'direct · fanout · topic · binding key',
+      pitfalls: ' routing key 与 binding key 匹配规则易混淆；无队列绑定时消息会被丢弃。',
+      voiceText: 'RabbitMQ的交换机按路由规则把消息分发到队列。',
+      subModules: [
+        { id: 'ex-type', name: '交换机类型', role: '路由规则', detail: 'Direct 精确、Fanout 广播、Topic 通配、Headers 按头匹配。', params: 'exchange type', color: '#6ee7b7', offset: [-1.5, 2.3, -0.8] },
+      ],
+    },
+    {
+      id: 'topic', name: 'Topic 主题', zone: 'z_broker', pos: [-5.0, 1.0, -5.2],
+      modelType: 'dashed_box', isLogical: true, color: '#d946ef', protocol: 'Kafka/RocketMQ 逻辑主题',
+      metaphor: '快递的分类标签',
+      role: 'Kafka 与 RocketMQ 用 Topic 作为消息的逻辑分类，物理上由分区/队列承载。生产者指定 Topic 发送，消费者订阅 Topic 消费。',
+      params: 'topic · partition · tag',
+      pitfalls: 'Topic 是逻辑概念不是实体；分区数影响并行度，RocketMQ 用 tag 做二级过滤。',
+      voiceText: 'Topic是消息的逻辑分类，物理上由分区承载。',
+    },
+    {
+      id: 'partition', name: 'Partition / Queue', zone: 'z_broker', pos: [-2.0, 1.05, -5.2],
+      modelType: 'disk_stack', color: '#22c55e', protocol: '分区日志 / 队列',
+      metaphor: '一条条分拣流水线',
+      role: '消息的存储与并行单位。Kafka 分区是有序追加日志，同分区内有序；RocketMQ 用 MessageQueue；RabbitMQ 用 Queue。分区是并行与顺序的边界。',
+      params: 'partition 数 · offset · 顺序保证',
+      pitfalls: '全局有序需单分区（牺牲并行）；实际多用分区内有序 + key 保证相关消息同分区。',
+      voiceText: '分区是存储与并行单位，分区内有序。',
+    },
+    {
+      id: 'broker', name: 'Broker 服务节点', zone: 'z_broker', pos: [-5.8, 1.0, -0.6],
+      modelType: 'crystal_core', color: '#14b8a6', protocol: '存储 / 复制 / 协调',
+      metaphor: '中转仓库',
+      role: 'Broker 接收、存储和转发消息，负责副本复制、消费位移管理、集群协调。多个 Broker 组成集群实现高可用与水平扩展。',
+      params: '副本 · ISR · 主从 · 刷盘',
+      pitfalls: 'Broker 宕机需靠副本和选举恢复；主从延迟可能导致消费不一致。',
+      voiceText: 'Broker负责消息存储转发，集群化实现高可用。',
+    },
+    {
+      id: 'consumer', name: 'Consumer 消费者', zone: 'z_cons', pos: [5.0, 1.0, -5.2],
+      modelType: 'glass_pod', color: '#f59e0b', protocol: 'push / pull 消费',
+      metaphor: '收快递的客户',
+      role: '消费者从 Broker 拉取（Kafka/RocketMQ）或接收推送（RabbitMQ）消息。Consumer Group 内分工消费，一个分区同一时刻只归一个消费者。',
+      params: 'consumer group · offset · 消费位点',
+      pitfalls: '消费位点是「下一条待消费位置」；提交过早丢消息、过晚重复消费，需幂等兜底。',
+      voiceText: '消费者拉取消息处理，消费组保证分区分工。',
+      subModules: [
+        { id: 'c-group', name: '消费组', role: '分工消费', detail: '组内消费者分摊分区，一个分区只归一个消费者；不同组各自独立消费全量。', params: 'group id', color: '#fcd34d', offset: [-1.5, 2.3, -0.8] },
+      ],
+    },
+    {
+      id: 'ack', name: 'ACK 与重试', zone: 'z_cons', pos: [8.6, 1.0, -5.2],
+      modelType: 'chip_router', color: '#fbbf24', protocol: 'at-least-once / 重试队列',
+      metaphor: '签收与退回重寄',
+      role: '消费者处理完成后 ACK 确认，失败则重试。至少一次投递可能重复，需消费端幂等；死信队列收纳多次失败的消息。',
+      params: 'ack · retry · DLQ 死信队列 · 幂等',
+      pitfalls: '自动 ACK 可能在业务未完成时就确认导致丢消息；重复消息必须做幂等（业务唯一键去重）。',
+      voiceText: '消费完成ACK确认，失败重试，重复消息要幂等处理。',
+    },
+    {
+      id: 'order', name: '顺序消息', zone: 'z_cons', pos: [6.2, 1.0, -0.6],
+      modelType: 'glass_pod_sidecar', color: '#f97316', protocol: '分区有序 / 全局有序',
+      metaphor: '按序号依次处理',
+      role: '顺序消息要求同一业务 key 的消息进入同一分区并按序消费。全局有序需单分区单消费者，代价是低吞吐；多数场景用分区内有序。',
+      params: 'message key · 分区选择 · 单线程消费',
+      pitfalls: '重试会打乱顺序（原消息阻塞后续）；严格顺序要小心重试策略。',
+      voiceText: '顺序消息靠同key进同分区保证，全局有序代价高。',
+    },
+    {
+      id: 'reliability', name: '可靠性三板斧', zone: 'z_guarantee', pos: [-6.0, 1.0, 6.3],
+      modelType: 'crystal_core', color: '#a855f7', protocol: '生产确认 / 存储副本 / 消费 ACK',
+      metaphor: '寄、存、收三道保险',
+      role: '端到端不丢消息需三处保证：生产端确认（confirm/acks）、存储端副本与刷盘、消费端处理完再 ACK。任一环节缺失都可能丢消息。',
+      params: 'acks=all · ISR · min.insync.replicas · 手动 ACK',
+      pitfalls: '只配一端可靠没用，要全链路设计；可靠性与吞吐通常此消彼长。',
+      voiceText: '不丢消息要靠生产确认、存储副本、消费ACK三道保险。',
+    },
+    {
+      id: 'idempotent', name: '幂等与去重', zone: 'z_guarantee', pos: [-1.5, 1.0, 6.3],
+      modelType: 'holo_screen', color: '#c084fc', protocol: '业务唯一键 / 去重表',
+      metaphor: '同一单只处理一次',
+      role: '至少一次投递必然带来重复，消费端需用业务唯一键 + 去重表 / Redis set 实现幂等，保证重复消息处理结果一致。',
+      params: '唯一 ID · 去重表 · Redis SETNX',
+      pitfalls: '去重要和业务处理在同一事务内，否则可能「去重记录成功但业务失败」。',
+      voiceText: '幂等靠业务唯一键和去重机制保证重复消息不重复处理。',
+    },
+    {
+      id: 'compare', name: '三剑客对比', zone: 'z_guarantee', pos: [4.5, 1.0, 6.3],
+      modelType: 'holo_screen', color: '#818cf8', protocol: 'Kafka / RabbitMQ / RocketMQ',
+      metaphor: '三种不同特长的快递公司',
+      role: 'Kafka 高吞吐、日志场景、pull 模型、分区；RabbitMQ 路由灵活、push 模型、Exchange；RocketMQ 事务消息、顺序消息、阿里系生态。按场景选型。',
+      params: '吞吐 · 路由 · 事务 · 语言',
+      pitfalls: '别盲目追高吞吐：RabbitMQ 路由灵活适合复杂业务，Kafka 适合日志流与大数据管道。',
+      voiceText: 'Kafka重吞吐、RabbitMQ重路由、RocketMQ重事务，按场景选。',
+    },
+  ],
+  edges: [
+    ['producer', 'exchange', '#38bdf8'],
+    ['producer', 'topic', '#38bdf8'],
+    ['exchange', 'partition', '#10b981'],
+    ['topic', 'partition', '#d946ef'],
+    ['partition', 'broker', '#22c55e'],
+    ['broker', 'consumer', '#f59e0b'],
+    ['consumer', 'ack', '#fbbf24'],
+    ['consumer', 'order', '#f97316'],
+    ['producer', 'reliability', '#a855f7'],
+    ['ack', 'idempotent', '#c084fc'],
+    ['reliability', 'compare', '#818cf8'],
+  ],
+  scenarios: [
+    {
+      id: 'mq-v1', name: 'v1.0 一条消息的完整旅程',
+      aiSummary: '演示消息从生产、路由、分区存储、消费到 ACK 的完整链路，对比 RabbitMQ Exchange 与 Kafka Topic 两种路由方式。',
+      steps: [
+        { from: 'producer', to: 'exchange', badge: '① 发送', title: '1. 生产者发送消息', desc: 'RabbitMQ 发到 Exchange，按路由规则分发；Kafka/RocketMQ 发到 Topic。', voice: '生产者把消息发送出去。' },
+        { from: 'exchange', to: 'partition', badge: '② 路由', title: '2. 路由到队列/分区', desc: 'Exchange 按 binding 分发，或 Topic 按 key 选分区，同 key 进同分区保证顺序。', voice: '消息被路由到具体队列。' },
+        { from: 'partition', to: 'broker', badge: '③ 存储', title: '3. Broker 存储与复制', desc: '消息追加到分区日志并复制到副本，持久化后对消费者可见。', voice: 'Broker存储消息并复制副本。' },
+        { from: 'broker', to: 'consumer', badge: '④ 消费', title: '4. 消费者拉取处理', desc: '消费组内分工消费，按位点拉取消息进行业务处理。', voice: '消费者拉取并处理消息。' },
+        { from: 'consumer', to: 'ack', badge: '⑤ 确认', title: '5. ACK 与幂等', desc: '处理成功后提交位点，失败重试，重复消息靠幂等去重。', voice: '处理后确认位点保证可靠。' },
+      ],
+    },
+    {
+      id: 'mq-v2', name: 'v2.0 端到端不丢消息',
+      aiSummary: '演示生产确认、存储副本、消费 ACK 三道保险如何协作，避免消息在各个环节丢失。',
+      steps: [
+        { from: 'producer', to: 'reliability', badge: '① 生产端', title: '1. 生产确认', desc: '开启 confirm/acks=all，确保消息被 Broker 接收。', voice: '生产端确认消息到达Broker。' },
+        { from: 'reliability', to: 'broker', badge: '② 存储端', title: '2. 副本与刷盘', desc: 'ISR 副本同步、持久化刷盘，Broker 宕机可恢复。', voice: '存储端靠副本保证不丢。' },
+        { from: 'broker', to: 'ack', badge: '③ 消费端', title: '3. 处理完再 ACK', desc: '业务成功后手动 ACK，避免自动确认导致的丢消息。', voice: '消费端处理成功再确认。' },
+      ],
+    },
+    {
+      id: 'mq-v3', name: 'v3.0 顺序消息与重复消费',
+      aiSummary: '演示顺序消息如何保证、重复消息如何幂等处理。',
+      steps: [
+        { from: 'producer', to: 'order', badge: '① 保序', title: '1. 同 key 进同分区', desc: '按业务 key 选分区，保证相关消息进入同一分区按序处理。', voice: '同key消息进同分区保序。' },
+        { from: 'consumer', to: 'idempotent', badge: '② 幂等', title: '2. 消费端幂等', desc: '用业务唯一键 + 去重表，保证重复消息处理结果一致。', voice: '用唯一键保证消费幂等。' },
+        { from: 'ack', to: 'order', badge: '③ 重试注意', title: '3. 重试不打乱顺序', desc: '严格顺序场景下重试要阻塞后续消息，否则顺序被打破。', voice: '重试策略要避免打乱顺序。' },
+      ],
+    },
+  ],
+  cheatsheet: [
+    { title: '三剑客对比', headers: ['维度', 'Kafka', 'RabbitMQ', 'RocketMQ'], rows: [
+      ['模型', 'Topic/分区', 'Exchange/Queue', 'Topic/MessageQueue'],
+      ['消费', 'Pull', 'Push', 'Pull'],
+      ['优势', '高吞吐、日志流', '路由灵活', '事务/顺序消息'],
+      ['典型场景', '大数据管道', '复杂业务路由', '电商交易'],
+    ] },
+    { title: '可靠性三板斧', headers: ['环节', '手段'], rows: [
+      ['生产端', 'confirm / acks=all'],
+      ['存储端', '副本 ISR / 刷盘'],
+      ['消费端', '处理完手动 ACK + 幂等'],
+    ] },
+    { title: '易混概念', text: '至少一次投递必然重复，幂等是消费端责任。分区是顺序与并行的最小单位，全局有序要单分区。消费位点提交的是「下一条待消费位置」。RabbitMQ 用 Exchange，Kafka/RocketMQ 用 Topic。' },
+  ],
+  quizzes: [
+    { q: '1. 想要全局有序通常要付出什么代价？', opts: ['更高吞吐', '只能单分区单消费者，吞吐降低'], ans: 1, highlightNodeId: 'order', exp: '全局有序需单分区串行消费，牺牲并行度；多用分区内有序替代。' },
+    { q: '2. 至少一次投递会带来什么问题？', opts: ['消息丢失', '消息可能重复，需消费端幂等'], ans: 1, highlightNodeId: 'idempotent', exp: 'at-least-once 不丢但可能重复，需业务幂等去重。' },
+    { q: '3. RabbitMQ 中负责路由的是？', opts: ['Topic', 'Exchange'], ans: 1, highlightNodeId: 'exchange', exp: 'RabbitMQ 由 Exchange 按绑定规则把消息分发到队列。' },
+    { q: '4. 端到端不丢消息需要？', opts: ['只开生产确认', '生产、存储、消费三端都保证'], ans: 1, highlightNodeId: 'reliability', exp: '任一环节缺失都可能丢消息，需全链路设计。' },
+  ],
+}
+
+export default MQ_SCENE

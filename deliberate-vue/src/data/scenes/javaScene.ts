@@ -1,0 +1,205 @@
+/**
+ * Java 3D 知识沙盘场景
+ * 组织主线：一个 Java 程序从源码到运行的旅程 —— 编译 → 类加载 → JVM 运行时数据区 → 执行引擎 → GC
+ * 数据来源：1-java/4-jvm、1-juc、2-collection 等笔记
+ */
+export const JAVA_SCENE = {
+  meta: {
+    id: 'java-core',
+    title: 'Java 虚拟机与并发体系',
+    subtitle: '编译 / 类加载双亲委派 / 运行时数据区 / 执行引擎 / 分代 GC / JUC',
+  },
+  zones: [
+    { id: 'z_compile', name: '① 编译与加载层', x: -15.0, z: -2.4, w: 4.6, d: 8.4, color: '#f8981d' },
+    { id: 'z_runtime', name: '② JVM 运行时数据区', x: -5.8, z: -3.0, w: 10.4, d: 9.2, color: '#38bdf8' },
+    { id: 'z_exec', name: '③ 执行引擎层', x: 5.8, z: -3.0, w: 9.4, d: 9.2, color: '#22c55e' },
+    { id: 'z_gc', name: '④ GC 与并发工具层', x: 0.0, z: 6.3, w: 18.0, d: 5.6, color: '#a855f7' },
+  ],
+  nodes: [
+    {
+      id: 'source', name: '源码 .java', zone: 'z_compile', pos: [-15.0, 1.0, -2.4],
+      modelType: 'holo_screen', color: '#f8981d', protocol: 'javac 编译',
+      metaphor: '设计图纸',
+      role: '开发者写的 .java 源码经 javac 编译成 .class 字节码。字节码是面向 JVM 的中间指令集，与平台无关，是跨平台的基础。',
+      params: 'javac · .class · 字节码指令集',
+      pitfalls: '源码泛型在编译后被擦除；语法糖（自动装箱、Lambda）会在编译期转换。',
+      voiceText: 'Java源码经编译生成字节码，这是跨平台的基础。',
+      subModules: [
+        { id: 's-generic', name: '泛型擦除', role: '编译期处理', detail: '泛型只在编译期做类型检查，运行时擦除为原始类型。', params: 'List<String> → List', color: '#fbbf24', offset: [-1.5, 2.2, -0.8] },
+      ],
+    },
+    {
+      id: 'classloader', name: '类加载器', zone: 'z_compile', pos: [-12.0, 1.0, -5.2],
+      modelType: 'chip_router', color: '#fb923c', protocol: '双亲委派模型',
+      metaphor: '按层级逐级上报的审批',
+      role: '类加载器把 .class 加载进 JVM，经历加载→验证→准备→解析→初始化五阶段。双亲委派让先委托父加载器，保证核心类库安全与唯一。',
+      params: 'Bootstrap / Ext / App / 自定义 · loadClass',
+      pitfalls: '打破双亲委派（如 Tomcat、SPI）需自定义加载器；类初始化只执行一次且线程安全。',
+      voiceText: '类加载器按双亲委派逐级委托，保证核心类库安全。',
+      subModules: [
+        { id: 'cl-parent', name: '双亲委派', role: '先父后子', detail: '收到加载请求先委托父加载器，父加载不了自己才加载，避免核心类被篡改。', params: 'parent delegation', color: '#fdba74', offset: [-1.5, 2.3, -0.8] },
+        { id: 'cl-steps', name: '加载五阶段', role: '加载→初始化', detail: '加载、验证、准备（分配零值）、解析、初始化（执行 clinit）。', params: '<clinit>', color: '#f97316', offset: [1.5, 2.3, -0.8] },
+      ],
+    },
+    {
+      id: 'methodarea', name: '方法区 / 元空间', zone: 'z_runtime', pos: [-8.0, 1.05, -5.2],
+      modelType: 'crystal_core', color: '#38bdf8', protocol: 'Metaspace · 类元信息',
+      metaphor: '类的档案室',
+      role: '方法区存类元信息、常量池、静态变量、JIT 编译后的代码。JDK 8 用元空间（本地内存）替代永久代，避免 OOM:PermGen。',
+      params: 'MetaspaceSize · 运行时常量池 · klass',
+      pitfalls: '元空间使用本地内存，加载过多类会耗尽物理内存；动态代理/CGLIB 大量生成类要留意。',
+      voiceText: '方法区存类的元数据和常量池，JDK8起用本地内存的元空间。',
+    },
+    {
+      id: 'heap', name: '堆 Heap', zone: 'z_runtime', pos: [-4.0, 1.0, -5.2],
+      modelType: 'glass_pod', color: '#22d3ee', protocol: '对象实例 · 分代',
+      metaphor: '所有对象居住的小区',
+      role: '堆是最大的一块内存，存放几乎所有对象实例，是 GC 的主要区域。分新生代（Eden + Survivor）和老年代，对象按年龄晋升。',
+      params: '-Xms/-Xmx · Eden:Survivor · 分代',
+      pitfalls: '堆内存分新生代老年代；大对象直接进老年代；堆不足抛 OutOfMemoryError。',
+      voiceText: '堆存放对象实例，分新生代和老年代，是垃圾回收的主战场。',
+      subModules: [
+        { id: 'h-young', name: '新生代', role: 'Eden + S0/S1', detail: '新对象先进 Eden，Minor GC 后存活的进 Survivor，多次存活晋升老年代。', params: 'Eden:S0:S1 = 8:1:1', color: '#67e8f9', offset: [-1.5, 2.3, -0.8] },
+        { id: 'h-old', name: '老年代', role: '长期存活对象', detail: '经历多次 GC 仍存活或大对象进入老年代，Major GC 频率低但耗时长。', params: 'MaxTenuringThreshold=15', color: '#22d3ee', offset: [1.5, 2.3, -0.8] },
+      ],
+    },
+    {
+      id: 'stack', name: '虚拟机栈', zone: 'z_runtime', pos: [-5.8, 1.0, -0.6],
+      modelType: 'disk_stack', color: '#0ea5e9', protocol: '栈帧 · 线程私有',
+      metaphor: '每次方法调用的临时工位',
+      role: '每个线程有一个虚拟机栈，每次方法调用创建一个栈帧，存局部变量表、操作数栈、动态链接、方法出口。方法结束栈帧出栈。',
+      params: '-Xss · StackOverflowError',
+      pitfalls: '递归过深抛 StackOverflowError；栈帧是线程私有的，堆是线程共享的。',
+      voiceText: '虚拟机栈由栈帧组成，每次方法调用压入一个栈帧。',
+    },
+    {
+      id: 'pcc', name: '程序计数器', zone: 'z_runtime', pos: [-2.4, 1.0, -0.6],
+      modelType: 'chip_router', color: '#7dd3fc', protocol: 'PC Register · 线程私有',
+      metaphor: '当前执行到哪一行的书签',
+      role: '程序计数器记录当前线程执行的字节码行号，分支、循环、线程切换都依赖它。它是唯一不会 OOM 的区域。',
+      params: '线程私有 · 指向下一条指令',
+      pitfalls: '执行本地方法时 PC 值为 undefined。',
+      voiceText: '程序计数器记录当前执行位置，是线程私有的小内存。',
+    },
+    {
+      id: 'execution', name: '执行引擎', zone: 'z_exec', pos: [4.0, 1.05, -5.2],
+      modelType: 'turbine_ring', color: '#22c55e', protocol: '解释器 + JIT',
+      metaphor: '把字节码翻译成机器话的翻译官',
+      role: '执行引擎把字节码解释或编译成本地机器码执行。解释器启动快，JIT 把热点代码编译为机器码提升性能，二者配合（混合模式）。',
+      params: 'Interpreter · C1/C2 · 热点探测 · -Xcomp/-Xint',
+      pitfalls: 'JIT 需要预热，热点代码才被编译；分层编译 C1 快编译、C2 优编译。',
+      voiceText: '执行引擎用解释器加JIT执行字节码，热点代码编译成机器码。',
+      subModules: [
+        { id: 'x-jit', name: 'JIT 即时编译', role: '热点代码优化', detail: '统计热点代码编译成本地码缓存，逃逸分析、锁消除等优化在此进行。', params: 'C2 / Graal', color: '#86efac', offset: [-1.5, 2.3, -0.8] },
+        { id: 'x-interp', name: '解释器', role: '逐条执行', detail: '启动快，逐条解释字节码，无需等待编译。', params: '-Xint', color: '#4ade80', offset: [1.5, 2.3, -0.8] },
+      ],
+    },
+    {
+      id: 'gc', name: '垃圾回收 GC', zone: 'z_exec', pos: [8.6, 1.0, -5.2],
+      modelType: 'crystal_core', color: '#16a34a', protocol: '可达性分析 · 分代收集',
+      metaphor: '定期打扫小区垃圾',
+      role: 'GC 用可达性分析判断对象是否存活，从 GC Roots 出发不可达的对象可回收。收集算法有标记-清除、复制、标记-整理，配合分代使用。',
+      params: 'GC Roots · STW · Minor/Major/Full GC',
+      pitfalls: 'GC 通常需要 Stop-The-World 暂停应用线程；关注停顿时间与吞吐的平衡。',
+      voiceText: 'GC用可达性分析找垃圾，配合分代采用不同收集算法。',
+    },
+    {
+      id: 'collector', name: '垃圾收集器', zone: 'z_gc', pos: [-6.0, 1.0, 6.3],
+      modelType: 'disk_stack', color: '#a855f7', protocol: 'Serial / Parallel / CMS / G1 / ZGC',
+      metaphor: '不同风格的清洁队',
+      role: '收集器是 GC 算法的实现：Serial 单线程，Parallel 吞吐优先，CMS 低停顿，G1 面向大堆可预测停顿，ZGC/Shenandoah 超低延迟。',
+      params: '-XX:+UseG1GC · MaxGCPauseMillis · ZGC',
+      pitfalls: 'G1 适合大堆且关注停顿；ZGC 适合超大堆低延迟但有额外开销。别盲目追新，按场景选。',
+      voiceText: '不同收集器各有取舍，G1看停顿，ZGC追求超低延迟。',
+    },
+    {
+      id: 'jmm', name: 'Java 内存模型 JMM', zone: 'z_gc', pos: [-1.5, 1.0, 6.3],
+      modelType: 'holo_screen', color: '#c084fc', protocol: 'happens-before / volatile',
+      metaphor: '多线程协作的交通规则',
+      role: 'JMM 定义线程与主内存的交互规则，解决可见性、有序性、原子性。volatile 保证可见性与禁止指令重排，happens-before 定义操作先后关系。',
+      params: '主内存 / 工作内存 · volatile · happens-before',
+      pitfalls: 'volatile 不保证复合操作原子性（如 i++）；DCL 单例要加 volatile 防指令重排。',
+      voiceText: 'JMM定义线程与主内存交互规则，volatile保证可见性。',
+    },
+    {
+      id: 'juc', name: 'JUC 并发工具', zone: 'z_gc', pos: [4.5, 1.0, 6.3],
+      modelType: 'glass_pod_sidecar', color: '#818cf8', protocol: 'AQS / ReentrantLock / 线程池',
+      metaphor: '管理并发的调度中心',
+      role: 'JUC 提供 AQS 框架、ReentrantLock、CountDownLatch、Semaphore、ConcurrentHashMap、线程池等并发工具，底层多用 CAS + AQS 实现。',
+      params: 'AQS · CAS · ThreadPoolExecutor · CHM',
+      pitfalls: '线程池参数要按 CPU/IO 密集设；避免用 Executors 默认工厂（无界队列风险）。',
+      voiceText: 'JUC用AQS和CAS实现锁与并发工具，线程池要合理设参。',
+      subModules: [
+        { id: 'u-aqs', name: 'AQS', role: '同步器框架', detail: '用 CLH 队列 + state 实现锁与同步器，ReentrantLock、CountDownLatch 都基于它。', params: 'AbstractQueuedSynchronizer', color: '#a5b4fc', offset: [-1.5, 2.3, -0.8] },
+        { id: 'u-pool', name: '线程池', role: '复用线程', detail: '核心参数：corePoolSize、maxPoolSize、队列、拒绝策略，避免频繁创建销毁线程。', params: 'ThreadPoolExecutor', color: '#818cf8', offset: [1.5, 2.3, -0.8] },
+      ],
+    },
+  ],
+  edges: [
+    ['source', 'classloader', '#f8981d'],
+    ['classloader', 'methodarea', '#38bdf8'],
+    ['classloader', 'heap', '#22d3ee'],
+    ['heap', 'stack', '#0ea5e9'],
+    ['stack', 'pcc', '#7dd3fc'],
+    ['heap', 'execution', '#22c55e'],
+    ['execution', 'gc', '#16a34a'],
+    ['gc', 'collector', '#a855f7'],
+    ['gc', 'jmm', '#c084fc'],
+    ['jmm', 'juc', '#818cf8'],
+  ],
+  scenarios: [
+    {
+      id: 'java-v1', name: 'v1.0 一个类从源码到运行',
+      aiSummary: '演示一个类从编译成字节码、被类加载器加载进方法区，创建对象分配到堆，最终被执行引擎执行的完整旅程。',
+      steps: [
+        { from: 'source', to: 'classloader', badge: '① 编译', title: '1. javac 编译成 .class', desc: '源码经编译生成平台无关的字节码，泛型擦除、语法糖在此处理。', voice: '源码被编译成字节码文件。' },
+        { from: 'classloader', to: 'methodarea', badge: '② 加载', title: '2. 双亲委派加载类', desc: '类加载器经加载、验证、准备、解析、初始化五阶段，把类元信息放入方法区。', voice: '类加载器按双亲委派把类加载进JVM。' },
+        { from: 'classloader', to: 'heap', badge: '③ 分配对象', title: '3. 对象在堆上分配', desc: 'new 的对象分配在堆的 Eden 区，对象头含 Mark Word 和类型指针。', voice: '创建对象时在堆上分配内存。' },
+        { from: 'heap', to: 'execution', badge: '④ 执行', title: '4. 执行引擎执行字节码', desc: '解释器逐条执行，热点代码被 JIT 编译为机器码提升性能。', voice: '执行引擎把字节码翻译成机器码执行。' },
+      ],
+    },
+    {
+      id: 'java-v2', name: 'v2.0 一次方法调用的栈帧变化',
+      aiSummary: '演示方法调用时栈帧的创建与销毁，以及程序计数器如何记录执行位置。',
+      steps: [
+        { from: 'pcc', to: 'stack', badge: '① 定位', title: '1. PC 指向下一条指令', desc: '程序计数器记录当前线程执行到哪条字节码指令。', voice: '程序计数器指向下一条指令。' },
+        { from: 'stack', to: 'stack', badge: '② 压栈', title: '2. 调用方法压入栈帧', desc: '每次方法调用创建栈帧，存局部变量表、操作数栈、动态链接、返回地址。', voice: '方法调用时压入一个新的栈帧。' },
+        { from: 'stack', to: 'heap', badge: '③ 访问对象', title: '3. 栈中引用指向堆对象', desc: '局部变量表的引用指向堆中的对象实例，方法结束栈帧出栈。', voice: '栈中的引用指向堆里的对象。' },
+      ],
+    },
+    {
+      id: 'java-v3', name: 'v3.0 一次 GC 的回收过程',
+      aiSummary: '演示可达性分析判断对象存活、Minor GC 晋升对象，以及收集器如何在 STW 中完成回收。',
+      steps: [
+        { from: 'heap', to: 'gc', badge: '① 判定', title: '1. 可达性分析标记存活', desc: '从 GC Roots 出发标记可达对象，不可达对象进入回收候选。', voice: '从GC Roots出发标记存活对象。' },
+        { from: 'gc', to: 'collector', badge: '② 回收', title: '2. 收集器执行回收', desc: 'Minor GC 清理新生代，存活对象在 Survivor 区copy，多次存活晋升老年代。', voice: '收集器清理新生代并晋升对象。' },
+        { from: 'collector', to: 'gc', badge: '③ STW', title: '3. 控制停顿时间', desc: 'G1 通过 Region 和停顿预测模型控制 STW，ZGC 用并发标记整理实现超低延迟。', voice: '现代收集器努力压缩停顿时间。' },
+      ],
+    },
+  ],
+  cheatsheet: [
+    { title: '运行时数据区', headers: ['区域', '线程共享', '作用'], rows: [
+      ['堆', '共享', '存放对象实例，GC 主战场'],
+      ['方法区/元空间', '共享', '类元信息、常量池、静态变量'],
+      ['虚拟机栈', '私有', '栈帧，方法调用'],
+      ['程序计数器', '私有', '当前执行位置，唯一不 OOM'],
+      ['本地方法栈', '私有', 'native 方法调用'],
+    ] },
+    { title: '收集器对比', headers: ['收集器', '特点', '适用'], rows: [
+      ['Serial', '单线程', '小应用/客户端'],
+      ['Parallel', '吞吐优先', '后台批处理'],
+      ['CMS', '低停顿', '老年代（已渐弃用）'],
+      ['G1', '可预测停顿', '大堆服务端默认'],
+      ['ZGC', '超低延迟', '超大堆低延迟'],
+    ] },
+    { title: '易混概念', text: '堆线程共享、栈线程私有；GC Roots 可达才存活。双亲委派是先委托父加载器。volatile 保证可见性和有序性但不保证复合操作原子性。JIT 需要预热，热点代码才编译。' },
+  ],
+  quizzes: [
+    { q: '1. 哪块内存区域是线程私有的？', opts: ['堆', '虚拟机栈'], ans: 1, highlightNodeId: 'stack', exp: '虚拟机栈和程序计数器是线程私有的，堆和方法区线程共享。' },
+    { q: '2. 双亲委派的好处是？', opts: ['加载更快', '保证核心类库安全与唯一'], ans: 1, highlightNodeId: 'classloader', exp: '先委托父加载器，避免核心类库被同名类篡改。' },
+    { q: '3. volatile 能保证什么？', opts: ['i++ 的原子性', '可见性与禁止指令重排'], ans: 1, highlightNodeId: 'jmm', exp: 'volatile 保证可见性和有序性，但不保证复合操作的原子性。' },
+    { q: '4. G1 收集器的核心特点是？', opts: ['单线程收集', '面向大堆、可预测停顿时间'], ans: 1, highlightNodeId: 'collector', exp: 'G1 通过 Region 划分和停顿预测模型，在大堆上提供可预测的停顿。' },
+  ],
+}
+
+export default JAVA_SCENE

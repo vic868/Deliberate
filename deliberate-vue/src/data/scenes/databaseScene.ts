@@ -1,0 +1,201 @@
+/**
+ * 数据库（MySQL）3D 知识沙盘场景
+ * 组织主线：一条 SQL 的执行之旅 —— 连接器 → 解析器 → 优化器 → 执行器 → 存储引擎 → Buffer Pool → redo/undo/binlog
+ * 数据来源：4-db/0-MySQL总览、1-架构与执行流程、2-索引与B+树、3-事务与MVCC、5-日志与持久化 等笔记
+ */
+export const DATABASE_SCENE = {
+  meta: {
+    id: 'mysql-core',
+    title: 'MySQL 一条 SQL 的执行之旅',
+    subtitle: '连接器 / 解析器 / 优化器 / 执行器 / InnoDB / Buffer Pool / redo·undo·binlog',
+  },
+  zones: [
+    { id: 'z_server', name: '① Server 层 · 连接与解析', x: -15.0, z: -2.4, w: 4.6, d: 8.4, color: '#38bdf8' },
+    { id: 'z_opt', name: '② Server 层 · 优化与执行', x: -5.8, z: -3.0, w: 10.4, d: 9.2, color: '#10b981' },
+    { id: 'z_engine', name: '③ 存储引擎层 · InnoDB', x: 5.8, z: -3.0, w: 9.4, d: 9.2, color: '#22c55e' },
+    { id: 'z_log', name: '④ 日志与持久化层', x: 0.0, z: 6.3, w: 18.0, d: 5.6, color: '#a855f7' },
+  ],
+  nodes: [
+    {
+      id: 'client', name: 'Client 客户端', zone: 'z_server', pos: [-15.0, 1.0, -2.4],
+      modelType: 'holo_screen', color: '#38bdf8', protocol: 'MySQL 协议 / TCP',
+      metaphor: '提交工单的人',
+      role: '客户端通过连接协议发送 SQL。服务端为每个连接维护一个线程，连接器负责认证、权限和连接管理。长连接可减少反复握手开销。',
+      params: 'max_connections · wait_timeout · 连接池',
+      pitfalls: '空闲长连接占用内存，8.0 可用 mysql_reset_connection 重置；连接数打满会拒绝新连接。',
+      voiceText: '客户端通过连接器发来SQL，每个连接对应一个服务端线程。',
+      subModules: [
+        { id: 'c-auth', name: '认证与权限', role: '校验账号权限', detail: '连接器校验用户名密码和权限，之后权限变更不影响已建立连接。', params: 'user@host', color: '#7dd3fc', offset: [-1.5, 2.2, -0.8] },
+      ],
+    },
+    {
+      id: 'parser', name: '解析器 Parser', zone: 'z_server', pos: [-12.0, 1.0, -5.2],
+      modelType: 'chip_router', color: '#0ea5e9', protocol: '词法分析 → 语法分析 → AST',
+      metaphor: '把句子拆解成语法树',
+      role: '解析器先做词法分析识别关键字与标识符，再做语法分析生成抽象语法树 AST。SQL 写错在这里报语法错误。',
+      params: 'lex → yacc → parse tree',
+      pitfalls: '语法错误在这一步就能发现；预处理器还会检查表和字段是否存在。',
+      voiceText: '解析器把SQL拆成词法单元，再组织成语法树。',
+    },
+    {
+      id: 'optimizer', name: '优化器 Optimizer', zone: 'z_opt', pos: [-6.0, 1.05, -3.2],
+      modelType: 'crystal_core', color: '#10b981', protocol: '基于成本 CBO / 索引选择',
+      metaphor: '选择最优路线的导航',
+      role: '优化器决定用哪个索引、多表 join 的顺序，生成执行计划。基于成本估算选择代价最低的方案，可用 EXPLAIN 查看。',
+      params: 'EXPLAIN · cost · join order · 索引选择',
+      pitfalls: '统计信息过期会导致选错索引；函数/隐式转换可能让索引失效。用 EXPLAIN 验证你的 SQL 是否走索引。',
+      voiceText: '优化器基于成本选择索引和表连接顺序，生成执行计划。',
+      subModules: [
+        { id: 'o-plan', name: '执行计划', role: 'EXPLAIN 可查看', detail: 'type 从 system/const/ref/range/index/ALL，越靠前越好；ALL 是全表扫描。', params: 'EXPLAIN key/rows/type', color: '#6ee7b7', offset: [-1.5, 2.3, -0.8] },
+        { id: 'o-cost', name: '成本估算', role: 'IO + CPU 代价', detail: '根据统计信息估算不同方案的 IO 与 CPU 成本，选最低的。', params: 'cardinality', color: '#34d399', offset: [1.5, 2.3, -0.8] },
+      ],
+    },
+    {
+      id: 'executor', name: '执行器 Executor', zone: 'z_opt', pos: [-2.6, 1.0, -3.2],
+      modelType: 'turbine_ring', color: '#14b8a6', protocol: '调用存储引擎 API',
+      metaphor: '按计划动手干活的人',
+      role: '执行器按执行计划逐步调用存储引擎接口读写数据。它会先判断权限，然后循环取满足条件的行返回给客户端。',
+      params: 'handler API · 逐行判断 WHERE',
+      pitfalls: '无索引时执行器会逐行扫描全表并判断条件；有索引则走索引定位。',
+      voiceText: '执行器按执行计划调用存储引擎接口，逐行取数返回。',
+    },
+    {
+      id: 'bufferpool', name: 'Buffer Pool', zone: 'z_engine', pos: [4.0, 1.05, -5.2],
+      modelType: 'crystal_core', color: '#22c55e', protocol: '内存缓冲池 · LRU',
+      metaphor: '放在手边的常用书',
+      role: 'InnoDB 用 Buffer Pool 缓存数据页和索引页，避免每次读磁盘。读数据先看内存命中，写数据先改内存页再刷盘。用改进 LRU 防止全表扫描污染热数据。',
+      params: 'innodb_buffer_pool_size · 改进 LRU · dirty page',
+      pitfalls: 'Buffer Pool 太小会频繁磁盘 IO；通常设为物理内存的 60%~80%。',
+      voiceText: 'Buffer Pool把热点数据页缓存到内存，避免每次读磁盘。',
+      subModules: [
+        { id: 'b-lru', name: '改进 LRU', role: '冷热分离', detail: '把 LRU 分 young/old 区，全表扫描的新页进 old 区，不会淘汰热数据。', params: 'innodb_old_blocks_pct', color: '#6ee7b7', offset: [-1.5, 2.3, -0.8] },
+        { id: 'b-flush', name: '脏页刷盘', role: '后台刷新', detail: '被修改的脏页由后台线程异步刷回磁盘，配合 redo log 保证崩溃恢复。', params: 'innodb_io_capacity', color: '#4ade80', offset: [1.5, 2.3, -0.8] },
+      ],
+    },
+    {
+      id: 'btree', name: 'B+ 树索引', zone: 'z_engine', pos: [8.6, 1.0, -5.2],
+      modelType: 'disk_stack', color: '#16a34a', protocol: '聚簇索引 / 二级索引 B+ 树',
+      metaphor: '书的目录，多层索引',
+      role: 'InnoDB 索引是 B+ 树。聚簇索引叶子节点存完整行数据，二级索引叶子存主键值需回表。B+ 树矮胖，通常 3~4 层就能定位千万级数据。',
+      params: '聚簇索引 · 回表 · 覆盖索引 · 最左前缀',
+      pitfalls: '联合索引遵守最左前缀；覆盖索引避免回表；无序主键（如 UUID）会导致页分裂。',
+      voiceText: '索引是B+树，聚簇索引叶子存整行，二级索引要回表。',
+      subModules: [
+        { id: 'i-cluster', name: '聚簇索引', role: '叶子存整行', detail: '以主键构建的 B+ 树，叶子节点直接存完整行数据，一个表只有一个。', params: 'clustered index', color: '#6ee7b7', offset: [-1.5, 2.3, -0.8] },
+        { id: 'i-cover', name: '覆盖索引', role: '免回表', detail: '查询字段都在索引里就不必回表查聚簇索引，显著提升性能。', params: 'using index', color: '#4ade80', offset: [1.5, 2.3, -0.8] },
+      ],
+    },
+    {
+      id: 'mvcc', name: 'MVCC 与锁', zone: 'z_engine', pos: [6.2, 1.0, -0.6],
+      modelType: 'glass_pod', color: '#f59e0b', protocol: 'ReadView / undo 版本链 / 行锁',
+      metaphor: '每人看自己时刻的快照',
+      role: 'MVCC 通过 undo 版本链 + ReadView 实现一致性非锁定读，让读写不冲突。当前读用行锁（共享/排他），配合间隙锁解决幻读。',
+      params: 'ReadView · trx_id · 间隙锁 · 隔离级别',
+      pitfalls: 'RR 下普通 SELECT 是一致性读，SELECT ... FOR UPDATE 才是当前读加锁；间隙锁可能造成死锁。',
+      voiceText: 'MVCC用版本链和ReadView实现快照读，让读写不互相阻塞。',
+    },
+    {
+      id: 'undolog', name: 'undo log', zone: 'z_log', pos: [-6.0, 1.0, 6.3],
+      modelType: 'disk_stack', color: '#a855f7', protocol: '回滚日志 · 版本链',
+      metaphor: '撤销操作的存档',
+      role: 'undo log 记录数据修改前的样子，用于事务回滚和 MVCC 版本链。它是逻辑日志，回滚时执行相反的修改。',
+      params: 'innodb_undo_tablespaces · purge 线程',
+      pitfalls: '长事务会让 undo 版本链无法清理，占用大量空间并拖慢 purge。',
+      voiceText: 'undo log记录修改前的数据，用于回滚和MVCC版本链。',
+    },
+    {
+      id: 'redolog', name: 'redo log', zone: 'z_log', pos: [-1.5, 1.0, 6.3],
+      modelType: 'disk_stack', color: '#c084fc', protocol: 'WAL 预写日志 · 循环写',
+      metaphor: '先记账本再整理书架',
+      role: 'redo log 是 InnoDB 的 WAL：事务提交时先写 redo log（顺序 IO），脏页可稍后异步刷盘。宕机后按 redo log 重做，保证已提交事务不丢失（crash-safe）。',
+      params: 'innodb_log_file_size · innodb_flush_log_at_trx_commit',
+      pitfalls: '这是 WAL 核心：先写日志后写数据；设为 1 最安全（每次提交刷盘），设 2 宕机可能丢 1 秒。',
+      voiceText: 'redo log是WAL，先写日志再刷数据页，保证崩溃后已提交事务不丢。',
+    },
+    {
+      id: 'binlog', name: 'binlog', zone: 'z_log', pos: [4.5, 1.0, 6.3],
+      modelType: 'disk_stack', color: '#818cf8', protocol: '归档日志 · 主从复制',
+      metaphor: '全量操作录像带',
+      role: 'binlog 是 Server 层的归档日志，记录所有修改操作，用于主从复制和数据恢复。两阶段提交保证 redo log 与 binlog 一致。',
+      params: 'binlog_format=ROW · sync_binlog',
+      pitfalls: 'redo log 是 InnoDB 引擎层、循环写、保证崩溃安全；binlog 是 Server 层、追加写、用于复制，两者不要混淆。',
+      voiceText: 'binlog记录所有修改，用于主从复制，靠两阶段提交和redo保持一致。',
+    },
+    {
+      id: 'replica', name: '主从复制', zone: 'z_log', pos: [9.0, 1.0, 6.3],
+      modelType: 'glass_pod_sidecar', color: '#e879f9', protocol: 'binlog dump / IO 线程 / SQL 线程',
+      metaphor: '照着录像带复刻',
+      role: '从库 IO 线程拉取主库 binlog 写入中继日志，SQL 线程重放实现数据同步。常用于读写分离、高可用与备份。',
+      params: 'relay log · GTID · 半同步复制',
+      pitfalls: '异步复制有主从延迟；半同步提升一致性但有性能成本。',
+      voiceText: '从库拉取binlog并重放，实现读写分离和数据同步。',
+    },
+  ],
+  edges: [
+    ['client', 'parser', '#38bdf8'],
+    ['parser', 'optimizer', '#10b981'],
+    ['optimizer', 'executor', '#14b8a6'],
+    ['executor', 'bufferpool', '#22c55e'],
+    ['bufferpool', 'btree', '#16a34a'],
+    ['bufferpool', 'mvcc', '#f59e0b'],
+    ['executor', 'redolog', '#c084fc'],
+    ['mvcc', 'undolog', '#a855f7'],
+    ['redolog', 'binlog', '#818cf8'],
+    ['binlog', 'replica', '#e879f9'],
+  ],
+  scenarios: [
+    {
+      id: 'db-v1', name: 'v1.0 一条 SELECT 查询链路',
+      aiSummary: '演示一条查询 SQL 从连接、解析、优化、执行到引擎读取并返回结果的完整旅程，重点看索引如何加速。',
+      steps: [
+        { from: 'client', to: 'parser', badge: '① 建立连接', title: '1. 连接器接收 SQL', desc: '完成认证与权限校验后，把 SQL 交给解析器。', voice: '连接器接收SQL并校验权限。' },
+        { from: 'parser', to: 'optimizer', badge: '② 解析成树', title: '2. 解析生成 AST', desc: '词法与语法分析生成语法树，预处理器检查表字段是否存在。', voice: '解析器把SQL变成语法树。' },
+        { from: 'optimizer', to: 'executor', badge: '③ 生成计划', title: '3. 优化器选索引', desc: '基于成本选择索引和 join 顺序，EXPLAIN 可查看执行计划。', voice: '优化器基于成本选择执行计划。' },
+        { from: 'executor', to: 'bufferpool', badge: '④ 引擎取数', title: '4. 执行器调用引擎', desc: '先看 Buffer Pool 是否命中，未命中从磁盘加载数据页到内存。', voice: '执行器调用引擎，优先从缓冲池取数。' },
+        { from: 'bufferpool', to: 'btree', badge: '⑤ 走索引', title: '5. B+ 树定位数据', desc: '走索引快速定位，覆盖索引免回表，最终逐行过滤返回结果。', voice: '通过B+树索引定位数据并返回。' },
+      ],
+    },
+    {
+      id: 'db-v2', name: 'v2.0 一条 UPDATE 与两阶段提交',
+      aiSummary: '演示写事务如何在 Buffer Pool 改页、写 undo/redo，并通过两阶段提交保证 redo log 与 binlog 一致。',
+      steps: [
+        { from: 'executor', to: 'bufferpool', badge: '① 改内存页', title: '1. 修改 Buffer Pool 中的页', desc: '执行器找到记录后先改内存中的页，标记为脏页。', voice: '先在内存缓冲池修改数据页。' },
+        { from: 'bufferpool', to: 'undolog', badge: '② 记 undo', title: '2. 记录 undo log', desc: '把修改前的值记入 undo log，用于回滚和 MVCC。', voice: '记录修改前的值到undo日志。' },
+        { from: 'bufferpool', to: 'redolog', badge: '③ 记 redo', title: '3. 写 redo log（prepare）', desc: '先写 redo log 并标记 prepare，保证崩溃安全。', voice: '写redo日志并标记准备状态。' },
+        { from: 'redolog', to: 'binlog', badge: '④ 记 binlog', title: '4. 写 binlog（commit）', desc: '写 binlog 后把 redo 标记 commit，两阶段提交保证两份日志一致。', voice: '写binlog后提交，保证两份日志一致。' },
+        { from: 'binlog', to: 'replica', badge: '⑤ 复制', title: '5. 同步到从库', desc: '从库拉取 binlog 重放，主从数据保持一致。', voice: '从库拉取binlog完成同步。' },
+      ],
+    },
+    {
+      id: 'db-v3', name: 'v3.0 崩溃恢复（crash-safe）',
+      aiSummary: '演示宕机后 InnoDB 如何依据 redo log 重做已提交事务，用 undo log 回滚未提交事务。',
+      steps: [
+        { from: 'redolog', to: 'bufferpool', badge: '① 重做', title: '1. redo 重做已提交页', desc: '重启后按 redo log 把已提交但未刷盘的脏页重做，保证不丢数据。', voice: '用redo日志重做已提交的数据。' },
+        { from: 'undolog', to: 'bufferpool', badge: '② 回滚', title: '2. undo 回滚未提交事务', desc: '对宕机时未提交的事务用 undo log 回滚，保证原子性。', voice: '用undo日志回滚未完成的事务。' },
+      ],
+    },
+  ],
+  cheatsheet: [
+    { title: '一条 SQL 的执行顺序', headers: ['阶段', '组件', '作用'], rows: [
+      ['连接', '连接器', '认证、权限、连接管理'],
+      ['解析', '解析器', '词法/语法分析，生成 AST'],
+      ['优化', '优化器', '选索引、定 join 顺序、生成计划'],
+      ['执行', '执行器', '调用引擎接口逐行取数'],
+      ['存储', 'InnoDB', 'Buffer Pool、B+ 树、事务'],
+    ] },
+    { title: '三种日志对比', headers: ['日志', '层次', '作用'], rows: [
+      ['redo log', 'InnoDB 引擎层', 'WAL，崩溃恢复，循环写'],
+      ['undo log', 'InnoDB 引擎层', '回滚 + MVCC 版本链'],
+      ['binlog', 'Server 层', '归档、主从复制，追加写'],
+    ] },
+    { title: '易混概念', text: '聚簇索引叶子存整行、一个表只有一个，二级索引叶子存主键要回表；覆盖索引可免回表。RR 下普通 SELECT 是快照读（MVCC），SELECT...FOR UPDATE 才是当前读加锁。redo 保证 crash-safe，binlog 用于复制，两阶段提交让二者一致。' },
+  ],
+  quizzes: [
+    { q: '1. EXPLAIN 里 type=ALL 意味着什么？', opts: ['走了索引', '全表扫描，通常需要优化'], ans: 1, highlightNodeId: 'optimizer', exp: 'type 从 system/const/ref/range/index/ALL，ALL 是最差的全表扫描。' },
+    { q: '2. crash-safe 主要靠哪个日志？', opts: ['redo log（WAL）', 'binlog'], ans: 0, highlightNodeId: 'redolog', exp: 'redo log 是 InnoDB 的 WAL，先写日志后刷盘，宕机后重做已提交事务。' },
+    { q: '3. 覆盖索引的好处是？', opts: ['索引更短', '避免回表，直接从索引拿到所需字段'], ans: 1, highlightNodeId: 'btree', exp: '查询字段都在索引里时无需再回聚簇索引查整行。' },
+    { q: '4. MVCC 一致性读依赖什么？', opts: ['表锁', 'undo 版本链 + ReadView'], ans: 1, highlightNodeId: 'mvcc', exp: '通过 undo 版本链和 ReadView 判断哪些版本对当前事务可见，实现读写不冲突。' },
+  ],
+}
+
+export default DATABASE_SCENE

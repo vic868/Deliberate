@@ -1,0 +1,193 @@
+/**
+ * Spring 3D 知识沙盘场景
+ * 组织主线：一个 Bean 的诞生 + 一个 HTTP 请求 —— 配置 → BeanDefinition → 实例化 → 依赖注入 → AOP 代理 → 单例池；请求走 DispatcherServlet
+ * 数据来源：8-spring/1-Spring架构与IoC容器、2-Bean生命周期、3-AOP、4-事务、5-SpringMVC请求全流程、6-SpringBoot自动装配 等笔记
+ */
+export const SPRING_SCENE = {
+  meta: {
+    id: 'spring-core',
+    title: 'Spring 一个 Bean 的诞生',
+    subtitle: 'BeanDefinition / IoC 容器 / 依赖注入 / AOP 代理 / 事务 / SpringMVC 请求链',
+  },
+  zones: [
+    { id: 'z_config', name: '① 配置与注册层', x: -15.0, z: -2.4, w: 4.6, d: 8.4, color: '#6ee7b7' },
+    { id: 'z_ioc', name: '② IoC 容器与 Bean 生命周期', x: -5.8, z: -3.0, w: 10.4, d: 9.2, color: '#10b981' },
+    { id: 'z_enhance', name: '③ 增强层 · AOP 与事务', x: 5.8, z: -3.0, w: 9.4, d: 9.2, color: '#22c55e' },
+    { id: 'z_web', name: '④ Web 请求层 · SpringMVC', x: 0.0, z: 6.3, w: 18.0, d: 5.6, color: '#38bdf8' },
+  ],
+  nodes: [
+    {
+      id: 'config', name: '配置/注解', zone: 'z_config', pos: [-15.0, 1.0, -2.4],
+      modelType: 'holo_screen', color: '#6ee7b7', protocol: 'XML / @Component / @Bean',
+      metaphor: '盖好的设计蓝图',
+      role: '开发者用 XML 或注解（@Component、@Configuration + @Bean）声明 Bean。SpringBoot 通过自动装配扫描 classpath，按条件注解自动注册组件。',
+      params: '@ComponentScan · @Conditional · spring.factories',
+      pitfalls: '组件扫描范围要覆盖目标包；自动装配的自动配置类可通过 @EnableAutoConfiguration(exclude=) 排除。',
+      voiceText: '配置与注解声明了Bean，SpringBoot靠自动装配扫描并注册。',
+      subModules: [
+        { id: 'c-auto', name: '自动装配', role: '约定优于配置', detail: '@EnableAutoConfiguration 依据 classpath 依赖和条件注解自动配置 Bean，SPI 在 spring.factories。', params: '@ConditionalOnClass', color: '#a7f3d0', offset: [-1.5, 2.2, -0.8] },
+      ],
+    },
+    {
+      id: 'beandef', name: 'BeanDefinition', zone: 'z_config', pos: [-12.0, 1.0, -5.2],
+      modelType: 'chip_router', color: '#34d399', protocol: 'BeanDefinitionRegistry',
+      metaphor: 'Bean 的配方卡片',
+      role: '容器把配置解析成 BeanDefinition，记录类名、作用域、是否单例、懒加载、构造参数、依赖关系等元数据。它是实例化的配方。',
+      params: 'scope · lazy-init · beanClass · propertyValues',
+      pitfalls: 'BeanDefinition 只是元数据，不是实例；@Scope 决定 singleton/prototype 等。',
+      voiceText: '配置被解析成BeanDefinition，记录如何创建这个Bean。',
+    },
+    {
+      id: 'beanfactory', name: 'IoC 容器 BeanFactory', zone: 'z_ioc', pos: [-8.0, 1.05, -5.2],
+      modelType: 'crystal_core', color: '#10b981', protocol: '控制反转 / 依赖查找',
+      metaphor: '负责造物与管理的工厂',
+      role: 'BeanFactory 是 IoC 容器的核心，负责 Bean 的创建、装配和管理。ApplicationContext 是其增强版，额外提供事件、国际化、AOP 集成等。',
+      params: 'getBean() · ApplicationContext · BeanFactoryPostProcessor',
+      pitfalls: 'BeanFactory 懒加载，ApplicationContext 启动即实例化单例；循环依赖在单例 setter 注入下可解决，构造注入不行。',
+      voiceText: 'IoC容器负责创建和管理Bean，把对象的依赖关系反转给容器。',
+      subModules: [
+        { id: 'bf-cycle', name: '循环依赖', role: '三级缓存解决', detail: 'singletonObjects/earlySingletonObjects/singletonFactories 三级缓存解决 setter 循环依赖。', params: '三级缓存', color: '#6ee7b7', offset: [-1.5, 2.3, -0.8] },
+      ],
+    },
+    {
+      id: 'instantiate', name: '实例化与注入', zone: 'z_ioc', pos: [-4.0, 1.0, -5.2],
+      modelType: 'turbine_ring', color: '#059669', protocol: '构造器 / 反射 / DI',
+      metaphor: '按配方造出并组装零件',
+      role: '容器通过反射调用构造器实例化 Bean，然后按依赖注入（构造器注入、setter 注入、字段注入）把依赖装配进去。推荐构造器注入保证不可变。',
+      params: '@Autowired · @Resource · 构造器注入',
+      pitfalls: '字段注入不利于测试和不可变性，推荐构造器注入；@Autowired 按类型，@Resource 按名称。',
+      voiceText: '容器用反射实例化Bean，再把依赖注入进去。',
+    },
+    {
+      id: 'aop', name: 'AOP 代理', zone: 'z_ioc', pos: [-5.8, 1.0, -0.6],
+      modelType: 'glass_pod', color: '#f59e0b', protocol: 'JDK 动态代理 / CGLIB',
+      metaphor: '给 Bean 套一层带功能的外壳',
+      role: 'AOP 在 Bean 初始化后生成代理对象，把横切逻辑（日志、事务、权限）织入。有接口用 JDK 动态代理，无接口用 CGLIB 继承。',
+      params: '@Aspect · @Around / @Before · ProxyFactory',
+      pitfalls: '只有通过代理对象调用方法时增强才生效；类内部自调用会绕过代理导致事务/切面失效。',
+      voiceText: 'AOP给Bean生成代理对象，把日志事务等横切逻辑织入。',
+      subModules: [
+        { id: 'a-jdk', name: 'JDK 动态代理', role: '基于接口', detail: '实现接口生成代理类，要求目标类实现接口。', params: 'Proxy + InvocationHandler', color: '#fbbf24', offset: [-1.5, 2.3, -0.8] },
+        { id: 'a-cglib', name: 'CGLIB', role: '基于继承', detail: '生成目标类子类做代理，无接口时用；final 方法无法增强。', params: 'Enhancer', color: '#f59e0b', offset: [1.5, 2.3, -0.8] },
+      ],
+    },
+    {
+      id: 'singleton', name: '单例池', zone: 'z_ioc', pos: [-2.4, 1.0, -0.6],
+      modelType: 'disk_stack', color: '#047857', protocol: 'singletonObjects 缓存',
+      metaphor: '成品货架，全局只放一份',
+      role: '单例 Bean 创建完成后放入单例池（singletonObjects），后续 getBean 直接返回，避免重复创建。这支撑了 Spring 的高性能。',
+      params: 'singletonObjects · @Scope(singleton)',
+      pitfalls: '单例 Bean 默认线程不安全，不要在 Bean 中保存可变状态；有状态对象用 prototype 或 ThreadLocal。',
+      voiceText: '单例Bean放入单例池，后续直接取用避免重复创建。',
+    },
+    {
+      id: 'tx', name: '声明式事务', zone: 'z_enhance', pos: [4.0, 1.05, -5.2],
+      modelType: 'crystal_core', color: '#22c55e', protocol: '@Transactional / AOP',
+      metaphor: '给方法包一层事务开关',
+      role: '声明式事务基于 AOP，在方法前后开启/提交/回滚事务。平台事务管理器与事务属性（传播行为、隔离级别、回滚规则）协同工作。',
+      params: '@Transactional · propagation · isolation · rollbackFor',
+      pitfalls: '默认只对 RuntimeException 回滚；自调用导致事务失效；异常被 catch 吞掉不会回滚。',
+      voiceText: '声明式事务基于AOP在方法前后开启提交回滚事务。',
+      subModules: [
+        { id: 't-prop', name: '传播行为', role: '事务边界', detail: 'REQUIRED（默认，加入或新建）、REQUIRES_NEW（新建并挂起外层）等七种。', params: 'Propagation.REQUIRED', color: '#86efac', offset: [-1.5, 2.3, -0.8] },
+      ],
+    },
+    {
+      id: 'mvc', name: 'DispatcherServlet', zone: 'z_enhance', pos: [8.6, 1.0, -5.2],
+      modelType: 'holo_screen', color: '#0ea5e9', protocol: '前端控制器模式',
+      metaphor: '请求的总调度台',
+      role: 'DispatcherServlet 是 SpringMVC 的核心，统一接收请求并分派：找 HandlerMapping 定位处理器，调 HandlerAdapter 执行，用 ViewResolver 解析视图。',
+      params: 'HandlerMapping · HandlerAdapter · ViewResolver',
+      pitfalls: 'DispatcherServlet 拦截路径配置（/ 或 /*）要正确；静态资源需放行。',
+      voiceText: 'DispatcherServlet是前端控制器，统一分发HTTP请求。',
+    },
+    {
+      id: 'dispatch', name: '请求分发链', zone: 'z_web', pos: [-6.0, 1.0, 6.3],
+      modelType: 'chip_router', color: '#38bdf8', protocol: 'Interceptor → Controller',
+      metaphor: '关卡检查再放行',
+      role: '请求先经过拦截器链（Interceptor 做鉴权、日志），再到达 Controller 方法，参数由消息转换器绑定，返回值经 HttpMessageConverter 序列化。',
+      params: 'HandlerInterceptor · @RequestBody · @RestController',
+      pitfalls: '拦截器的 preHandle 返回 false 会中断请求；参数绑定失败抛异常需统一处理。',
+      voiceText: '请求经过拦截器到达Controller，参数自动绑定。',
+    },
+    {
+      id: 'controller', name: 'Controller / Service', zone: 'z_web', pos: [-1.5, 1.0, 6.3],
+      modelType: 'glass_pod_sidecar', color: '#22d3ee', protocol: '@RestController · @Service',
+      metaphor: '处理业务的工位',
+      role: 'Controller 接收请求参数调用 Service，Service 处理业务逻辑并调用 Mapper/Repository 访问数据，分层解耦。',
+      params: '@RestController · @Service · @Mapper',
+      pitfalls: 'Controller 应保持轻薄，业务逻辑放 Service；避免循环依赖和事务边界错放。',
+      voiceText: 'Controller调用Service处理业务，再访问数据层。',
+    },
+    {
+      id: 'response', name: '响应与视图', zone: 'z_web', pos: [4.5, 1.0, 6.3],
+      modelType: 'disk_stack', color: '#818cf8', protocol: 'HttpMessageConverter / JSON',
+      metaphor: '打包回复给客户端',
+      role: '返回值经 HttpMessageConverter 转成 JSON 写回响应体，或经 ViewResolver 渲染视图。异常由 @ControllerAdvice 统一处理。',
+      params: '@ResponseBody · Jackson · @ControllerAdvice',
+      pitfalls: '返回实体要防止序列化敏感字段（用 @JsonIgnore）；统一异常响应格式。',
+      voiceText: '返回值序列化成JSON写回，异常统一处理。',
+    },
+  ],
+  edges: [
+    ['config', 'beandef', '#6ee7b7'],
+    ['beandef', 'beanfactory', '#10b981'],
+    ['beanfactory', 'instantiate', '#059669'],
+    ['instantiate', 'aop', '#f59e0b'],
+    ['instantiate', 'singleton', '#047857'],
+    ['aop', 'tx', '#22c55e'],
+    ['config', 'mvc', '#38bdf8'],
+    ['mvc', 'dispatch', '#38bdf8'],
+    ['dispatch', 'controller', '#22d3ee'],
+    ['controller', 'response', '#818cf8'],
+  ],
+  scenarios: [
+    {
+      id: 'spring-v1', name: 'v1.0 一个 Bean 的诞生',
+      aiSummary: '演示配置如何解析成 BeanDefinition，容器实例化并注入依赖，经 AOP 增强后放入单例池的完整生命周期。',
+      steps: [
+        { from: 'config', to: 'beandef', badge: '① 扫描注册', title: '1. 扫描配置注册 BeanDefinition', desc: '组件扫描与自动装配把注解/XML 解析成 BeanDefinition，存入注册表。', voice: '扫描配置注册Bean定义。' },
+        { from: 'beandef', to: 'beanfactory', badge: '② 容器管理', title: '2. BeanFactory 接管', desc: 'BeanFactoryPostProcessor 可修改定义，容器据此准备创建 Bean。', voice: '容器接管Bean定义。' },
+        { from: 'beanfactory', to: 'instantiate', badge: '③ 实例化注入', title: '3. 反射实例化并注入依赖', desc: '调用构造器创建对象，按依赖注入装配，处理Aware回调与初始化方法。', voice: '实例化并注入依赖。' },
+        { from: 'instantiate', to: 'aop', badge: '④ 增强代理', title: '4. AOP 生成代理', desc: 'BeanPostProcessor 后置处理生成代理对象，织入事务、日志等增强。', voice: '生成代理对象织入增强。' },
+        { from: 'aop', to: 'singleton', badge: '⑤ 入池', title: '5. 放入单例池', desc: 'Bean 创建完成放入 singletonObjects，后续直接取用。', voice: 'Bean放入单例池供取用。' },
+      ],
+    },
+    {
+      id: 'spring-v2', name: 'v2.0 一个 HTTP 请求的处理',
+      aiSummary: '演示请求从 DispatcherServlet 分发、拦截器、Controller、Service 到响应序列化的完整链路。',
+      steps: [
+        { from: 'mvc', to: 'dispatch', badge: '① 前端控制器', title: '1. DispatcherServlet 接收', desc: '请求先到前端控制器，HandlerMapping 找到对应的处理器方法。', voice: '前端控制器接收请求。' },
+        { from: 'dispatch', to: 'controller', badge: '② 拦截与调用', title: '2. 拦截器 → Controller', desc: 'Interceptor 前置处理后调用 Controller，参数由转换器绑定。', voice: '经过拦截器调用Controller。' },
+        { from: 'controller', to: 'tx', badge: '③ 事务', title: '3. Service 方法开启事务', desc: 'Service 上的 @Transactional 通过代理在方法前后开启提交事务。', voice: 'Service方法开启事务。' },
+        { from: 'controller', to: 'response', badge: '④ 响应', title: '4. 序列化写回', desc: '返回值转成 JSON 写回响应，异常由 ControllerAdvice 统一处理。', voice: '结果序列化写回响应。' },
+      ],
+    },
+  ],
+  cheatsheet: [
+    { title: 'Bean 生命周期关键节点', headers: ['阶段', '动作'], rows: [
+      ['实例化', '反射调用构造器'],
+      ['属性填充', '依赖注入 @Autowired'],
+      ['Aware 回调', 'BeanNameAware 等'],
+      ['初始化前', 'BeanPostProcessor.postProcessBefore'],
+      ['初始化', '@PostConstruct / InitializingBean'],
+      ['初始化后', 'BeanPostProcessor（AOP 在此生成代理）'],
+      ['销毁', '@PreDestroy / DisposableBean'],
+    ] },
+    { title: '核心概念对比', headers: ['概念', '说明'], rows: [
+      ['IoC', '控制反转，依赖交给容器管理'],
+      ['DI', '依赖注入，是 IoC 的实现方式'],
+      ['AOP', '面向切面，横切逻辑织入'],
+      ['事务传播', 'REQUIRED / REQUIRES_NEW 等'],
+    ] },
+    { title: '易混概念', text: 'BeanFactory 懒加载、ApplicationContext 启动即加载单例。JDK 动态代理基于接口，CGLIB 基于继承。事务默认只对 RuntimeException 回滚。类内部自调用会绕过 AOP 代理导致事务失效。' },
+  ],
+  quizzes: [
+    { q: '1. AOP 代理在哪一步生成？', opts: ['实例化时', 'BeanPostProcessor 初始化后处理阶段'], ans: 1, highlightNodeId: 'aop', exp: 'AOP 代理在 Bean 初始化后的 BeanPostProcessor 后置处理中生成。' },
+    { q: '2. 类内部方法自调用导致事务失效，原因是？', opts: ['事务配置错误', '没走代理对象，增强没织入'], ans: 1, highlightNodeId: 'tx', exp: '事务基于 AOP 代理，内部 this 调用绕过了代理对象。' },
+    { q: '3. SpringMVC 的核心前端控制器是？', opts: ['Controller', 'DispatcherServlet'], ans: 1, highlightNodeId: 'mvc', exp: 'DispatcherServlet 统一接收并分发请求。' },
+    { q: '4. @Transactional 默认对什么异常回滚？', opts: ['所有异常', 'RuntimeException 及 Error'], ans: 1, highlightNodeId: 'tx', exp: '默认只对运行时异常回滚，受检异常需 rollbackFor 指定。' },
+  ],
+}
+
+export default SPRING_SCENE
