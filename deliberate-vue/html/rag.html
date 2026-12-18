@@ -1,0 +1,1379 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RAG 企业知识库全景学习工作台（第 39–42 章 + 视频精要）</title>
+  <style>
+    /* ===========================
+       1. Design Tokens & Themes
+       =========================== */
+    :root {
+      --bg: #f4f6fb;
+      --bg-elevated: #ffffff;
+      --bg-subtle: #eef2f7;
+      --bg-code: #0f172a;
+      --text: #1e293b;
+      --text-muted: #475569;
+      --text-faint: #64748b;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --primary: #2563eb;
+      --primary-soft: #eff6ff;
+      --primary-border: #bfdbfe;
+      --accent: #0d9488;
+      --accent-soft: #f0fdfa;
+
+      --mark-bg: #fef08a;
+      --mark-text: #713f12;
+      --abs-bg: #eff6ff; --abs-border: #3b82f6; --abs-title: #1d4ed8;
+      --note-bg: #ecfdf5; --note-border: #10b981; --note-title: #047857;
+      --imp-bg: #f5f3ff; --imp-border: #7c3aed; --imp-title: #5b21b6;
+      --warn-bg: #fff7ed; --warn-border: #f97316; --warn-title: #c2410c;
+      --dang-bg: #fef2f2; --dang-border: #ef4444; --dang-title: #b91c1c;
+      --succ-bg: #f0fdf4; --succ-border: #22c55e; --succ-title: #15803d;
+      --tip-bg: #f0fdfa; --tip-border: #14b8a6; --tip-title: #0f766e;
+
+      --shadow-sm: 0 1px 2px rgba(15,23,42,.05);
+      --shadow-md: 0 6px 18px rgba(15,23,42,.08);
+      --radius-sm: 6px;
+      --radius-md: 10px;
+      --radius-lg: 14px;
+      --header-h: 64px;
+      --sidebar-w: 286px;
+    }
+
+    [data-theme="dark"] {
+      --bg: #0b1120;
+      --bg-elevated: #111827;
+      --bg-subtle: #1e293b;
+      --bg-code: #020617;
+      --text: #e2e8f0;
+      --text-muted: #94a3b8;
+      --text-faint: #64748b;
+      --border: #1e293b;
+      --border-strong: #334155;
+      --primary: #60a5fa;
+      --primary-soft: rgba(59,130,246,.14);
+      --primary-border: rgba(96,165,250,.35);
+      --accent: #2dd4bf;
+      --accent-soft: rgba(20,184,166,.12);
+
+      --mark-bg: rgba(250,204,21,.24);
+      --mark-text: #fde047;
+      --abs-bg: rgba(59,130,246,.12); --abs-border: #3b82f6; --abs-title: #93c5fd;
+      --note-bg: rgba(16,185,129,.12); --note-border: #10b981; --note-title: #6ee7b7;
+      --imp-bg: rgba(124,58,237,.15); --imp-border: #a78bfa; --imp-title: #ddd6fe;
+      --warn-bg: rgba(249,115,22,.13); --warn-border: #fb923c; --warn-title: #fdba74;
+      --dang-bg: rgba(239,68,68,.14); --dang-border: #f87171; --dang-title: #fca5a5;
+      --succ-bg: rgba(34,197,94,.12); --succ-border: #4ade80; --succ-title: #86efac;
+      --tip-bg: rgba(20,184,166,.12); --tip-border: #2dd4bf; --tip-title: #5eead4;
+
+      --shadow-sm: 0 1px 2px rgba(0,0,0,.3);
+      --shadow-md: 0 6px 20px rgba(0,0,0,.4);
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, sans-serif;
+      font-size: 14.5px;
+      line-height: 1.65;
+      overflow-x: hidden;
+    }
+    code, pre {
+      font-family: "JetBrains Mono", "Fira Code", "Cascadia Code", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    /* ===========================
+       2. Top Navbar & Filter Bar
+       =========================== */
+    .topbar {
+      position: fixed; top: 0; left: 0; right: 0;
+      min-height: var(--header-h);
+      background: var(--bg-elevated);
+      border-bottom: 1px solid var(--border);
+      box-shadow: var(--shadow-sm);
+      z-index: 100;
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: 10px; padding: 10px 18px;
+    }
+    .topbar-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .menu-btn {
+      display: none; background: var(--bg-subtle); color: var(--text);
+      border: 1px solid var(--border); border-radius: var(--radius-sm);
+      padding: 6px 10px; cursor: pointer; font-size: 15px;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 15.5px; white-space: nowrap; }
+    .brand-badge {
+      display: inline-flex; align-items: center; justify-content: center;
+      width: 30px; height: 30px; border-radius: 8px;
+      background: linear-gradient(135deg, #2563eb, #0d9488);
+      color: #fff; font-size: 12px; font-weight: 800; flex-shrink: 0;
+    }
+    .topbar-center { flex: 1 1 260px; max-width: 440px; position: relative; }
+    .search-input {
+      width: 100%; padding: 8px 34px 8px 34px; border-radius: 999px;
+      border: 1px solid var(--border-strong); background: var(--bg-subtle);
+      color: var(--text); font-size: 13px; outline: none; transition: all .2s;
+    }
+    .search-input:focus { border-color: var(--primary); box-shadow: 0 0 0 3px var(--primary-soft); background: var(--bg-elevated); }
+    .search-icon { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--text-faint); font-size: 13px; pointer-events: none; }
+    .search-clear { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); border: none; background: transparent; color: var(--text-faint); cursor: pointer; font-size: 14px; display: none; }
+    .topbar-right { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .btn {
+      background: var(--bg-subtle); color: var(--text);
+      border: 1px solid var(--border); border-radius: var(--radius-sm);
+      padding: 6px 11px; font-size: 12.5px; font-weight: 600; cursor: pointer;
+      transition: all .15s; white-space: nowrap; text-decoration: none; display: inline-flex; align-items: center; gap: 4px;
+    }
+    .btn:hover { border-color: var(--primary); color: var(--primary); }
+    .btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+
+    .filter-bar {
+      position: fixed; top: var(--header-h); left: var(--sidebar-w); right: 0;
+      background: var(--bg-elevated); border-bottom: 1px solid var(--border);
+      padding: 8px 24px; display: flex; align-items: center; justify-content: space-between;
+      gap: 10px; z-index: 90; overflow-x: auto;
+    }
+    .pills { display: flex; align-items: center; gap: 6px; flex-wrap: nowrap; }
+    .pill {
+      padding: 4px 12px; border-radius: 999px; border: 1px solid var(--border);
+      background: var(--bg-subtle); color: var(--text-muted); font-size: 12.5px; font-weight: 600;
+      cursor: pointer; white-space: nowrap; transition: all .15s;
+    }
+    .pill:hover { border-color: var(--primary); color: var(--primary); }
+    .pill.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .search-status { font-size: 12px; color: var(--text-faint); white-space: nowrap; }
+
+    /* ===========================
+       3. Sidebar & Main Layout
+       =========================== */
+    .sidebar {
+      position: fixed; top: var(--header-h); left: 0; bottom: 0; width: var(--sidebar-w);
+      background: var(--bg-elevated); border-right: 1px solid var(--border);
+      overflow-y: auto; padding: 14px 10px 44px; z-index: 95; transition: transform .25s ease;
+    }
+    .nav-group { margin-bottom: 8px; }
+    .nav-group-btn {
+      width: 100%; display: flex; align-items: center; justify-content: space-between;
+      padding: 7px 9px; border: none; background: transparent; color: var(--text);
+      font-size: 12.5px; font-weight: 700; border-radius: var(--radius-sm);
+      cursor: pointer; text-align: left;
+    }
+    .nav-group-btn:hover { background: var(--bg-subtle); }
+    .nav-sub {
+      margin: 2px 0 6px 8px; padding-left: 10px; border-left: 2px solid var(--border);
+      display: flex; flex-direction: column; gap: 2px;
+    }
+    .nav-group.collapsed .nav-sub { display: none; }
+    .nav-link {
+      display: block; padding: 4px 8px; font-size: 12px; color: var(--text-muted);
+      text-decoration: none; border-radius: var(--radius-sm); line-height: 1.4;
+    }
+    .nav-link:hover { color: var(--primary); background: var(--bg-subtle); }
+    .nav-link.active { color: var(--primary); background: var(--primary-soft); font-weight: 600; }
+
+    .main {
+      margin-left: var(--sidebar-w);
+      padding: calc(var(--header-h) + 56px) 26px 80px;
+      max-width: 1200px;
+    }
+    .chapter-section { margin-bottom: 42px; scroll-margin-top: calc(var(--header-h) + 60px); }
+    .chapter-header {
+      background: var(--bg-elevated); border: 1px solid var(--border);
+      border-radius: var(--radius-lg); padding: 20px 24px; margin-bottom: 16px;
+      box-shadow: var(--shadow-sm);
+    }
+    .chapter-kicker {
+      display: inline-block; font-size: 11px; font-weight: 700; letter-spacing: .04em;
+      text-transform: uppercase; color: var(--accent); background: var(--accent-soft);
+      border: 1px solid var(--tip-border); padding: 2px 9px; border-radius: 999px; margin-bottom: 8px;
+    }
+    .chapter-header h1, .chapter-header h2 { margin: 0 0 6px; font-size: 21px; line-height: 1.3; }
+    .chapter-sub { margin: 0; color: var(--text-muted); font-size: 13.5px; }
+
+    .card {
+      background: var(--bg-elevated); border: 1px solid var(--border);
+      border-radius: var(--radius-md); padding: 17px 20px; margin-bottom: 14px;
+      box-shadow: var(--shadow-sm); scroll-margin-top: calc(var(--header-h) + 64px);
+    }
+    .card h3 { margin: 0 0 10px; font-size: 16px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .card h4 { margin: 12px 0 6px; font-size: 14px; }
+    .card p { margin: 6px 0; }
+    .card ul, .card ol { margin: 6px 0; padding-left: 20px; }
+    .card li { margin-bottom: 4px; }
+
+    mark.hl { background: var(--mark-bg); color: var(--mark-text); padding: 1px 5px; border-radius: 4px; font-weight: 600; }
+    p code, li code, td code {
+      background: var(--bg-subtle); color: var(--primary); padding: 1px 5px;
+      border-radius: 4px; font-size: .88em; border: 1px solid var(--border);
+    }
+
+    /* ===========================
+       4. Obsidian Callouts
+       =========================== */
+    .callout {
+      border-left: 4px solid var(--border-strong);
+      border-radius: 0 var(--radius-md) var(--radius-md) 0;
+      padding: 11px 15px; margin: 12px 0; font-size: 13.5px;
+    }
+    .callout-title { font-weight: 700; margin-bottom: 4px; display: flex; align-items: center; gap: 6px; }
+    .callout.abstract { background: var(--abs-bg); border-left-color: var(--abs-border); }
+    .callout.abstract .callout-title { color: var(--abs-title); }
+    .callout.note { background: var(--note-bg); border-left-color: var(--note-border); }
+    .callout.note .callout-title { color: var(--note-title); }
+    .callout.important { background: var(--imp-bg); border-left-color: var(--imp-border); }
+    .callout.important .callout-title { color: var(--imp-title); }
+    .callout.warning { background: var(--warn-bg); border-left-color: var(--warn-border); }
+    .callout.warning .callout-title { color: var(--warn-title); }
+    .callout.danger { background: var(--dang-bg); border-left-color: var(--dang-border); }
+    .callout.danger .callout-title { color: var(--dang-title); }
+    .callout.success { background: var(--succ-bg); border-left-color: var(--succ-border); }
+    .callout.success .callout-title { color: var(--succ-title); }
+    .callout.tip { background: var(--tip-bg); border-left-color: var(--tip-border); }
+    .callout.tip .callout-title { color: var(--tip-title); }
+
+    /* Grids & Stats */
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); gap: 12px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; }
+    .grid-5 { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
+    .stat-card {
+      background: var(--bg-elevated); border: 1px solid var(--border);
+      border-radius: var(--radius-md); padding: 14px 16px; box-shadow: var(--shadow-sm);
+    }
+    .stat-value { font-size: 24px; font-weight: 800; color: var(--primary); line-height: 1.2; }
+    .stat-label { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+    .mini-card {
+      background: var(--bg-subtle); border: 1px solid var(--border);
+      border-radius: var(--radius-md); padding: 12px 14px;
+    }
+    .mini-card-title { font-weight: 700; font-size: 13.5px; margin-bottom: 4px; }
+    .mini-card p { margin: 0; font-size: 12.5px; color: var(--text-muted); }
+
+    /* Badges */
+    .badges { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
+    .badge {
+      display: inline-flex; align-items: center; gap: 4px; padding: 2px 9px;
+      border-radius: 999px; font-size: 11.5px; font-weight: 600;
+      background: var(--bg-subtle); border: 1px solid var(--border); color: var(--text-muted);
+    }
+    .badge.blue { background: var(--abs-bg); border-color: var(--primary-border); color: var(--abs-title); }
+    .badge.green { background: var(--note-bg); border-color: var(--note-border); color: var(--note-title); }
+    .badge.purple { background: var(--imp-bg); border-color: var(--imp-border); color: var(--imp-title); }
+    .badge.orange { background: var(--warn-bg); border-color: var(--warn-border); color: var(--warn-title); }
+    .badge.red { background: var(--dang-bg); border-color: var(--dang-border); color: var(--dang-title); }
+    .badge.teal { background: var(--tip-bg); border-color: var(--tip-border); color: var(--tip-title); }
+
+    /* Tables */
+    .table-wrap { overflow-x: auto; margin: 10px 0; border: 1px solid var(--border); border-radius: var(--radius-md); }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; background: var(--bg-elevated); }
+    th, td { padding: 8px 12px; border-bottom: 1px solid var(--border); text-align: left; vertical-align: top; }
+    th { background: var(--bg-subtle); font-weight: 700; font-size: 12px; color: var(--text-muted); white-space: nowrap; }
+    tr:last-child td { border-bottom: none; }
+    tr:hover td { background: var(--primary-soft); }
+    .table-search {
+      width: 100%; max-width: 360px; padding: 6px 12px; border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm); background: var(--bg-subtle); color: var(--text);
+      font-size: 13px; margin-bottom: 8px; outline: none;
+    }
+    .table-search:focus { border-color: var(--primary); background: var(--bg-elevated); }
+
+    /* SVG Container */
+    .svg-wrap {
+      width: 100%; overflow-x: auto; padding: 10px;
+      background: var(--bg-subtle); border: 1px solid var(--border); border-radius: var(--radius-md);
+    }
+    .svg-wrap svg { display: block; margin: 0 auto; max-width: 100%; height: auto; }
+
+    /* Code Cards */
+    .code-card {
+      margin: 12px 0; border: 1px solid var(--border-strong);
+      border-radius: var(--radius-md); overflow: hidden; background: var(--bg-code); color: #e2e8f0;
+    }
+    .code-header {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      padding: 7px 12px; background: #1e293b; border-bottom: 1px solid #334155;
+      font-size: 12px; flex-wrap: wrap;
+    }
+    .code-meta { display: flex; align-items: center; gap: 8px; min-width: 0; }
+    .code-path { color: #93c5fd; font-family: "JetBrains Mono", monospace; font-weight: 600; word-break: break-all; }
+    .code-lang { background: #334155; color: #cbd5e1; padding: 1px 6px; border-radius: 4px; font-size: 10.5px; text-transform: uppercase; }
+    .code-actions { display: flex; align-items: center; gap: 6px; }
+    .code-btn {
+      background: #334155; color: #e2e8f0; border: 1px solid #475569;
+      border-radius: 5px; padding: 3px 9px; font-size: 11px; cursor: pointer;
+    }
+    .code-btn:hover { background: #475569; }
+    .code-btn.copied { background: #16a34a; border-color: #16a34a; color: #fff; }
+    .code-body { padding: 12px 14px; overflow-x: auto; font-size: 12.2px; line-height: 1.55; margin: 0; }
+    .code-card.collapsed .code-body { display: none; }
+
+    .tok-kw { color: #c084fc; font-weight: 600; }
+    .tok-str { color: #86efac; }
+    .tok-com { color: #64748b; font-style: italic; }
+    .tok-dec { color: #fbbf24; }
+    .tok-num { color: #f472b6; }
+
+    /* Interactive Tools Panels */
+    .tool-panel { background: var(--bg-subtle); border: 1px solid var(--border-strong); border-radius: var(--radius-md); padding: 14px; }
+    .tool-btns { display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 12px; }
+    .tool-btn {
+      padding: 6px 12px; border-radius: var(--radius-sm); border: 1px solid var(--border-strong);
+      background: var(--bg-elevated); color: var(--text); font-size: 12.5px; font-weight: 600; cursor: pointer;
+    }
+    .tool-btn:hover { border-color: var(--primary); color: var(--primary); }
+    .tool-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .tool-result { background: var(--bg-elevated); border: 1px solid var(--primary-border); border-radius: var(--radius-md); padding: 14px; }
+
+    /* Tab Controls */
+    .tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+    .tab-btn {
+      padding: 6px 13px; border-radius: var(--radius-sm); border: 1px solid var(--border-strong);
+      background: var(--bg-subtle); color: var(--text-muted); font-size: 12.5px; font-weight: 600; cursor: pointer;
+    }
+    .tab-btn.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+    .tab-pane { display: none; }
+    .tab-pane.active { display: block; }
+
+    /* Filter Toolbar inside Assets */
+    .asset-filters { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; align-items: center; }
+    .asset-select {
+      padding: 6px 10px; border-radius: var(--radius-sm); border: 1px solid var(--border-strong);
+      background: var(--bg-subtle); color: var(--text); font-size: 12.5px; outline: none;
+    }
+
+    details.qa {
+      margin: 10px 0; border: 1px solid var(--border); border-radius: var(--radius-md);
+      background: var(--bg-subtle); padding: 8px 14px;
+    }
+    details.qa summary { cursor: pointer; font-weight: 700; font-size: 13.5px; color: var(--primary); }
+    details.qa .qa-body { margin-top: 8px; font-size: 13px; }
+
+    .hidden-by-filter, .hidden-by-search { display: none !important; }
+    .toast {
+      position: fixed; bottom: 22px; right: 22px; background: #0f172a; color: #f8fafc;
+      padding: 9px 16px; border-radius: 8px; font-size: 13px; font-weight: 600;
+      box-shadow: var(--shadow-md); opacity: 0; transform: translateY(10px);
+      pointer-events: none; transition: all .2s; z-index: 200;
+    }
+    .toast.show { opacity: 1; transform: translateY(0); }
+
+    @media (max-width: 960px) {
+      .menu-btn { display: inline-flex; }
+      .sidebar { transform: translateX(-100%); box-shadow: var(--shadow-md); }
+      .sidebar.open { transform: translateX(0); }
+      .filter-bar { left: 0; top: 108px; padding: 8px 14px; }
+      .main { margin-left: 0; padding: calc(var(--header-h) + 100px) 16px 60px; }
+      .topbar-center { order: 3; max-width: 100%; flex-basis: 100%; }
+    }
+  </style>
+</head>
+<body>
+  <!-- Fixed Top Navbar -->
+  <header class="topbar">
+    <div class="topbar-left">
+      <button class="menu-btn" id="menuBtn" aria-label="展开目录">☰</button>
+      <div class="brand">
+        <span class="brand-badge">RAG</span>
+        <span>RAG 企业知识库全景学习工作台</span>
+      </div>
+    </div>
+    <div class="topbar-center">
+      <span class="search-icon">🔍</span>
+      <input type="text" id="globalSearch" class="search-input" placeholder="全局搜索 RAG、Chunk、Embedding、SQL、HyDE、避坑..." />
+      <button class="search-clear" id="searchClear" aria-label="清空搜索">✕</button>
+    </div>
+    <div class="topbar-right">
+      <button class="btn" id="toggleAllCodeBtn">折叠全部代码</button>
+      <button class="btn" id="themeBtn">🌙 深色</button>
+    </div>
+  </header>
+
+  <!-- Filter Pills -->
+  <nav class="filter-bar" aria-label="内容筛选">
+    <div class="pills" id="filterPills">
+      <button class="pill active" data-filter="all">全部</button>
+      <button class="pill" data-filter="core">核心重点</button>
+      <button class="pill" data-filter="code">代码汇总</button>
+      <button class="pill" data-filter="mapping">映射对比</button>
+      <button class="pill" data-filter="pitfall">易错避坑</button>
+      <button class="pill" data-filter="interactive">交互工具</button>
+    </div>
+    <div class="search-status" id="searchStatus">就绪</div>
+  </nav>
+
+  <!-- Sidebar TOC -->
+  <aside class="sidebar" id="sidebar"></aside>
+
+  <!-- Main Workspace -->
+  <main class="main" id="mainContent">
+
+    <!-- ==================== 0. 总览仪表盘 ==================== -->
+    <section class="chapter-section" id="sec-overview" data-title="总览仪表盘">
+      <div class="chapter-header">
+        <span class="chapter-kicker">Dashboard · Enterprise RAG</span>
+        <h1>RAG 企业知识库全景学习工作台（第 39–42 章 + 视频精要）</h1>
+        <p class="chapter-sub">从病根到八步闭环、从手写 Mini RAG 到框架版 pgvector 企业架构，单文件离线可用。</p>
+        <div class="badges" style="margin-top:10px;">
+          <span class="badge blue">Python 3.12+</span>
+          <span class="badge teal">LangChain RAG</span>
+          <span class="badge purple">Ollama / OpenAI</span>
+          <span class="badge green">PostgreSQL + pgvector</span>
+          <span class="badge orange">RAGAS ≥0.8</span>
+        </div>
+      </div>
+
+      <!-- Stat Cards -->
+      <div class="grid-5" style="margin-bottom:14px;" data-tags="core">
+        <div class="stat-card"><div class="stat-value">4 + 1</div><div class="stat-label">第 39–42 章 + 视频精要</div></div>
+        <div class="stat-card"><div class="stat-value" id="statCodeCount">0</div><div class="stat-label">精选核心代码片段</div></div>
+        <div class="stat-card"><div class="stat-value">9</div><div class="stat-label">核心经验参数</div></div>
+        <div class="stat-card"><div class="stat-value">7 + 1</div><div class="stat-label">避坑清单 + 上线观测</div></div>
+        <div class="stat-card"><div class="stat-value">5</div><div class="stat-label">企业 RAG 核心数据表</div></div>
+      </div>
+
+      <!-- SVG Architecture Diagram: Offline vs Online -->
+      <div class="card" id="ov-svg" data-tags="core">
+        <h3>🧭 RAG 离线索引 / 在线问答两段解耦全景图（完整八步）</h3>
+        <div class="callout note">
+          <div class="callout-title">💡 大白话</div>
+          闭馆时慢慢整理书架、编目录（离线建库，慢无所谓）；开馆后只负责按目录找书（在线问答，必须快）。两段解耦，建库再慢也不影响用户提问速度。
+        </div>
+        <div class="svg-wrap">
+          <svg viewBox="0 0 980 280" width="980" height="280" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="RAG 离线索引与在线问答两段解耦流程图">
+            <defs>
+              <marker id="arrowBlue" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto">
+                <path d="M0,0 L0,6 L9,3 z" fill="#2563eb"/>
+              </marker>
+              <marker id="arrowTeal" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto">
+                <path d="M0,0 L0,6 L9,3 z" fill="#0d9488"/>
+              </marker>
+              <marker id="arrowGray" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto">
+                <path d="M0,0 L0,6 L9,3 z" fill="#64748b"/>
+              </marker>
+            </defs>
+
+            <!-- Offline Band -->
+            <rect x="14" y="14" width="952" height="106" rx="12" fill="rgba(37,99,235,0.06)" stroke="#93c5fd" stroke-width="1.5" stroke-dasharray="6,4"/>
+            <text x="30" y="36" font-size="13" font-weight="700" fill="#1d4ed8">📦 离线索引 Indexing（提前跑 · 慢无所谓）</text>
+
+            <!-- Step 1 -->
+            <rect x="30" y="50" width="190" height="54" rx="8" fill="#ffffff" stroke="#2563eb" stroke-width="1.8"/>
+            <text x="125" y="72" text-anchor="middle" font-size="13" font-weight="700" fill="#1e293b">① 文档加载 Loader</text>
+            <text x="125" y="92" text-anchor="middle" font-size="11" fill="#475569">PDF/Word/MD/HTML → Document</text>
+
+            <line x1="220" y1="77" x2="262" y2="77" stroke="#2563eb" stroke-width="2" marker-end="url(#arrowBlue)"/>
+
+            <!-- Step 2 -->
+            <rect x="266" y="50" width="190" height="54" rx="8" fill="#ffffff" stroke="#2563eb" stroke-width="1.8"/>
+            <text x="361" y="72" text-anchor="middle" font-size="13" font-weight="700" fill="#1e293b">② Chunk 切分</text>
+            <text x="361" y="92" text-anchor="middle" font-size="11" fill="#475569">200~800 · overlap 10~20%</text>
+
+            <line x1="456" y1="77" x2="498" y2="77" stroke="#2563eb" stroke-width="2" marker-end="url(#arrowBlue)"/>
+
+            <!-- Step 3 -->
+            <rect x="502" y="50" width="190" height="54" rx="8" fill="#ffffff" stroke="#2563eb" stroke-width="1.8"/>
+            <text x="597" y="72" text-anchor="middle" font-size="13" font-weight="700" fill="#1e293b">③ Embedding 向量化</text>
+            <text x="597" y="92" text-anchor="middle" font-size="11" fill="#475569">Qwen3 / bge-m3 / text-emb-3</text>
+
+            <line x1="692" y1="77" x2="734" y2="77" stroke="#2563eb" stroke-width="2" marker-end="url(#arrowBlue)"/>
+
+            <!-- Step 4 -->
+            <rect x="738" y="50" width="210" height="54" rx="8" fill="#eff6ff" stroke="#1d4ed8" stroke-width="2"/>
+            <text x="843" y="72" text-anchor="middle" font-size="13" font-weight="700" fill="#1e3a8a">④ 写入向量数据库</text>
+            <text x="843" y="92" text-anchor="middle" font-size="11" fill="#1d4ed8">pgvector / Milvus + metadata</text>
+
+            <!-- Decouple connector -->
+            <path d="M843,104 L843,136 L125,136 L125,190" fill="none" stroke="#64748b" stroke-width="1.8" stroke-dasharray="5,4" marker-end="url(#arrowGray)"/>
+            <rect x="392" y="124" width="196" height="22" rx="11" fill="#e2e8f0"/>
+            <text x="490" y="139" text-anchor="middle" font-size="11" font-weight="700" fill="#334155">两段解耦：只读预先建好的索引</text>
+
+            <!-- Online Band -->
+            <rect x="14" y="158" width="952" height="106" rx="12" fill="rgba(13,148,136,0.06)" stroke="#5eead4" stroke-width="1.5" stroke-dasharray="6,4"/>
+            <text x="30" y="180" font-size="13" font-weight="700" fill="#0f766e">⚡ 在线问答 Query（用户触发 · 必须快）</text>
+
+            <!-- Step 5 -->
+            <rect x="30" y="194" width="190" height="54" rx="8" fill="#ffffff" stroke="#0d9488" stroke-width="1.8"/>
+            <text x="125" y="216" text-anchor="middle" font-size="13" font-weight="700" fill="#1e293b">⑤ 混合检索 Hybrid</text>
+            <text x="125" y="236" text-anchor="middle" font-size="11" fill="#475569">BM25 + 向量 → RRF 召回 20~50</text>
+
+            <line x1="220" y1="221" x2="262" y2="221" stroke="#0d9488" stroke-width="2" marker-end="url(#arrowTeal)"/>
+
+            <!-- Step 6 -->
+            <rect x="266" y="194" width="190" height="54" rx="8" fill="#ffffff" stroke="#0d9488" stroke-width="1.8"/>
+            <text x="361" y="216" text-anchor="middle" font-size="13" font-weight="700" fill="#1e293b">⑥ Rerank 精排</text>
+            <text x="361" y="236" text-anchor="middle" font-size="11" fill="#475569">Cross-Encoder 留 Top3~5</text>
+
+            <line x1="456" y1="221" x2="498" y2="221" stroke="#0d9488" stroke-width="2" marker-end="url(#arrowTeal)"/>
+
+            <!-- Step 7 -->
+            <rect x="502" y="194" width="190" height="54" rx="8" fill="#ffffff" stroke="#0d9488" stroke-width="1.8"/>
+            <text x="597" y="216" text-anchor="middle" font-size="13" font-weight="700" fill="#1e293b">⑦ 拼 Prompt</text>
+            <text x="597" y="236" text-anchor="middle" font-size="11" fill="#475569">只用资料 · 无据拒答 · 要编号</text>
+
+            <line x1="692" y1="221" x2="734" y2="221" stroke="#0d9488" stroke-width="2" marker-end="url(#arrowTeal)"/>
+
+            <!-- Step 8 -->
+            <rect x="738" y="194" width="210" height="54" rx="8" fill="#f0fdfa" stroke="#0f766e" stroke-width="2"/>
+            <text x="843" y="216" text-anchor="middle" font-size="13" font-weight="700" fill="#134e4a">⑧ LLM 生成 + 引用</text>
+            <text x="843" y="236" text-anchor="middle" font-size="11" fill="#0f766e">答案 + chunk_id 回填高亮</text>
+          </svg>
+        </div>
+      </div>
+
+      <!-- Interactive Tool 1: Diagnostic Tool -->
+      <div class="card" id="ov-diagnose" data-tags="interactive pitfall core">
+        <h3>🩺 交互工具 1：RAG 答错诊断器</h3>
+        <p style="font-size:13px;color:var(--text-muted);">点击当前遇到的症状，立即定位病根并给出对症药方：</p>
+        <div class="tool-panel">
+          <div class="tool-btns" id="diagBtns"></div>
+          <div class="tool-result" id="diagResult"></div>
+        </div>
+      </div>
+
+      <!-- Interactive Tool 2: Selection Comparator -->
+      <div class="card" id="ov-comparator" data-tags="interactive mapping">
+        <h3>⚖️ 交互工具 2：核心选型对比器</h3>
+        <div class="tabs" id="compTabs">
+          <button class="tab-btn active" data-tab="tab-chunk">Chunk 策略选型</button>
+          <button class="tab-btn" data-tab="tab-vdb">向量数据库选型</button>
+          <button class="tab-btn" data-tab="tab-emb">Embedding 模型选型</button>
+          <button class="tab-btn" data-tab="tab-rag-vs">RAG vs 微调 vs Memory vs 搜索</button>
+        </div>
+        <div class="tab-pane active" id="tab-chunk">
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>策略</th><th>适用文档</th><th>优点</th><th>注意事项</th></tr></thead>
+              <tbody>
+                <tr><td><code>FixedSizeChunker</code></td><td>无结构纯文本兜底</td><td>实现最简单</td><td>会劈断句子和条款，不推荐做默认</td></tr>
+                <tr><td><code>ParagraphChunker</code></td><td>FAQ / 制度 / 说明</td><td>尽量不打断段落</td><td>超长段落仍需配合递归切分</td></tr>
+                <tr><td><code>PageChunker</code></td><td>强来源追溯 PDF</td><td>页码引用非常清晰</td><td>页不一定是语义边界</td></tr>
+                <tr><td><code>HeadingChunker</code></td><td>Markdown / 制度文档</td><td>标题与正文不分离</td><td>需先保留标题层级结构</td></tr>
+                <tr><td><code>TableAwareChunker</code></td><td>Word/PDF 含表格</td><td>尽量保持行列关系</td><td>大表格需按行组带表头切</td></tr>
+                <tr><td><code>CodeAwareChunker</code></td><td>技术/API 代码文档</td><td>避免切碎函数/类</td><td>可结合 <code>from_language(PYTHON)</code></td></tr>
+                <tr><td><code>ParentDocumentRetriever</code></td><td>精度与上下文兼得</td><td>小块精准召回，返回大块</td><td>需持久化 Docstore 与一致性</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+        <div class="tab-pane" id="tab-vdb">
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>产品</th><th>定位</th><th>生产建议</th></tr></thead>
+              <tbody>
+                <tr><td><code>PostgreSQL + pgvector</code></td><td>关系数据库向量扩展</td><td>✅ 业务与向量同库、支持 SQL/事务/权限，中小到中大型首选</td></tr>
+                <tr><td><code>Milvus</code></td><td>分布式持久化向量库</td><td>✅ 大规模、高吞吐生产主力</td></tr>
+                <tr><td><code>Qdrant</code></td><td>专业向量数据库</td><td>✅ 企业级向量检索、过滤强</td></tr>
+                <tr><td><code>Pinecone</code></td><td>全托管云向量库</td><td>✅ 免运维，注意数据出境考量</td></tr>
+                <tr><td><code>Weaviate</code></td><td>支持对象与混合检索</td><td>✅ 企业搜索与知识系统</td></tr>
+                <tr><td><code>Chroma</code></td><td>轻量本地向量库</td><td>原型 / 实验 / 小项目</td></tr>
+                <tr><td><code>FAISS</code></td><td>向量检索算法库（Library）</td><td>⚠️ 非服务，缺持久化/高可用/权限，别直接扛生产</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+        <div class="tab-pane" id="tab-emb">
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>模型</th><th>部署</th><th>特点与场景</th></tr></thead>
+              <tbody>
+                <tr><td><code>Qwen3-Embedding (0.6b)</code></td><td>本地 Ollama / 私有化</td><td>开源多语言、多尺寸，数据不出网、零 Token 费</td></tr>
+                <tr><td><code>BGE-M3</code></td><td>开源 / 私有化</td><td>中文与多语言能力强，支持长文本</td></tr>
+                <tr><td><code>text-embedding-3-small</code></td><td>OpenAI 云端 API</td><td>接入简单、低成本快速上线</td></tr>
+                <tr><td><code>text-embedding-3-large</code></td><td>OpenAI 云端 API</td><td>高维度、高质量语义表达</td></tr>
+                <tr><td><code>Cohere Embed</code></td><td>云端 API</td><td>商业检索应用，支持多种任务</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+        <div class="tab-pane" id="tab-rag-vs">
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>维度</th><th>RAG</th><th>Fine-tuning</th><th>Memory</th><th>普通搜索引擎</th></tr></thead>
+              <tbody>
+                <tr><td>核心方式</td><td>检索外部知识</td><td>调整模型参数</td><td>记用户状态/偏好</td><td>关键词返回链接</td></tr>
+                <tr><td>知识更新</td><td>✅ 改库即可</td><td>❌ 需重训</td><td>✅ 实时读写</td><td>✅ 实时索引</td></tr>
+                <tr><td>来源追溯</td><td>✅ 容易</td><td>❌ 难</td><td>按用户/会话查</td><td>✅ 链接本身</td></tr>
+                <tr><td>典型场景</td><td>企业知识库问答</td><td>风格、格式、特定任务</td><td>喜欢先给结论</td><td>找网页/文档</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 1. 视频精要 ==================== -->
+    <section class="chapter-section" id="sec-video" data-title="精要｜大模型总幻觉？RAG 一次讲透">
+      <div class="chapter-header">
+        <span class="chapter-kicker">Video Notes · BV1fZbi6gEwc</span>
+        <h2>大模型总幻觉？RAG 一次讲透（详细整理版）</h2>
+        <p class="chapter-sub">不是他笨，是他没见过。RAG = 只能翻公司内部资料的开卷考试。</p>
+      </div>
+
+      <div class="callout abstract" data-tags="core">
+        <div class="callout-title">📌 核心要点</div>
+        <ul>
+          <li><mark class="hl">LLM 三块先天缺陷</mark>：会编（尤其具体数字）、知识有截止日、<strong>没读过公司内部文档和数据库</strong>。</li>
+          <li><mark class="hl">两段解耦</mark>：离线索引（慢无所谓）与在线问答（必须快）分离，建库不拖慢问答。</li>
+          <li><mark class="hl">HyDE（假设文档嵌入）</mark>：短问句向量稀薄，让 LLM 先写一段假答案再去检索；<strong>延迟 +30%~50%</strong>，假答案绝不进最终 Prompt。</li>
+          <li><mark class="hl">多跳问题</mark>：链式（上跳驱动下跳）或并行（拆子问题）；幻觉会放大，<strong>最大跳数一般 ≤3</strong> 且必须做中间校验。</li>
+          <li><mark class="hl">RAGAS 三指标 ≥0.8</mark>：Context Precision（找得准）、Context Recall（找得全）、Faithfulness（忠实于上下文）。</li>
+        </ul>
+      </div>
+
+      <div class="card" id="vid-evo" data-tags="mapping core">
+        <h3>🚀 形态演进：先打地基，再追新</h3>
+        <div class="grid-2">
+          <div class="mini-card"><div class="mini-card-title">基础 RAG / + 混合检索与 Rerank</div><p>解决<strong>能不能查得到、查得准</strong>。地基三指标 ≥0.8 前别急着上花活。</p></div>
+          <div class="mini-card"><div class="mini-card-title">GraphRAG</div><p>解决<strong>实体关系</strong>能不能用，适合复杂多跳关联。</p></div>
+          <div class="mini-card"><div class="mini-card-title">Agentic RAG</div><p>解决能不能<strong>自己决定查不查、查几遍</strong>。</p></div>
+          <div class="mini-card"><div class="mini-card-title">Self-RAG</div><p>解决能不能<strong>自己判断答案靠不靠谱</strong>。</p></div>
+        </div>
+      </div>
+
+      <div class="card" id="vid-code" data-tags="code">
+        <h3>💻 RRF 混合检索融合 &amp; HyDE 检索骨架</h3>
+        <div class="code-card" data-code-title="RRF 倒数排名融合与混合检索骨架" data-chapter="视频精要">
+          <div class="code-header">
+            <div class="code-meta"><span class="code-path">hybrid_rrf.py</span><span class="code-lang">python</span></div>
+            <div class="code-actions"><button class="code-btn copy-btn">复制</button><button class="code-btn fold-btn">折叠</button></div>
+          </div>
+          <pre class="code-body"><code>from collections import defaultdict
+
+def rrf(rankings, k=60):
+    """Reciprocal Rank Fusion: 按名次融合，不需要归一化分数。"""
+    scores = defaultdict(float)
+    for ranking in rankings:          # 每路是一个 chunk_id 的有序列表
+        for rank, chunk_id in enumerate(ranking, start=1):
+            scores[chunk_id] += 1.0 / (k + rank)
+    return sorted(scores, key=lambda c: scores[c], reverse=True)
+
+def hybrid_search(query, bm25_index, vector_index, reranker, recall=50, keep=5):
+    dense = vector_index.search(query, top_k=recall)   # 语义路
+    sparse = bm25_index.search(query, top_k=recall)    # 关键词路
+    merged = rrf([dense, sparse])[:recall]             # 融合后宽召回
+    return reranker.rank(query, merged)[:keep]         # Cross-Encoder 精排
+
+if __name__ == "__main__":
+    print(rrf([["c1", "c2", "c3"], ["c3", "c1", "c4"]]))</code></pre>
+        </div>
+
+        <div class="code-card" data-code-title="HyDE 假设文档嵌入检索函数" data-chapter="视频精要">
+          <div class="code-header">
+            <div class="code-meta"><span class="code-path">hyde_search.py</span><span class="code-lang">python</span></div>
+            <div class="code-actions"><button class="code-btn copy-btn">复制</button><button class="code-btn fold-btn">折叠</button></div>
+          </div>
+          <pre class="code-body"><code>def hyde_search(query, llm, vector_index, top_k=5):
+    hypothetical = llm.invoke(
+        f"请写一段关于「{query}」的简短说明文字，用于文档检索："
+    ).content                                   # 只当检索向量用，绝不进最终 Prompt
+    return vector_index.search(hypothetical, top_k=top_k)</code></pre>
+        </div>
+      </div>
+
+      <div class="card" id="vid-asr" data-tags="pitfall">
+        <h3>📝 ASR 关键勘误对照（读原始字幕防误解）</h3>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>原字幕（错）</th><th>正确术语</th></tr></thead>
+            <tbody>
+              <tr><td><code>LOLM / AA</code></td><td><strong>LLM / AI</strong></td></tr>
+              <tr><td><code>RC / rap / ride / RNG</code></td><td><strong>RAG</strong>（同一词多种错译）</td></tr>
+              <tr><td><code>羽翼被切碎</code></td><td><strong>语义</strong>被切碎</td></tr>
+              <tr><td><code>Fais / milbas / Pankong / Vivid</code></td><td><strong>FAISS / Milvus / Pinecone / Weaviate</strong></td></tr>
+              <tr><td><code>BGE RRIANK BASE / 走害的</code></td><td><strong>bge-reranker-base / HyDE</strong></td></tr>
+              <tr><td><code>ROGINS 3 件套 / Facefulness</code></td><td><strong>RAGAS 三件套 / Faithfulness</strong></td></tr>
+              <tr><td><code>买点监控 / 别全量入项</code></td><td><strong>埋点监控 / 别全量入库</strong></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 2. 第 39 章 + 补充 ==================== -->
+    <section class="chapter-section" id="sec-ch39" data-title="第 39 章｜RAG 原理 + Mini RAG + 数据表">
+      <div class="chapter-header">
+        <span class="chapter-kicker">Chapter 39 · Principles &amp; Schema</span>
+        <h2>第 39 章｜RAG 原理 · Mini RAG 实战 · 五张核心数据表</h2>
+        <p class="chapter-sub">RAG 是一条流水线，任何一环偷懒，最后答案都会飘；先跑通 Mini RAG，再落企业五张表。</p>
+      </div>
+
+      <div class="callout tip" data-tags="core">
+        <div class="callout-title">🗣️ RAG 质量排查口诀</div>
+        答错先别怪模型，先看有没有召回。<br/>
+        召回不到看切分，切分没错看向量。<br/>
+        向量不行看检索，检索太乱上重排。<br/>
+        资料正确还答错，再去调整 Prompt。
+      </div>
+
+      <div class="card" id="ch39-code" data-tags="code">
+        <h3>💻 手写版 Mini RAG 核心实现（无外部依赖）</h3>
+        <div class="code-card" data-code-title="SimpleKeywordEmbedding + cosine_similarity + SimpleVectorStore" data-chapter="第 39 章">
+          <div class="code-header">
+            <div class="code-meta"><span class="code-path">app/rag_principles/embedding.py &amp; vector_store.py</span><span class="code-lang">python</span></div>
+            <div class="code-actions"><button class="code-btn copy-btn">复制</button><button class="code-btn fold-btn">折叠</button></div>
+          </div>
+          <pre class="code-body"><code>import math
+from collections import Counter
+
+class SimpleKeywordEmbedding:
+    def __init__(self):
+        self.vocabulary = ["订单", "未发货", "发货", "退款", "退货", "售后", "物流", "快递", "发票", "企业", "个人", "质量", "客服", "审核"]
+
+    def embed_text(self, text: str) -> list[float]:
+        counter = Counter({w: text.count(w) for w in self.vocabulary})
+        vector = [float(counter[w]) for w in self.vocabulary]
+        norm = math.sqrt(sum(v * v for v in vector))
+        return vector if norm == 0 else [v / norm for v in vector]
+
+def cosine_similarity(left: list[float], right: list[float]) -> float:
+    dot = sum(a * b for a, b in zip(left, right))
+    ln, rn = math.sqrt(sum(a * a for a in left)), math.sqrt(sum(b * b for b in right))
+    return 0.0 if ln == 0 or rn == 0 else dot / (ln * rn)
+
+class SimpleVectorStore:
+    def __init__(self):
+        self.items = []
+
+    def similarity_search(self, query_embedding, top_k=3, metadata_filter=None):
+        candidates = self.items
+        if metadata_filter:
+            candidates = [i for i in candidates if all(i.chunk.metadata.get(k) == v for k, v in metadata_filter.items())]
+        scored = [RetrievedChunk(chunk=i.chunk, score=cosine_similarity(query_embedding, i.embedding)) for i in candidates]
+        scored.sort(key=lambda x: x.score, reverse=True)
+        return scored[:top_k]</code></pre>
+        </div>
+
+        <div class="code-card" data-code-title="框架版 Mini RAG（LangChain + Ollama + DeepSeek）" data-chapter="第 39 章补充">
+          <div class="code-header">
+            <div class="code-meta"><span class="code-path">mini-rag-demo/rag_chain.py</span><span class="code-lang">python</span></div>
+            <div class="code-actions"><button class="code-btn copy-btn">复制</button><button class="code-btn fold-btn">折叠</button></div>
+          </div>
+          <pre class="code-body"><code>import os
+from langchain_ollama import OllamaEmbeddings
+from langchain_core.vectorstores import InMemoryVectorStore
+from langchain_openai import ChatOpenAI
+from langchain_core.prompts import ChatPromptTemplate
+
+embeddings = OllamaEmbeddings(model="qwen3-embedding:0.6b", base_url="http://localhost:11434")
+vector_store = InMemoryVectorStore(embedding=embeddings)
+vector_store.add_documents(documents=chunks)
+retriever = vector_store.as_retriever(search_kwargs={"k": 3})
+
+llm = ChatOpenAI(
+    model=os.getenv("CHAT_MODEL", "deepseek-chat"),
+    api_key=os.getenv("DEEPSEEK_API_KEY"),
+    base_url=os.getenv("DEEPSEEK_BASE_URL", "https://api.deepseek.com"),
+    temperature=0,
+)
+
+prompt = ChatPromptTemplate.from_messages([
+    ("system", "你是企业内部知识库助手。只根据上下文回答；没有相关信息请回答“知识库中没有找到相关信息。”\n上下文：\n{context}"),
+    ("human", "{question}"),
+])
+
+def invoke(question: str):
+    docs = retriever.invoke(question)
+    context = "\n\n".join(d.page_content for d in docs)
+    return llm.invoke(prompt.format_messages(question=question, context=context)).content</code></pre>
+        </div>
+      </div>
+
+      <div class="card" id="ch39-sql" data-tags="code core">
+        <h3>🗄️ 企业 RAG 五张核心数据表（PostgreSQL SQL）</h3>
+        <div class="badges">
+          <span class="badge blue">knowledge_documents</span>
+          <span class="badge blue">knowledge_chunks</span>
+          <span class="badge purple">knowledge_embeddings</span>
+          <span class="badge green">knowledge_query_logs</span>
+          <span class="badge teal">knowledge_feedbacks</span>
+        </div>
+        <div class="code-card" data-code-title="五张企业级 RAG 核心表建表 SQL" data-chapter="第 39 章补充">
+          <div class="code-header">
+            <div class="code-meta"><span class="code-path">rag_schema.sql</span><span class="code-lang">sql</span></div>
+            <div class="code-actions"><button class="code-btn copy-btn">复制</button><button class="code-btn fold-btn">折叠</button></div>
+          </div>
+          <pre class="code-body"><code>-- 1. 知识文档表（元数据与处理状态）
+CREATE TABLE knowledge_documents (
+    id BIGSERIAL PRIMARY KEY,
+    tenant_id VARCHAR(128) NOT NULL,
+    title VARCHAR(255) NOT NULL,
+    source_type VARCHAR(64) NOT NULL,
+    source_uri TEXT,
+    file_type VARCHAR(32),
+    status VARCHAR(32) NOT NULL,
+    version VARCHAR(64),
+    created_by VARCHAR(128),
+    created_at TIMESTAMP NOT NULL DEFAULT NOW(),
+    updated_at TIMESTAMP NOT NULL DEFAULT NOW()
+);
+
+-- 2. 知识切片表（切分顺序、正文、JSONB 元数据与 Token 数）
+CREATE TABLE knowledge_chunks (
+    id BIGSERIAL PRIMARY KEY,
+    tenant_id VARCHAR(128) NOT NULL,
+    document_id BIGINT NOT NULL,
+    chunk_index INT NOT NULL,
+    content TEXT NOT NULL,
+    metadata JSONB,
+    token_count INT,
+    created_at TIMESTAMP NOT NULL DEFAULT NOW()
+);
+
+-- 3. 知识向量表（独立管理 Embedding 模型与版本）
+CREATE TABLE knowledge_embeddings (
+    id BIGSERIAL PRIMARY KEY,
+    tenant_id VARCHAR(128) NOT NULL,
+    chunk_id BIGINT NOT NULL,
+    embedding_model VARCHAR(128) NOT NULL,
+    embedding_version VARCHAR(64),
+    vector_dimension INT NOT NULL,
+    created_at TIMESTAMP NOT NULL DEFAULT NOW()
+);
+
+-- 4. 知识查询日志表（原问题、改写问题、召回 ID、回答与耗时）
+CREATE TABLE knowledge_query_logs (
+    id BIGSERIAL PRIMARY KEY,
+    tenant_id VARCHAR(128) NOT NULL,
+    user_id VARCHAR(128),
+    question TEXT NOT NULL,
+    rewritten_question TEXT,
+    retrieved_chunk_ids JSONB,
+    answer TEXT,
+    latency_ms INT,
+    created_at TIMESTAMP NOT NULL DEFAULT NOW()
+);
+
+-- 5. 知识反馈表（用户评分与反馈类型）
+CREATE TABLE knowledge_feedbacks (
+    id BIGSERIAL PRIMARY KEY,
+    tenant_id VARCHAR(128) NOT NULL,
+    query_log_id BIGINT NOT NULL,
+    user_id VARCHAR(128),
+    rating SMALLINT,
+    feedback_type VARCHAR(32),
+    comment TEXT,
+    created_at TIMESTAMP NOT NULL DEFAULT NOW()
+);</code></pre>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 3. 第 40 章 ==================== -->
+    <section class="chapter-section" id="sec-ch40" data-title="第 40 章｜企业文档解析">
+      <div class="chapter-header">
+        <span class="chapter-kicker">Chapter 40 · Parsing &amp; Loaders</span>
+        <h2>第 40 章｜企业文档解析（手写版 + 框架版）</h2>
+        <p class="chapter-sub">文档解析质量直接决定 RAG 的上限；目标不是读出文字，而是读出「带元数据的、结构统一的文字」。</p>
+      </div>
+
+      <div class="card" id="ch40-code" data-tags="code">
+        <h3>💻 手写版核心（统一 Schema · Cleaner · Factory）</h3>
+        <div class="code-card" data-code-title="ParsedDocument / ParsedElement / ParseStatus 与 TextCleaner" data-chapter="第 40 章">
+          <div class="code-header">
+            <div class="code-meta"><span class="code-path">app/document_parsing/schemas.py &amp; cleaner.py</span><span class="code-lang">python</span></div>
+            <div class="code-actions"><button class="code-btn copy-btn">复制</button><button class="code-btn fold-btn">折叠</button></div>
+          </div>
+          <pre class="code-body"><code>from dataclasses import dataclass, field
+from enum import Enum
+import re
+
+class ParseStatus(str, Enum):
+    SUCCESS = "success"
+    PARTIAL_SUCCESS = "partial_success"
+    FAILED = "failed"
+    NEED_OCR = "need_ocr"
+    UNSUPPORTED = "unsupported"
+
+class ParsedElementType(str, Enum):
+    TITLE = "title"
+    PARAGRAPH = "paragraph"
+    TABLE = "table"
+    LIST = "list"
+    CODE = "code"
+    PAGE_TEXT = "page_text"
+
+@dataclass
+class ParsedDocument:
+    document_id: str
+    title: str
+    source_path: str
+    file_name: str
+    file_type: str
+    text: str
+    elements: list
+    status: ParseStatus
+    metadata: dict = field(default_factory=dict)
+    errors: list[str] = field(default_factory=list)
+
+class TextCleaner:
+    def clean_text(self, text: str) -> str:
+        text = text.replace("\r\n", "\n").replace("\r", "\n")
+        text = re.sub(r"[ \t]+", " ", text)
+        text = re.sub(r"\n{3,}", "\n\n", text)
+        return "\n".join(line.strip() for line in text.split("\n")).strip()</code></pre>
+        </div>
+
+        <div class="code-card" data-code-title="框架版 Loaders 与扫描版 PDF OCR 示意" data-chapter="第 40 章补充">
+          <div class="code-header">
+            <div class="code-meta"><span class="code-path">loaders_and_ocr.py</span><span class="code-lang">python</span></div>
+            <div class="code-actions"><button class="code-btn copy-btn">复制</button><button class="code-btn fold-btn">折叠</button></div>
+          </div>
+          <pre class="code-body"><code>from langchain_community.document_loaders import PyPDFLoader, Docx2txtLoader, TextLoader, CSVLoader
+import fitz, pytesseract
+from PIL import Image
+from langchain_core.documents import Document
+
+# 1. 框架版按后缀选择 Loader
+def load_pdf(path: str):
+    return PyPDFLoader(file_path=path, mode="page").load()
+
+def load_docx(path: str):
+    return Docx2txtLoader(file_path=path).load()
+
+# 2. 扫描版 PDF（无文本层时走 OCR）
+def load_scanned_pdf(file_path: str):
+    pdf = fitz.open(file_path)
+    docs = []
+    for i, page in enumerate(pdf):
+        pix = page.get_pixmap(dpi=200)
+        img_path = f"/tmp/pdf_page_{i}.png"
+        pix.save(img_path)
+        text = pytesseract.image_to_string(Image.open(img_path), lang="chi_sim+eng")
+        docs.append(Document(page_content=text, metadata={"page": i, "document_type": "scanned_pdf"}))
+    pdf.close()
+    return docs</code></pre>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 4. 第 41 章 ==================== -->
+    <section class="chapter-section" id="sec-ch41" data-title="第 41 章｜Chunk 文档切分">
+      <div class="chapter-header">
+        <span class="chapter-kicker">Chapter 41 · Chunking</span>
+        <h2>第 41 章｜Chunk 文档切分（7 种手写策略 + 框架版）</h2>
+        <p class="chapter-sub">切分不是字符串截断，是在「语义完整」和「检索精准」之间找平衡。</p>
+      </div>
+
+      <div class="card" id="ch41-code" data-tags="code">
+        <h3>💻 精选切分器代码</h3>
+        <div class="code-card" data-code-title="ChunkConfig / HeadingChunker 核心思路" data-chapter="第 41 章">
+          <div class="code-header">
+            <div class="code-meta"><span class="code-path">app/document_chunking/schemas.py &amp; chunkers.py</span><span class="code-lang">python</span></div>
+            <div class="code-actions"><button class="code-btn copy-btn">复制</button><button class="code-btn fold-btn">折叠</button></div>
+          </div>
+          <pre class="code-body"><code>from enum import Enum
+from dataclasses import dataclass
+
+class ChunkStrategy(str, Enum):
+    FIXED_SIZE = "fixed_size"
+    PARAGRAPH = "paragraph"
+    PAGE = "page"
+    ELEMENT = "element"
+    HEADING = "heading"
+    TABLE_AWARE = "table_aware"
+    CODE_AWARE = "code_aware"
+
+@dataclass
+class ChunkConfig:
+    strategy: ChunkStrategy = ChunkStrategy.PARAGRAPH
+    chunk_size: int = 500
+    chunk_overlap: int = 80
+    min_chunk_size: int = 30
+    preserve_metadata: bool = True</code></pre>
+        </div>
+
+        <div class="code-card" data-code-title="框架版：RecursiveCharacter / MarkdownHeader / ParentDocumentRetriever" data-chapter="第 41 章补充">
+          <div class="code-header">
+            <div class="code-meta"><span class="code-path">langchain_splitters.py</span><span class="code-lang">python</span></div>
+            <div class="code-actions"><button class="code-btn copy-btn">复制</button><button class="code-btn fold-btn">折叠</button></div>
+          </div>
+          <pre class="code-body"><code>from langchain_text_splitters import RecursiveCharacterTextSplitter, MarkdownHeaderTextSplitter
+
+# 1. 通用递归切分（中文友好分隔符）
+splitter = RecursiveCharacterTextSplitter(
+    chunk_size=500,
+    chunk_overlap=80,
+    separators=["\n\n", "\n", "。", "！", "？", "；", "，", " ", ""],
+)
+
+# 2. Markdown 先按标题切分，再对过长章节递归切分
+md_splitter = MarkdownHeaderTextSplitter(
+    headers_to_split_on=[("#", "Header1"), ("##", "Header2"), ("###", "Header3")],
+    strip_headers=False,
+)
+header_docs = md_splitter.split_text(markdown_text)
+chunks = splitter.split_documents(header_docs)</code></pre>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 5. 第 42 章 ==================== -->
+    <section class="chapter-section" id="sec-ch42" data-title="第 42 章｜Embedding 与 Vector Database">
+      <div class="chapter-header">
+        <span class="chapter-kicker">Chapter 42 · Embedding &amp; pgvector</span>
+        <h2>第 42 章｜Embedding 与 Vector Database（框架版）</h2>
+        <p class="chapter-sub">把模型选择和存储选择都变成可替换的配置项；切换 Embedding 模型必须整库重建或双索引切换。</p>
+      </div>
+
+      <div class="card" id="ch42-code" data-tags="code">
+        <h3>💻 Embedding Factory · Docker Compose · PGVectorStore</h3>
+
+        <div class="code-card" data-code-title="Embedding 模型工厂（Ollama / OpenAI 切换）" data-chapter="第 42 章">
+          <div class="code-header">
+            <div class="code-meta"><span class="code-path">embedding_factory.py</span><span class="code-lang">python</span></div>
+            <div class="code-actions"><button class="code-btn copy-btn">复制</button><button class="code-btn fold-btn">折叠</button></div>
+          </div>
+          <pre class="code-body"><code>import os
+from langchain_core.embeddings import Embeddings
+from langchain_ollama import OllamaEmbeddings
+from langchain_openai import OpenAIEmbeddings
+
+def create_embeddings() -> Embeddings:
+    provider = os.getenv("EMBEDDING_PROVIDER", "ollama")
+    if provider == "ollama":
+        return OllamaEmbeddings(
+            model=os.getenv("OLLAMA_EMBEDDING_MODEL", "qwen3-embedding:0.6b"),
+            base_url=os.getenv("OLLAMA_BASE_URL", "http://localhost:11434"),
+        )
+    if provider == "openai":
+        return OpenAIEmbeddings(
+            model=os.getenv("OPENAI_EMBEDDING_MODEL", "text-embedding-3-small"),
+            api_key=os.getenv("OPENAI_API_KEY"),
+        )
+    raise ValueError(f"不支持的 Embedding Provider: {provider}")</code></pre>
+        </div>
+
+        <div class="code-card" data-code-title="PostgreSQL + pgvector Docker Compose" data-chapter="第 42 章">
+          <div class="code-header">
+            <div class="code-meta"><span class="code-path">docker-compose.yml</span><span class="code-lang">yaml</span></div>
+            <div class="code-actions"><button class="code-btn copy-btn">复制</button><button class="code-btn fold-btn">折叠</button></div>
+          </div>
+          <pre class="code-body"><code>services:
+  postgres:
+    image: pgvector/pgvector:pg16
+    container_name: embedding-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: langchain
+      POSTGRES_PASSWORD: langchain
+      POSTGRES_DB: langchain
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+volumes:
+  postgres_data:</code></pre>
+        </div>
+
+        <div class="code-card" data-code-title="PGVectorStore 初始化 / Metadata Filter / HNSWIndex" data-chapter="第 42 章">
+          <div class="code-header">
+            <div class="code-meta"><span class="code-path">vector_store.py</span><span class="code-lang">python</span></div>
+            <div class="code-actions"><button class="code-btn copy-btn">复制</button><button class="code-btn fold-btn">折叠</button></div>
+          </div>
+          <pre class="code-body"><code>from langchain_postgres import PGEngine, PGVectorStore
+from langchain_postgres.v2.indexes import HNSWIndex
+
+async def init_and_search(DATABASE_URL, VECTOR_TABLE, embeddings):
+    pg_engine = PGEngine.from_connection_string(url=DATABASE_URL)
+    vector_size = len(embeddings.embed_query("维度检测"))
+    await pg_engine.ainit_vectorstore_table(table_name=VECTOR_TABLE, vector_size=vector_size)
+
+    store = await PGVectorStore.create(engine=pg_engine, table_name=VECTOR_TABLE, embedding_service=embeddings)
+    # 租户与部门强制过滤
+    results = await store.asimilarity_search(
+        query="员工年假申请流程", k=5,
+        filter={"$and": [{"tenant_id": {"$eq": "tenant_001"}}, {"department": {"$eq": "HR"}}]},
+    )
+    # 创建 HNSW 索引加速近似检索
+    await store.aapply_vector_index(HNSWIndex(name="enterprise_knowledge_hnsw"))
+    return results</code></pre>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 6. 交互工具 3 & 4：参数速查 + 代码资产总览 ==================== -->
+    <section class="chapter-section" id="sec-ref" data-title="参数避坑与代码资产总览">
+      <div class="chapter-header">
+        <span class="chapter-kicker">Reference &amp; Assets</span>
+        <h2>工程参数与避坑速查表 · 代码资产总览</h2>
+        <p class="chapter-sub">所有量化经验值、7+1 条血泪避坑清单与精选代码集中检索。</p>
+      </div>
+
+      <!-- Interactive Tool 3: Parameters & Pitfalls Table -->
+      <div class="card" id="ref-params" data-tags="interactive pitfall core">
+        <h3>📋 交互工具 3：工程参数与 7+1 避坑速查表</h3>
+        <input type="text" class="table-search" data-target="paramTable" placeholder="过滤参数或避坑（如 chunk_size / Rerank / 权限 / 观测）..." />
+        <div class="table-wrap">
+          <table id="paramTable">
+            <thead><tr><th>类型</th><th>参数 / 避坑项</th><th>经验值 / 核心要求</th><th>说明</th></tr></thead>
+            <tbody id="paramBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Interactive Tool 4: Code Assets Overview -->
+      <div class="card" id="ref-assets" data-tags="interactive code">
+        <h3>🗂️ 交互工具 4：代码资产总览</h3>
+        <div class="asset-filters">
+          <input type="text" class="table-search" id="assetSearch" style="margin-bottom:0;" placeholder="按标题、路径或代码内容过滤..." />
+          <select id="assetLang" class="asset-select">
+            <option value="all">全部语言</option>
+            <option value="python">Python</option>
+            <option value="sql">SQL</option>
+            <option value="yaml">YAML</option>
+          </select>
+          <select id="assetChap" class="asset-select">
+            <option value="all">全部章节</option>
+          </select>
+        </div>
+        <div id="assetList"></div>
+      </div>
+    </section>
+
+  </main>
+
+  <div class="toast" id="toast">已复制到剪贴板</div>
+
+  <script>
+    (function () {
+      "use strict";
+
+      /* 1. Diagnostic Tool Data */
+      const DIAG_DATA = [
+        { k: "recall", label: "召回率低", root: "切分不合理、chunk_size 太大/太小，或 Embedding 模型不适配中文语料。", fix: "调整 chunk_size 到 200~800、overlap 10~20%，改按语义/标题切分；必要时切换 bge-m3 / Qwen3-Embedding（注意整库重建）。" },
+        { k: "prompt", label: "召回了但答错", root: "Prompt 没有约束模型严格基于参考资料作答。", fix: "在 System Prompt 中明示「只参考下面资料，不要编；没有请回答不知道」，并要求输出 chunk_id 编号。" },
+        { k: "halluc", label: "答案胡编", root: "生成层 Faithfulness 低，模型按概率脑补数字或事实。", fix: "接入 Faithfulness 评估检测、降低 temperature=0、或换用推理更强的 LLM。" },
+        { k: "query", label: "答非所问", root: "用户短问句模糊、口语化或向量分布太稀薄。", fix: "增加 Query Rewriting（问题改写）或按需启用 HyDE（延迟 +30~50%，假答案绝不进最终 Prompt）。" },
+        { k: "pdf", label: "PDF 解析为空", root: "PDF 可能是扫描图片，内部没有可提取文本层。", fix: "将 parse_status 标记为 need_ocr，走 PyMuPDF 渲染图片 + Tesseract / PaddleOCR 流程。" },
+        { k: "emb", label: "换模型后乱召回", root: "新旧 Embedding 模型维度或向量空间不同，混用导致距离算错。", fix: "建库与查询必须锁定同一模型；切换模型必须采用双索引并行构建并整库重建。" },
+        { k: "acl", label: "搜到机密文档", root: "没有在检索阶段做租户/部门/密级权限过滤。", fix: "必须在检索前由服务端强制注入 metadata filter（tenant_id / department / allowed_roles），不要等生成后再遮挡。" }
+      ];
+
+      /* 2. Parameters & Pitfalls Data */
+      const PARAMS = [
+        ["参数", "chunk_size", "200 ~ 800 字符", "太小语义碎，太大噪音多（按评测集调）"],
+        ["参数", "chunk_overlap", "10% ~ 20%", "防止相邻块边界语义断裂"],
+        ["参数", "混合检索召回量", "20 ~ 50 条", "过多会让重排变慢并引入噪音"],
+        ["参数", "Rerank 保留量", "Top 3 ~ 5 条", "真正塞进 Prompt 的最终片段"],
+        ["参数", "重排模型选型", "bge-reranker-base", "多数场景够用，别上来就 large"],
+        ["参数", "HyDE 额外延迟", "+30% ~ 50%", "多一次 LLM 调用，仅短问句按需开"],
+        ["参数", "多跳最大跳数", "≤ 3 跳", "防止幻觉放大，做中间结果校验"],
+        ["参数", "RAGAS 三指标门槛", "≥ 0.8（经验值）", "Precision / Recall / Faithfulness"],
+        ["避坑 ①", "别全量入库", "先清洗去重", "过滤页眉页脚、无意义空白与噪声"],
+        ["避坑 ②", "Chunk 别乱切", "按语义 / 标题切", "别无脑固定长度一刀切"],
+        ["避坑 ③", "换 Embedding", "必须整库重建", "不同模型向量空间不可混用"],
+        ["避坑 ④", "生产别单路检索", "BM25 + 向量混合", "单路天花板低，用 RRF 融合"],
+        ["避坑 ⑤", "Rerank 别省", "召回 + 精排两道闸", "Bi-Encoder 粗排，Cross-Encoder 精排"],
+        ["避坑 ⑥", "Prompt 拒答规则", "无据可依就拒答", "要求输出编号回填原 chunk 高亮"],
+        ["避坑 ⑦", "敏感文档权限隔离", "检索前过滤 metadata", "防止普通用户搜到机密"],
+        ["隐藏 ⑧", "上线后没观测", "埋点 + 定期回归", "防止质量温水煮青蛙式下滑"]
+      ];
+
+      /* 3. Syntax Highlighter */
+      function hl(text, lang) {
+        let s = text.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+        if (lang === "sql") return s.replace(/(--[^\n]*)/g,'<span class="tok-com">$1</span>').replace(/\b(CREATE|TABLE|PRIMARY|KEY|NOT|NULL|DEFAULT|BIGSERIAL|VARCHAR|TEXT|JSONB|TIMESTAMP|NOW|INT|SMALLINT|BIGINT)\b/gi,'<span class="tok-kw">$1</span>');
+        if (lang === "yaml") return s.replace(/(#[^\n]*)/g,'<span class="tok-com">$1</span>').replace(/^(\s*[a-zA-Z0-9_-]+:)/gm,'<span class="tok-kw">$1</span>').replace(/("[^"]*")/g,'<span class="tok-str">$1</span>');
+        return s
+          .replace(/(#[^\n]*)/g,'<span class="tok-com">$1</span>')
+          .replace(/("""[\s\S]*?"""|"[^"\n]*"|'[^'\n]*')/g,'<span class="tok-str">$1</span>')
+          .replace(/(@[a-zA-Z_][a-zA-Z0-9_\.]*)/g,'<span class="tok-dec">$1</span>')
+          .replace(/\b(from|import|def|async|await|class|return|if|elif|else|for|in|try|except|raise|as|with|None|True|False|and|or|not)\b/g,'<span class="tok-kw">$1</span>')
+          .replace(/\b(\d+(?:\.\d+)?)\b/g,'<span class="tok-num">$1</span>');
+      }
+      document.querySelectorAll(".code-card").forEach(card => {
+        const c = card.querySelector("code");
+        const lang = (card.querySelector(".code-lang")?.textContent || "python").trim().toLowerCase();
+        if (c) c.innerHTML = hl(c.textContent, lang);
+      });
+
+      /* 4. Render Diagnostic Tool */
+      const diagBtns = document.getElementById("diagBtns");
+      const diagResult = document.getElementById("diagResult");
+      function renderDiag(k) {
+        const item = DIAG_DATA.find(x => x.k === k) || DIAG_DATA[0];
+        document.querySelectorAll(".diag-btn").forEach(b => b.classList.toggle("active", b.dataset.k === item.k));
+        diagResult.innerHTML = `<div style="margin-bottom:6px;"><strong>症状：</strong><span class="badge red">${item.label}</span></div><div style="font-size:13px;margin-bottom:6px;"><strong>病根定位：</strong>${item.root}</div><div style="font-size:13px;color:var(--note-title);"><strong>对症药方：</strong>${item.fix}</div>`;
+      }
+      DIAG_DATA.forEach(item => {
+        const b = document.createElement("button");
+        b.className = "tool-btn diag-btn"; b.dataset.k = item.k; b.textContent = item.label;
+        b.addEventListener("click", () => renderDiag(item.k));
+        diagBtns.appendChild(b);
+      });
+      renderDiag("recall");
+
+      /* 5. Comparator Tabs */
+      document.querySelectorAll("#compTabs .tab-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          document.querySelectorAll("#compTabs .tab-btn").forEach(x => x.classList.remove("active"));
+          document.querySelectorAll("#ov-comparator .tab-pane").forEach(p => p.classList.remove("active"));
+          btn.classList.add("active");
+          document.getElementById(btn.dataset.tab).classList.add("active");
+        });
+      });
+
+      /* 6. Params & Pitfalls Table */
+      const paramBody = document.getElementById("paramBody");
+      PARAMS.forEach(([type, name, val, desc]) => {
+        const badgeCls = type === "参数" ? "blue" : (type.startsWith("隐藏") ? "red" : "orange");
+        const tr = document.createElement("tr");
+        tr.innerHTML = `<td><span class="badge ${badgeCls}">${type}</span></td><td><strong>${name}</strong></td><td><code>${val}</code></td><td>${desc}</td>`;
+        paramBody.appendChild(tr);
+      });
+
+      /* 7. Code Assets Overview */
+      const allCodeCards = Array.from(document.querySelectorAll("#mainContent .code-card"));
+      document.getElementById("statCodeCount").textContent = allCodeCards.length;
+      const assetList = document.getElementById("assetList");
+      const assetChap = document.getElementById("assetChap");
+      const chaps = new Set();
+      allCodeCards.forEach((card, idx) => {
+        const path = card.querySelector(".code-path")?.textContent || "code";
+        const lang = (card.querySelector(".code-lang")?.textContent || "python").trim().toLowerCase();
+        const title = card.dataset.codeTitle || path;
+        const ch = card.dataset.chapter || "";
+        if (ch) chaps.add(ch);
+        const targetId = (card.closest(".card") || card.closest(".chapter-section"))?.id || "sec-overview";
+        const div = document.createElement("div");
+        div.className = "mini-card asset-item";
+        div.style.marginBottom = "8px";
+        div.dataset.lang = lang;
+        div.dataset.chap = ch;
+        div.dataset.search = (title + " " + path + " " + ch + " " + card.innerText).toLowerCase();
+        div.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;"><div><span class="badge blue">${ch}</span><span class="badge teal" style="margin-left:4px;">${lang.toUpperCase()}</span><strong style="margin-left:6px;font-size:13px;">${title}</strong><code style="margin-left:6px;font-size:11.5px;color:var(--text-muted);">${path}</code></div><div style="display:flex;gap:6px;"><a href="#${targetId}" class="btn">定位章节</a><button class="btn asset-copy-btn" data-idx="${idx}">复制代码</button></div></div>`;
+        assetList.appendChild(div);
+      });
+      chaps.forEach(c => {
+        const opt = document.createElement("option");
+        opt.value = c; opt.textContent = c;
+        assetChap.appendChild(opt);
+      });
+      function filterAssets() {
+        const q = document.getElementById("assetSearch").value.trim().toLowerCase();
+        const lang = document.getElementById("assetLang").value;
+        const chap = assetChap.value;
+        document.querySelectorAll(".asset-item").forEach(el => {
+          const ok = (!q || el.dataset.search.includes(q)) && (lang === "all" || el.dataset.lang === lang) && (chap === "all" || el.dataset.chap === chap);
+          el.style.display = ok ? "" : "none";
+        });
+      }
+      document.getElementById("assetSearch").addEventListener("input", filterAssets);
+      document.getElementById("assetLang").addEventListener("change", filterAssets);
+      assetChap.addEventListener("change", filterAssets);
+
+      /* 8. Copy & Fold */
+      const toast = document.getElementById("toast");
+      function showToast(msg) { toast.textContent = msg; toast.classList.add("show"); setTimeout(() => toast.classList.remove("show"), 1500); }
+      function copyText(text, btn) {
+        const ta = document.createElement("textarea");
+        ta.value = text; ta.style.position = "fixed"; ta.style.left = "-9999px";
+        document.body.appendChild(ta); ta.select();
+        try {
+          document.execCommand("copy");
+          if (btn) { const o = btn.textContent; btn.textContent = "已复制"; btn.classList.add("copied"); setTimeout(() => { btn.textContent = o; btn.classList.remove("copied"); }, 1200); }
+          showToast("已复制到剪贴板");
+        } catch (err) { showToast("复制失败，请手动复制"); }
+        document.body.removeChild(ta);
+      }
+      document.addEventListener("click", e => {
+        if (e.target.classList.contains("copy-btn")) copyText(e.target.closest(".code-card")?.querySelector("code")?.textContent || "", e.target);
+        else if (e.target.classList.contains("fold-btn")) {
+          const c = e.target.closest(".code-card"); c.classList.toggle("collapsed");
+          e.target.textContent = c.classList.contains("collapsed") ? "展开" : "折叠";
+        } else if (e.target.classList.contains("asset-copy-btn")) {
+          copyText(allCodeCards[Number(e.target.dataset.idx)]?.querySelector("code")?.textContent || "", e.target);
+        }
+      });
+
+      let allCollapsed = false;
+      const toggleAllBtn = document.getElementById("toggleAllCodeBtn");
+      toggleAllBtn.addEventListener("click", () => {
+        allCollapsed = !allCollapsed;
+        document.querySelectorAll(".code-card").forEach(c => {
+          c.classList.toggle("collapsed", allCollapsed);
+          const fb = c.querySelector(".fold-btn"); if (fb) fb.textContent = allCollapsed ? "展开" : "折叠";
+        });
+        toggleAllBtn.textContent = allCollapsed ? "展开全部代码" : "折叠全部代码";
+      });
+
+      /* 9. Sidebar & Scroll Spy */
+      const sidebar = document.getElementById("sidebar");
+      const sections = Array.from(document.querySelectorAll(".chapter-section"));
+      sections.forEach(sec => {
+        const g = document.createElement("div"); g.className = "nav-group";
+        const b = document.createElement("button"); b.className = "nav-group-btn";
+        b.innerHTML = `<span>${sec.dataset.title}</span><span style="font-size:11px;color:var(--text-faint);">▾</span>`;
+        b.addEventListener("click", () => { g.classList.toggle("collapsed"); sec.scrollIntoView({ behavior: "smooth" }); });
+        const sub = document.createElement("div"); sub.className = "nav-sub";
+        sec.querySelectorAll(".card[id]").forEach(c => {
+          const h3 = c.querySelector("h3"); if (!h3) return;
+          const a = document.createElement("a"); a.className = "nav-link"; a.href = "#" + c.id;
+          a.textContent = h3.textContent.replace(/\s+/g," ").trim().slice(0, 26);
+          a.addEventListener("click", () => { if (window.innerWidth <= 960) sidebar.classList.remove("open"); });
+          sub.appendChild(a);
+        });
+        g.appendChild(b); g.appendChild(sub); sidebar.appendChild(g);
+      });
+      const navLinks = Array.from(document.querySelectorAll(".nav-link"));
+      const spy = new IntersectionObserver(entries => {
+        entries.forEach(en => { if (en.isIntersecting) navLinks.forEach(a => a.classList.toggle("active", a.getAttribute("href") === "#" + en.target.id)); });
+      }, { rootMargin: "-25% 0px -65% 0px" });
+      document.querySelectorAll(".card[id]").forEach(c => spy.observe(c));
+
+      /* 10. Theme, Mobile Drawer & Table Search */
+      const themeBtn = document.getElementById("themeBtn");
+      themeBtn.addEventListener("click", () => {
+        const html = document.documentElement;
+        const dark = html.getAttribute("data-theme") === "dark";
+        html.setAttribute("data-theme", dark ? "light" : "dark");
+        themeBtn.textContent = dark ? "🌙 深色" : "☀️ 浅色";
+      });
+      document.getElementById("menuBtn").addEventListener("click", () => sidebar.classList.toggle("open"));
+
+      document.querySelectorAll(".table-search[data-target]").forEach(inp => {
+        inp.addEventListener("input", () => {
+          const q = inp.value.trim().toLowerCase();
+          document.querySelectorAll(`#${inp.dataset.target} tbody tr`).forEach(tr => tr.style.display = !q || tr.innerText.toLowerCase().includes(q) ? "" : "none");
+        });
+      });
+
+      /* 11. Global Search & Filter Pills */
+      const globalSearch = document.getElementById("globalSearch");
+      const searchClear = document.getElementById("searchClear");
+      const searchStatus = document.getElementById("searchStatus");
+      let activeFilter = "all";
+      function applyFilters() {
+        const q = globalSearch.value.trim().toLowerCase();
+        searchClear.style.display = q ? "block" : "none";
+        let shown = 0;
+        sections.forEach(sec => {
+          let has = false;
+          sec.querySelectorAll("[data-tags]").forEach(el => {
+            const tags = (el.dataset.tags || "").split(/\s+/);
+            const ok = (activeFilter === "all" || tags.includes(activeFilter)) && (!q || el.innerText.toLowerCase().includes(q));
+            el.classList.toggle("hidden-by-filter", !ok);
+            if (ok) { has = true; shown++; }
+          });
+          sec.classList.toggle("hidden-by-search", !has);
+        });
+        searchStatus.textContent = q ? `搜索 "${globalSearch.value.trim()}" · 匹配 ${shown} 个模块` : `筛选：${document.querySelector(".pill.active")?.textContent} · ${shown} 个模块`;
+      }
+      globalSearch.addEventListener("input", applyFilters);
+      searchClear.addEventListener("click", () => { globalSearch.value = ""; applyFilters(); });
+      document.querySelectorAll(".pill").forEach(p => {
+        p.addEventListener("click", () => {
+          document.querySelectorAll(".pill").forEach(x => x.classList.remove("active"));
+          p.classList.add("active"); activeFilter = p.dataset.filter; applyFilters();
+        });
+      });
+      applyFilters();
+    })();
+  </script>
+</body>
+</html>
