@@ -36,7 +36,8 @@ groups:
         color: '#f8981d'
         path: '/java'
         count: 56
-        desc: 'JVM 生态 · 并发 · 集合 · 虚拟机'
+        desc: 'JVM 生态 · 并发 · 集合 · 虚拟机 · 3D 沙盘'
+        ready: true
       - id: 'python'
         name: 'Python'
         en: 'PYTHON'
@@ -44,7 +45,8 @@ groups:
         color: '#4b8bbe'
         path: '/python'
         count: 18
-        desc: '基础语法 · 数据科学 · 自动化'
+        desc: '基础语法 · 数据科学 · 自动化 · 3D 沙盘'
+        ready: true
 
   - label: '数据与存储'
     en: 'DATA & STORAGE'
@@ -57,7 +59,8 @@ groups:
         color: '#38bdf8'
         path: '/database'
         count: 15
-        desc: 'MySQL · 索引 · 事务 · 锁机制'
+        desc: 'MySQL · 索引 · 事务 · 锁机制 · 3D 沙盘'
+        ready: true
       - id: 'redis'
         name: 'Redis'
         en: 'REDIS'
@@ -65,7 +68,8 @@ groups:
         color: '#ff4d4f'
         path: '/redis'
         count: 5
-        desc: '缓存 · 数据结构 · 持久化'
+        desc: '缓存 · 数据结构 · 持久化 · 3D 沙盘'
+        ready: true
       - id: 'postgres'
         name: 'PostgreSQL'
         en: 'PGVECTOR'
@@ -73,7 +77,8 @@ groups:
         color: '#7dd3fc'
         path: '/postgres'
         count: 22
-        desc: 'pgvector · 向量检索 · RAG'
+        desc: 'pgvector · 向量检索 · RAG · 3D 沙盘'
+        ready: true
 
   - label: '云原生与架构'
     en: 'CLOUD NATIVE'
@@ -104,7 +109,8 @@ groups:
         color: '#a855f7'
         path: '/distributed'
         count: 14
-        desc: 'CAP · 一致性 · 微服务'
+        desc: 'CAP · 一致性 · 微服务 · 3D 沙盘'
+        ready: true
       - id: 'ha'
         name: '高并发高可用'
         en: 'HIGH AVAILABILITY'
@@ -112,7 +118,8 @@ groups:
         color: '#f43f5e'
         path: '/ha'
         count: 15
-        desc: '限流 · 熔断 · 削峰填谷'
+        desc: '限流 · 熔断 · 削峰填谷 · 3D 沙盘'
+        ready: true
       - id: 'docker'
         name: 'Docker'
         en: 'DOCKER'
@@ -120,7 +127,8 @@ groups:
         color: '#2496ed'
         path: '/docker'
         count: 8
-        desc: '镜像 · 容器 · 网络'
+        desc: '镜像 · 容器 · 网络 · 3D 沙盘'
+        ready: true
 
   - label: '中间件与大数据'
     en: 'MIDDLEWARE'
@@ -133,7 +141,8 @@ groups:
         color: '#f59e0b'
         path: '/mq'
         count: 23
-        desc: 'Kafka · RabbitMQ · RocketMQ'
+        desc: 'Kafka · RabbitMQ · RocketMQ · 3D 沙盘'
+        ready: true
       - id: 'kafka'
         name: 'Kafka 3D 沙盘'
         en: 'KAFKA 3D'
@@ -150,7 +159,8 @@ groups:
         color: '#22c55e'
         path: '/bigdata'
         count: 56
-        desc: 'Flink · Spark · Hadoop'
+        desc: 'Flink · Spark · Hadoop · 3D 沙盘'
+        ready: true
       - id: 'dwh'
         name: '数据仓库'
         en: 'DATA WAREHOUSE'
@@ -158,7 +168,8 @@ groups:
         color: '#14b8a6'
         path: '/dwh'
         count: 8
-        desc: '维度建模 · OLAP · 分层'
+        desc: '维度建模 · OLAP · 分层 · 3D 沙盘'
+        ready: true
 
   - label: 'AI 与框架'
     en: 'AI & FRAMEWORKS'
@@ -171,7 +182,8 @@ groups:
         color: '#c084fc'
         path: '/ai-agent'
         count: 40
-        desc: '智能体 · 工具调用 · RAG'
+        desc: '智能体 · 工具调用 · RAG · 3D 沙盘'
+        ready: true
       - id: 'langchain'
         name: 'LangChain'
         en: 'LANGCHAIN'
@@ -206,7 +218,8 @@ groups:
         color: '#6ee7b7'
         path: '/spring'
         count: 14
-        desc: 'Spring Boot · IOC · AOP'
+        desc: 'Spring Boot · IOC · AOP · 3D 沙盘'
+        ready: true
       - id: 'nginx'
         name: 'Nginx'
         en: 'NGINX'
@@ -214,4 +227,5 @@ groups:
         color: '#009639'
         path: '/nginx'
         count: 5
-        desc: '反向代理 · 负载均衡 · 缓存'
+        desc: '反向代理 · 负载均衡 · 缓存 · 3D 沙盘'
+        ready: true

@@ -7,6 +7,7 @@ import vueJsx from '@vitejs/plugin-vue-jsx'
 import vueDevTools from 'vite-plugin-vue-devtools'
 import KAFKA_SCENE from './src/data/kafkaScene'
 import LANGCHAIN_SCENE from './src/data/langchainScene'
+import { REGISTERED_SCENES } from './src/data/sceneRegistry'
 
 /** 原始 K8s 3D 沙盘源文件（保持内容与效果 100% 不变） */
 const K8S_SANDBOX_SOURCE = fileURLToPath(
@@ -370,6 +371,60 @@ function langchainCoursePlugin(): Plugin {
   }
 }
 
+/**
+ * 通用 3D 沙盘：把注册表里的每个场景注入通用引擎，生成 /{id}-sandbox.html。
+ * 新增主题只需在 sceneRegistry.ts 加一行，无需改动本文件。
+ */
+function sceneSandboxHtml(scene: unknown): string {
+  const html = fs.readFileSync(UNIVERSAL_ENGINE_SOURCE, 'utf-8')
+  const anchor = 'const loadedThemes = [...BUILTIN_SCENES];'
+  const injection =
+    anchor +
+    '\n    // === 知识库注入：通用主题场景设为默认 ===' +
+    '\n    try { loadedThemes.unshift(' + JSON.stringify(scene) + '); } catch (e) { console.warn("场景注入失败", e); }'
+  if (html.includes(anchor)) return html.replace(anchor, injection)
+  console.warn('[scene-sandbox] 未找到注入锚点，将加载引擎默认场景')
+  return html
+}
+
+function knowledgeSandboxPlugin(): Plugin {
+  // 预生成每个主题路由 → HTML（读盘一次，dev/preview/build 复用）
+  const cache = new Map<string, string>()
+  for (const { id, scene } of REGISTERED_SCENES) {
+    cache.set('/' + id + '-sandbox.html', sceneSandboxHtml(scene))
+  }
+  const send = (res: any, path: string) => {
+    const body = cache.get(path)
+    if (body === undefined) return false
+    res.statusCode = 200
+    res.setHeader('Content-Type', 'text/html; charset=utf-8')
+    res.end(body)
+    return true
+  }
+  return {
+    name: 'knowledge-sandbox',
+    configureServer(server) {
+      server.middlewares.use((req, res, next) => {
+        const path = (req.url || '').split('?')[0]
+        if (send(res, path)) return
+        next()
+      })
+    },
+    configurePreviewServer(server) {
+      server.middlewares.use((req, res, next) => {
+        const path = (req.url || '').split('?')[0]
+        if (send(res, path)) return
+        next()
+      })
+    },
+    generateBundle() {
+      for (const [path, body] of cache) {
+        this.emitFile({ type: 'asset', fileName: path.replace(/^\//, ''), source: body })
+      }
+    },
+  }
+}
+
 // https://vite.dev/config/
 export default defineConfig({
   plugins: [
@@ -381,6 +436,7 @@ export default defineConfig({
     langchainSandboxPlugin(),
     langchainApiPlugin(),
     langchainCoursePlugin(),
+    knowledgeSandboxPlugin(),
   ],
   resolve: {
     alias: {
