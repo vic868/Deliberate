@@ -2,6 +2,7 @@
 import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { RouterLink, RouterView, useRoute } from 'vue-router'
 import { menuGroups, stats } from './data/knowledge'
+import { SCENE_IDS } from './data/sceneIds'
 
 const route = useRoute()
 const sidebarCollapsed = ref(false)
@@ -17,9 +18,10 @@ function toggleGroup(en: string) {
   openGroups.value[en] = !openGroups.value[en]
 }
 
-/** 沙盘页（K8s iframe 版 / K8s Vue 组件版 / Kafka 版）：主内容区铺满，无内边距 */
+/** 沙盘页：主内容区铺满，无内边距。通用 3D 沙盘主题从 SCENE_IDS 统一判断 */
+const FIXED_SANDBOX_IDS = ['k8s', 'k8s-3d', 'kafka', 'langchain', 'langchain-api', 'langchain-course']
 const isSandbox = computed(
-  () => route.name === 'k8s' || route.name === 'k8s-3d' || route.name === 'kafka' || route.name === 'langchain' || route.name === 'langchain-api',
+  () => FIXED_SANDBOX_IDS.includes(String(route.name)) || (SCENE_IDS as readonly string[]).includes(String(route.name)),
 )
 
 function updateClock() {
