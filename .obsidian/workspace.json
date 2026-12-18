@@ -11,56 +11,13 @@
             "id": "e7a7b303c61786dc",
             "type": "leaf",
             "state": {
-              "type": "markdown",
-              "state": {
-                "file": "9-k8s/0-K8s网络请求全过程.md",
-                "mode": "preview",
-                "source": true
-              },
+              "type": "empty",
+              "state": {},
               "icon": "lucide-file",
-              "title": "0-K8s网络请求全过程"
-            }
-          },
-          {
-            "id": "fc008af45dd48025",
-            "type": "leaf",
-            "state": {
-              "type": "markdown",
-              "state": {
-                "file": "2-redis/一次讲透Redis（详细整理版）.md",
-                "mode": "preview",
-                "source": true
-              },
-              "icon": "lucide-file",
-              "title": "一次讲透Redis（详细整理版）"
-            }
-          },
-          {
-            "id": "cbd20d16adbf3456",
-            "type": "leaf",
-            "state": {
-              "type": "excalidraw",
-              "state": {
-                "file": "6-ai/LLM大模型Agent应用开发实战课程/05-第39章起 RAG企业知识库/RAG.excalidraw.md"
-              },
-              "icon": "excalidraw-icon",
-              "title": "RAG.excalidraw"
-            }
-          },
-          {
-            "id": "ac5c4c7814dd20c7",
-            "type": "leaf",
-            "state": {
-              "type": "excalidraw",
-              "state": {
-                "file": "18-LangChain/langchain.excalidraw.md"
-              },
-              "icon": "excalidraw-icon",
-              "title": "langchain.excalidraw"
+              "title": "新标签页"
             }
           }
-        ],
-        "currentTab": 3
+        ]
       }
     ],
     "direction": "vertical"
@@ -310,80 +267,15 @@
       "templater-obsidian:Templater": false
     }
   },
-  "floating": {
-    "id": "9c6d1abb84c54120",
-    "type": "floating",
-    "children": [
-      {
-        "id": "40d502c334ec75c3",
-        "type": "window",
-        "children": [
-          {
-            "id": "51fab13c248febe3",
-            "type": "tabs",
-            "children": [
-              {
-                "id": "9cf1d3629b02e1d3",
-                "type": "leaf",
-                "state": {
-                  "type": "markdown",
-                  "state": {
-                    "file": "9-k8s/K8s避坑指南：从入门到生产实战（详细整理版）.md",
-                    "mode": "preview",
-                    "source": true
-                  },
-                  "icon": "lucide-file",
-                  "title": "K8s避坑指南：从入门到生产实战（详细整理版）"
-                }
-              },
-              {
-                "id": "75e918a1c6d4023e",
-                "type": "leaf",
-                "state": {
-                  "type": "markdown",
-                  "state": {
-                    "file": "9-k8s/K8s避坑指南：从入门到生产实战.md",
-                    "mode": "source",
-                    "source": true
-                  },
-                  "icon": "lucide-file",
-                  "title": "K8s避坑指南：从入门到生产实战"
-                }
-              },
-              {
-                "id": "de095baaa25706ad",
-                "type": "leaf",
-                "state": {
-                  "type": "pdf",
-                  "state": {
-                    "file": "9-k8s/10 张图，说透 Kubernetes 架构和数据流 - 快猫星云Flashcat.pdf"
-                  },
-                  "icon": "lucide-file-text",
-                  "title": "10 张图，说透 Kubernetes 架构和数据流 - 快猫星云Flashcat"
-                }
-              }
-            ],
-            "currentTab": 2
-          }
-        ],
-        "direction": "vertical",
-        "x": 0,
-        "y": 39,
-        "width": 1743,
-        "height": 1130,
-        "maximize": true,
-        "zoom": 0
-      }
-    ]
-  },
-  "active": "ac5c4c7814dd20c7",
+  "active": "e7a7b303c61786dc",
   "lastOpenFiles": [
+    "18-LangChain/langchain.excalidraw.md",
+    "9-k8s/10 张图，说透 Kubernetes 架构和数据流 - 快猫星云Flashcat.pdf",
     "deliberate-vue/src/views/LangChainApiView.vue",
     "deliberate-vue/__unconfig_vite.config.ts",
     "deliberate-vue/html/langchain_miller_columns (1).html",
     "18-LangChain/langchain_miller_columns.html",
     "18-LangChain/langchain_3d.html",
-    "18-LangChain/langchain.excalidraw.md",
     "18-LangChain/Markdown 图像_8.md",
     "18-LangChain/langchain_2d.html",
     "18-LangChain/Markdown 图像_0.md",
@@ -405,9 +297,7 @@
     "Pasted image 20261218104644.png",
     "18-LangChain/7分钟搞懂 LangChain4j 多 Agent 编排：Sequence_Loop_Parallel_Supervisor 一次讲透.md",
     "deliberate-vue/src/views/LangChainSceneView.vue",
-    "deliberate-vue/src/data/langchainScene.ts",
     "Pasted image 20261218102314.png",
-    "deliberate-vue/html/1-langchan.html",
     "11-高并发高可用/Markdown 图像_1.md",
     "11-高并发高可用/Markdown 图像_0.md",
     "11-高并发高可用/Markdown 图像.md",
