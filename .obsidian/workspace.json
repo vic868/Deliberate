@@ -287,7 +287,8 @@
       }
     ],
     "direction": "horizontal",
-    "width": 768.3984375
+    "width": 768.3984375,
+    "collapsed": true
   },
   "left-ribbon": {
     "hiddenItems": {
@@ -378,15 +379,15 @@
   },
   "active": "ac5c4c7814dd20c7",
   "lastOpenFiles": [
-    "18-LangChain/Markdown 图像_7.md",
+    "18-LangChain/Markdown 图像_0.md",
     "18-LangChain/langchain.excalidraw.md",
+    "18-LangChain/Markdown 图像_2.md",
+    "18-LangChain/Markdown 图像_7.md",
     "18-LangChain/Markdown 图像_6.md",
     "18-LangChain/Markdown 图像_5.md",
     "18-LangChain/Markdown 图像_4.md",
     "18-LangChain/Markdown 图像_3.md",
-    "18-LangChain/Markdown 图像_2.md",
     "18-LangChain/Markdown 图像_1.md",
-    "18-LangChain/Markdown 图像_0.md",
     "18-LangChain/Markdown 图像.md",
     "Pasted image 20261218112216.png",
     "Pasted image 20261218111602.png",
