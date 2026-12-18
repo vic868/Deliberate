@@ -28,6 +28,11 @@ const specialComponentRoutes = [
     name: 'langchain',
     component: () => import('../views/LangChainSceneView.vue'),
   },
+  {
+    path: '/langchain-api',
+    name: 'langchain-api',
+    component: () => import('../views/LangChainApiView.vue'),
+  },
 ]
 
 /** 已由专属组件接管的 id，不再生成通用分类页，避免路由重复 */

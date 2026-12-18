@@ -181,6 +181,15 @@ groups:
         count: 23
         desc: '庖丁解牛 3D · 请求之旅 · Agent 循环 · 中间件'
         ready: true
+      - id: 'langchain-api'
+        name: 'LangChain 全景 API'
+        en: 'LANGCHAIN API ATLAS'
+        icon: '▦'
+        color: '#38bdf8'
+        path: '/langchain-api'
+        count: 6
+        desc: '生态包分栏浏览器 · 类/方法/参数 · 全景矩阵'
+        ready: true
       - id: 'spring'
         name: 'Spring'
         en: 'SPRING'
