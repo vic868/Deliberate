@@ -367,6 +367,10 @@
   },
   "active": "cbd20d16adbf3456",
   "lastOpenFiles": [
+    "deliberate-vue/src/views/LangChainSceneView.vue",
+    "deliberate-vue/__unconfig_vite.config.ts",
+    "deliberate-vue/src/data/langchainScene.ts",
+    "Pasted image 20261218102314.png",
     "deliberate-vue/html/1-langchan.html",
     "deliberate-vue/html/0-幂等 3D 沙盘.html",
     "deliberate-vue/html",
@@ -392,9 +396,6 @@
     "2-redis/redis.excalidraw.md",
     "Pasted image 20261217192703.png",
     "2-redis/一次讲透Redis（详细整理版）.md",
-    "deliberate-vue/src/views/KafkaView.vue",
-    "deliberate-vue/__unconfig_vite.config.ts",
-    "deliberate-vue/src/data/kafkaScene.ts",
     "deliberate-vue/node_modules/@rolldown/pluginutils/README.md",
     "deliberate-vue/node_modules/@babel/helper-module-transforms/README.md",
     "deliberate-vue/node_modules/@babel/types/README.md",
@@ -412,7 +413,6 @@
     "Pasted image 20261216233249.png",
     "2-redis/Redis-架构与面试-总览.png",
     "6-ai/LLM大模型Agent应用开发实战课程/03-第20-28章 LangChain/StateGraph数据结构-P1构建期.drawio.svg",
-    "6-ai/LLM大模型Agent应用开发实战课程/03-第20-28章 LangChain/StateGraph数据结构-P1构建期.drawio.png",
     "8-spring/spring-logback/未命名.canvas",
     "未命名.canvas"
   ]

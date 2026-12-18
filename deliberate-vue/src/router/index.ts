@@ -26,7 +26,7 @@ const specialComponentRoutes = [
   {
     path: '/langchain',
     name: 'langchain',
-    component: () => import('../views/LangChainView.vue'),
+    component: () => import('../views/LangChainSceneView.vue'),
   },
 ]
 

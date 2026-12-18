@@ -179,7 +179,7 @@ groups:
         color: '#10b981'
         path: '/langchain'
         count: 23
-        desc: '中间件执行语义 · 三层框架 · 上下文工程'
+        desc: '庖丁解牛 3D · 请求之旅 · Agent 循环 · 中间件'
         ready: true
       - id: 'spring'
         name: 'Spring'

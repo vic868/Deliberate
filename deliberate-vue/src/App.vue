@@ -19,7 +19,7 @@ function toggleGroup(en: string) {
 
 /** 沙盘页（K8s iframe 版 / K8s Vue 组件版 / Kafka 版）：主内容区铺满，无内边距 */
 const isSandbox = computed(
-  () => route.name === 'k8s' || route.name === 'k8s-3d' || route.name === 'kafka',
+  () => route.name === 'k8s' || route.name === 'k8s-3d' || route.name === 'kafka' || route.name === 'langchain',
 )
 
 function updateClock() {
