@@ -41,14 +41,26 @@
             "state": {
               "type": "excalidraw",
               "state": {
-                "file": "11-高并发高可用/0-高并发.excalidraw.md"
+                "file": "6-ai/LLM大模型Agent应用开发实战课程/05-第39章起 RAG企业知识库/RAG.excalidraw.md"
               },
               "icon": "excalidraw-icon",
-              "title": "0-高并发.excalidraw"
+              "title": "RAG.excalidraw"
+            }
+          },
+          {
+            "id": "ac5c4c7814dd20c7",
+            "type": "leaf",
+            "state": {
+              "type": "excalidraw",
+              "state": {
+                "file": "18-LangChain/langchain.excalidraw.md"
+              },
+              "icon": "excalidraw-icon",
+              "title": "langchain.excalidraw"
             }
           }
         ],
-        "currentTab": 2
+        "currentTab": 3
       }
     ],
     "direction": "vertical"
@@ -364,8 +376,14 @@
       }
     ]
   },
-  "active": "cbd20d16adbf3456",
+  "active": "ac5c4c7814dd20c7",
   "lastOpenFiles": [
+    "Pasted image 20261218111602.png",
+    "6-ai/LLM大模型Agent应用开发实战课程/05-第39章起 RAG企业知识库/RAG.excalidraw.md",
+    "18-LangChain/langchain.excalidraw.md",
+    "6-ai/0.1-langchain/4-AI Agent 组成与执行步骤全景.drawio",
+    "18-LangChain/04.1-Retriever 检索器.md",
+    "11-高并发高可用/0-高并发.excalidraw.md",
     "18-LangChain/langchain4j-multi-agent-3d-sandbox.html",
     "Pasted image 20261218104644.png",
     "18-LangChain/7分钟搞懂 LangChain4j 多 Agent 编排：Sequence_Loop_Parallel_Supervisor 一次讲透.md",
@@ -377,7 +395,6 @@
     "deliberate-vue/html/0-幂等 3D 沙盘.html",
     "deliberate-vue/html",
     "11-高并发高可用/Markdown 图像_1.md",
-    "11-高并发高可用/0-高并发.excalidraw.md",
     "11-高并发高可用/Markdown 图像_0.md",
     "11-高并发高可用/Markdown 图像.md",
     "9-k8s/10 张图，说透 Kubernetes 架构和数据流 - 快猫星云Flashcat.pdf",
@@ -387,8 +404,6 @@
     "Pasted image 20261217202937.png",
     "3-mq/2-Kafka/0-一次了解 Kafka（详细整理版）.md",
     "18-LangChain/langchain_rag_3d.html",
-    "deliberate-vue/src/components/gemini-code-1797510188266.txt",
-    "deliberate-vue/src/views/LangChainView.vue",
     "18-LangChain/10-网上精选 中间件执行语义与工程化.md",
     "3-mq/2-Kafka/0-概念脑图.excalidraw.md",
     "1-java/1-juc/虚拟线程凭什么扛住万级并发.md",
@@ -405,9 +420,6 @@
     "deliberate-vue/node_modules/@babel/helpers/README.md",
     "deliberate-vue/node_modules/@babel/helper-create-class-features-plugin/README.md",
     "deliberate-vue/node_modules/@vue/shared/README.md",
-    "deliberate-vue/node_modules/@babel/helper-validator-identifier/README.md",
-    "deliberate-vue/node_modules/@vue/compiler-ssr/README.md",
-    "deliberate-vue/node_modules/@vue/compiler-core/README.md",
     "deliberate-vue/src/assets/logo.svg",
     "Pasted image 20261217104853.png",
     "Pasted image 20261216233249.png",
