@@ -256,7 +256,341 @@
    why 讲义重点内容提炼 / notes 要点 / pitfall 易错点 / src 出处
    ============================================================ */
 const CHAPTERS = [
-/*__REST__*/
+  /* ================= 第 20 章 ================= */
+  {
+    n:20, short:'为什么需要', title:'为什么需要 LangChain', en:'WHY LANGCHAIN', color:'#38bdf8',
+    hook:'你已经手写过一遍底层能力。LangChain 不是魔法，它只是把那些重复代码抽象成标准件（Runnable）。',
+    overview:['原生开发的五大重复痛点','LangChain = 一套工程化框架','万物皆 Runnable','LCEL 用 | 组合组件','第 19 章项目逐步引入，不推倒重来'],
+    tags:['ChatModel','PromptTemplate','OutputParser','@tool','Runnable','LCEL'],
+    nodes:[
+      {t:'原生写法 vs LangChain 写法',tag:'CODE',file:'06_compare_with_native.py',src:'第20章 · 示例七',
+       why:'最直观的一组对照：同一件事，原生要自己拼 Request / Provider，LangChain 用 prompt | model 一行链起来。两者不是谁取代谁，真实项目混用。',
+       code:`from langchain_core.prompts import ChatPromptTemplate
+from langchain_openai import ChatOpenAI
+
+async def native_version():
+    provider = DeepSeekProvider()
+    request = LLMRequest(
+        model="deepseek-chat",
+        messages=[
+            LLMMessage(role=LLMRole.SYSTEM,
+                       content="你是一个专业 AI Agent 课程助教。"),
+            LLMMessage(role=LLMRole.USER,
+                       content="请用一句话解释 LangChain。"),
+        ],
+        temperature=0.7,
+    )
+    response = await provider.chat(request)
+    return response.content
+
+def langchain_version():
+    model = ChatOpenAI(
+        model="deepseek-chat",
+        api_key=settings.deepseek_api_key,
+        base_url=settings.deepseek_base_url,
+        temperature=0.7,
+    )
+    prompt = ChatPromptTemplate.from_messages([
+        ("system", "你是一个专业 AI Agent 课程助教。"),
+        ("human", "请用一句话解释 {topic}。"),
+    ])
+    chain = prompt | model
+    response = chain.invoke({"topic": "LangChain"})
+    return response.content`,
+       notes:['<b>原生写法</b>更底层、控制力强；<b>LangChain 写法</b>更简洁、更适合组合。','业务 API / 权限 / 数据库 / 缓存继续用自己的 FastAPI 架构；LLM 编排、Prompt、RAG、Agent 逐步交给 LangChain。','返回结果通常是 Message 对象，真正文本在 <code>response.content</code>。'],
+       pitfall:'LangChain 不是大模型、也不是 Agent 本身，模型仍由 OpenAI/DeepSeek/Qwen 提供。用了框架不代表可以不懂 messages / role / tool_calls 这些底层。'},
+      {t:'原生能力 ↔ LangChain 抽象映射',tag:'MAP',src:'第20章 · 十一 / 第21章 · 十六',
+       why:'这张表是全书的地基。LangChain 不是新世界，它只是把你前 19 章手写的能力换了一套抽象。',
+       map:[['BaseLLMProvider','ChatModel'],['LLMMessage','System/Human/AI/ToolMessage'],['PromptService','ChatPromptTemplate'],['parse_structured_output','OutputParser'],['ToolDefinition','@tool / StructuredTool'],['ToolRegistry','tools list / 自建 Registry'],['ToolExecutor','Agent 工具执行 + 权限控制'],['stream_chat','stream / astream'],['chat_with_ai','Chain / Runnable'],['ToolCallingService','Agent'],['RAGService','Retriever + Chain'],['trace_id / logging','Callback / LangSmith']],
+       notes:['<b>BaseLLMProvider.chat()</b> 对应 <b>model.invoke()</b>；<b>PromptService.render()</b> 对应 <b>ChatPromptTemplate.invoke()</b>。','数据库、缓存、权限、日志不会因为用了 LangChain 就消失，仍由业务工程负责。']},
+      {t:'最小 ChatModel 调用',tag:'CODE',file:'01_basic_chat_model.py',src:'第20章 · 示例一',
+       why:'LangChain 调模型不是直接写 httpx，而是 model.invoke(...)，返回 Message 对象，文本在 .content。',
+       code:`from langchain_openai import ChatOpenAI
+from app.core.config import settings
+
+def create_deepseek_chat_model():
+    if not settings.deepseek_api_key:
+        raise RuntimeError("请先在 .env 中配置 DEEPSEEK_API_KEY")
+    return ChatOpenAI(
+        model="deepseek-chat",
+        api_key=settings.deepseek_api_key,
+        base_url=settings.deepseek_base_url,
+        temperature=0.7,
+    )
+
+def run_basic_chat():
+    model = create_deepseek_chat_model()
+    response = model.invoke("请用一句话解释什么是 LangChain。")
+    print("response type:", type(response))
+    print("content:")
+    print(response.content)
+
+if __name__ == "__main__":
+    run_basic_chat()`,
+       notes:['DeepSeek 提供 OpenAI-compatible 接口，所以用 <b>ChatOpenAI</b> + base_url 接入。','返回值是 <b>AIMessage</b> 而非字符串，取文本要用 <b>.content</b>。']},
+      {t:'LCEL：从 prompt | model 到 prompt | model | parser',tag:'CODE',file:'04_output_parser.py',src:'第20章 · 示例四、五',
+       why:'| 不是随便写的，它表示把前一个组件的输出传给后一个组件——这就是 LCEL（LangChain Expression Language）。',
+       code:`from typing import Literal
+from langchain_core.output_parsers import PydanticOutputParser
+from langchain_core.prompts import ChatPromptTemplate
+from langchain_openai import ChatOpenAI
+from pydantic import BaseModel, Field
+
+class IntentResult(BaseModel):
+    intent: Literal["query_order","refund","product_question","other"] = Field(..., description="用户意图")
+    confidence: float = Field(..., ge=0, le=1, description="置信度")
+
+def run_parser_chain():
+    parser = PydanticOutputParser(pydantic_object=IntentResult)
+    prompt = ChatPromptTemplate.from_messages([
+        ("system", "你是一个电商客服意图识别器。\\n你必须按照下面的格式要求输出。\\n{format_instructions}"),
+        ("human", "用户问题：{question}"),
+    ]).partial(format_instructions=parser.get_format_instructions())
+    model = ChatOpenAI(model="deepseek-chat", temperature=0)
+    chain = prompt | model | parser
+    result = chain.invoke({"question": "我的订单怎么还没发货？"})
+    print(type(result))        # IntentResult
+    print(result.model_dump())`,
+       notes:['prompt 输出 messages → model 输出 AIMessage → parser 输出 Pydantic 对象。','链首决定入口吃什么，链尾决定出口吐什么，中间每一环自动接力。'],
+       pitfall:'format_instructions 必须通过 .partial() 固定进模板，否则模型不知道按什么 JSON 格式输出，Pydantic 解析会失败。'},
+      {t:'@tool：函数一键变工具',tag:'CODE',file:'05_tool_demo.py',src:'第20章 · 示例六',
+       why:'@tool 会读取函数名、docstring、参数信息转换成工具描述，模型或 Agent 就能使用这个工具。',
+       code:`from langchain_core.tools import tool
+
+@tool
+def query_order(order_id: str) -> str:
+    """根据订单号查询订单状态和物流信息。"""
+    if order_id == "10001":
+        return "订单 10001 已发货，物流公司顺丰，物流单号 SF10001。"
+    return f"未查询到订单 {order_id}。"
+
+def run_tool_demo():
+    print("tool name:", query_order.name)
+    print("tool description:", query_order.description)
+    print("tool args:", query_order.args)
+    result = query_order.invoke({"order_id": "10001"})
+    print("tool result:", result)`,
+       notes:['工具本质是"带名字参数的函数调用"，invoke 传 dict，键=参数名。','name / description / args 三个属性来自函数名、docstring、类型签名。'],
+       pitfall:'权限控制、敏感信息脱敏、高风险确认这些业务规则 LangChain 不会自动做，必须自己设计。'},
+      {t:'第 19 章项目如何逐步引入',tag:'FLOW',src:'第20章 · 二十五、二十九',
+       why:'不要一口气把项目一重构成本章的 LangChain 版本。正确方式是逐步替换、平滑升级。',
+       flow:[['第一步 · 保留底座','FastAPI / PostgreSQL / Redis / Auth / Middleware 全部不动'],['第二步 · 换 Prompt','用 ChatPromptTemplate 替换部分 PromptService 渲染逻辑'],['第三步 · 换 Model','用 ChatOpenAI 替换部分 LLMProvider 调用'],['第四步 · 换解析','用 StrOutputParser / PydanticOutputParser 替换结构化解析'],['第五步 · 换 Tool','用 LangChain Tool 改造 query_order'],['第六步 · 换 Agent','用 create_agent 或 LangGraph 改造 ToolCallingService']]}
+    ]
+  },
+  /* ================= 第 21 章 ================= */
+  {
+    n:21, short:'核心架构', title:'LangChain 核心架构', en:'CORE ARCHITECTURE', color:'#a78bfa',
+    hook:'先不讲 RAG/Agent，先把骨架讲清楚：生态怎么拆包、组件怎么分层、包名怎么对应。',
+    overview:['1.x 生态拆包','核心架构七层','Runnable 统一接口','LCEL 组合语法','与前 19 章映射'],
+    tags:['langchain-core','Runnable','LCEL','Agent','Retriever','LangGraph'],
+    nodes:[
+      {t:'生态包拆分 + 核心架构总图',tag:'FLOW',src:'第21章 · 六、八',
+       why:'LangChain 1.x 之后生态是拆包的：核心抽象归 core，模型集成归 provider 包，社区生态归 community，复杂 Agent 编排归 LangGraph。',
+       flow:[['langchain-core','核心抽象：Message / Prompt / Runnable / OutputParser / Tool'],['langchain','主入口：Agent、常用高级能力'],['langchain-openai','OpenAI / 兼容模型集成（DeepSeek、Qwen 都靠它）'],['langchain-community','第三方工具、向量库、文档加载器'],['LangGraph','状态图：State / Node / Edge / Checkpoint / 人工介入'],['七层组件','Agent → Model/Tool/Retriever → Message → Prompt → Parser → Runnable（贯穿）']],
+       notes:['老写法 <code>from langchain.chat_models import ChatOpenAI</code> 已不推荐，新写法是 <code>from langchain_openai import ChatOpenAI</code>。','LangGraph 更像状态机/工作流引擎；LangChain 更像组件库和应用框架。先组件，后状态图。']},
+      {t:'Runnable 三问 + 两种调用',tag:'CODE',file:'05_runnable_demo.py',src:'第21章 · 示例五',
+       why:'Runnable 是所有可运行组件的统一接口。看到任何组件先问：它是不是 Runnable？输入什么？输出什么？能不能串起来？',
+       code:`from langchain_core.runnables import RunnableLambda
+
+def add_one(x: int) -> int:
+    return x + 1
+
+def multiply_two(x: int) -> int:
+    return x * 2
+
+def main():
+    add_one_runnable = RunnableLambda(add_one)
+    multiply_two_runnable = RunnableLambda(multiply_two)
+    chain = add_one_runnable | multiply_two_runnable
+    result = chain.invoke(10)   # 10 → 11 → 22
+    print("result:", result)     # 22
+
+if __name__ == "__main__":
+    main()`,
+       notes:['这个例子先不碰大模型，只理解 Runnable：<b>10 → add_one → 11 → multiply_two → 22</b>。','prompt | model | parser 与这里是同一个道理——顺序组合，前输出即后输入。']},
+      {t:'LCEL 展开：invoke 到底做了什么',tag:'CODE',file:'concept.py',src:'第21章 · 十 / 速查手册 · 三',
+       why:'chain = prompt | model | parser 本质上还是逐个调用。展开后每一步的入参类型一目了然——这是理解"invoke 该传什么"的钥匙。',
+       code:`# chain = prompt | model | parser 展开后就是：
+messages   = prompt.invoke(input)       # input 是 dict
+ai_message = model.invoke(messages)     # 上一步输出 → 这一步输入
+result     = parser.invoke(ai_message)  # AIMessage → str / dict / 对象
+
+# 输入输出契约表
+#   prompt 输入 dict       → 输出 PromptValue / messages
+#   model  输入 messages   → 输出 AIMessage
+#   parser 输入 AIMessage  → 输出 str / dict / Pydantic 对象`,
+       notes:['<code>chain.invoke({...})</code> 传 dict，是因为链首是 prompt；若链首是 <code>RunnableLambda(add_one)</code> 就能 <code>chain.invoke(10)</code>。','A | B | C 组成的 RunnableSequence 自己仍然是 Runnable（组合模式），所以也叫 invoke。']},
+      {t:'Chain 架构总览：接上业务处理步骤',tag:'CODE',file:'08_chain_arch_demo.py',src:'第21章 · 示例八',
+       why:'LCEL 可以把模型组件和普通 Python 函数组合起来——真实项目里 LLM 流程中经常夹着业务处理步骤（清洗、脱敏、格式转换、日志）。',
+       code:`from langchain_core.output_parsers import StrOutputParser
+from langchain_core.prompts import ChatPromptTemplate
+from langchain_core.runnables import RunnableLambda
+from langchain_openai import ChatOpenAI
+
+def add_prefix(text: str) -> str:
+    return f"【LangChain 架构解释】\\n{text}"
+
+def main():
+    prompt = ChatPromptTemplate.from_messages([
+        ("system", "你是一个专业 AI Agent 课程助教。"),
+        ("human", "请用三句话解释：{topic}"),
+    ])
+    model = ChatOpenAI(model="deepseek-chat", temperature=0.7)
+    parser = StrOutputParser()
+    prefix = RunnableLambda(add_prefix)
+    chain = prompt | model | parser | prefix
+    result = chain.invoke({"topic": "Runnable 为什么是 LangChain 的核心"})
+    print(result)`,
+       notes:['在 prompt | model | parser 后面又接了 RunnableLambda，说明 LCEL 能把模型组件和 Python 函数串成一条链。','输入清洗 / 输出脱敏 / 字段提取 / 日志记录都可以封装成 Runnable 插进链里。']},
+      {t:'原生 ↔ LangChain / LangGraph 映射表',tag:'MAP',src:'第21章 · 十六',
+       why:'本章最关键的部分。把 LangChain 当成你熟悉的东西换了个名字，就不会乱。',
+       map:[['LLMMessage','System/Human/AI/ToolMessage'],['BaseLLMProvider','ChatModel'],['PromptTemplate','ChatPromptTemplate'],['StructuredOutputService','OutputParser / structured output'],['ToolDefinition','@tool / StructuredTool'],['ChatService','Chain / Runnable 编排'],['ToolCallingService','Agent'],['RAGService','Retriever + RAG Chain'],['stream_chat_with_ai','stream / astream'],['trace_id + logger','Callback / Tracing / LangSmith'],['PostgreSQL / Redis / FastAPI','业务持久化 —— LangChain 不替代']],
+       notes:['数据库、缓存、权限、API、日志不会因为用了 LangChain 就消失。']}
+    ]
+  },
+  /* ================= 第 22 章 ================= */
+  {
+    n:22, short:'Model 与 Message', title:'Model 与 Message', en:'MODEL & MESSAGE', color:'#34d399',
+    hook:'所有 LLM 应用最底层就是两件事：messages 输入，model 调用，message 输出。这一章讲透它。',
+    overview:['四种 Message 类型','ChatOpenAI 接任意兼容模型','五种调用方式','metadata 与 tool_calls','MessageAdapter 适配器'],
+    tags:['SystemMessage','AIMessage','ChatOpenAI','invoke','stream','bind_tools'],
+    nodes:[
+      {t:'四种 Message 基础用法',tag:'CODE',file:'demo_messages_basic.py',src:'第22章 · 示例一',
+       why:'LangChain Message 不是新概念，它就是 Chat API messages 的对象化封装。每个 Message 都有 type / content / model_dump()。',
+       code:`from langchain_core.messages import (
+    AIMessage, HumanMessage, SystemMessage, ToolMessage,
+)
+
+def main():
+    messages = [
+        SystemMessage(content="你是一个专业 AI Agent 课程助教。"),
+        HumanMessage(content="请解释 LangChain Message 的作用。"),
+        AIMessage(content="LangChain Message 是对大模型对话消息的对象化封装。"),
+        ToolMessage(
+            content='{"order_id":"10001","status":"已发货"}',
+            tool_call_id="call_query_order_001",
+        ),
+    ]
+    for message in messages:
+        print("class:", message.__class__.__name__)
+        print("type:", message.type)         # system / human / ai / tool
+        print("content:", message.content)
+        print("model_dump:", message.model_dump())
+        print("=" * 80)`,
+       notes:['<b>HumanMessage = user</b>，<b>AIMessage = assistant</b>，别被名字绕晕。','学 LangChain 不要只看最终答案，多打印中间对象（model_dump），排错会轻松很多。'],
+       pitfall:'ToolMessage 必须带 tool_call_id，多工具场景缺了它模型就不知道结果对应哪次调用。'},
+      {t:'OpenAI role ↔ LangChain Message',tag:'MAP',src:'第22章 · 三',
+       why:'官方 role 与 LangChain Message 一一对应，只是换了个面向对象的壳。',
+       map:[['system','SystemMessage · 系统身份/规则/边界'],['user','HumanMessage · 用户输入'],['assistant','AIMessage · 模型回复'],['tool','ToolMessage · 工具执行结果'],['(stream 产出)','AIMessageChunk · 流式消息块']],
+       notes:['content 是正文；v1 新增 content_blocks 跨 provider 标准化多模态/reasoning/tool 内容，不替代 content。']},
+      {t:'ModelFactory：一个工厂接三家模型',tag:'CODE',file:'model_factory.py',src:'第22章 · 十一',
+       why:'DeepSeek 和 Qwen 都提供 OpenAI-compatible 接口，所以统一用 ChatOpenAI，靠 base_url + api_key + model 区分。',
+       code:`from langchain_openai import ChatOpenAI
+from app.core.config import settings
+
+class LangChainModelFactory:
+    @staticmethod
+    def create(provider=None, model=None, temperature=0.7, streaming=False) -> ChatOpenAI:
+        provider = provider or settings.default_llm_provider
+        model = model or settings.default_model
+        if provider == "deepseek":
+            return LangChainModelFactory.create_deepseek(model, temperature, streaming)
+        if provider == "qwen":
+            return LangChainModelFactory.create_qwen(model, temperature, streaming)
+        if provider == "openai":
+            return LangChainModelFactory.create_openai(model, temperature, streaming)
+        raise ValueError(f"不支持的 LangChain 模型供应商：{provider}")
+
+    @staticmethod
+    def create_deepseek(model="deepseek-chat", temperature=0.7, streaming=False):
+        if not settings.deepseek_api_key:
+            raise RuntimeError("请先配置 DEEPSEEK_API_KEY")
+        return ChatOpenAI(model=model, api_key=settings.deepseek_api_key,
+                          base_url=settings.deepseek_base_url,
+                          temperature=temperature, streaming=streaming)`,
+       notes:['DashScope 环境变量叫 DASHSCOPE_API_KEY，但 provider 名可以叫 qwen，映射更贴近业务理解。','构造参数：model / api_key / base_url / temperature / streaming。']},
+      {t:'五种调用方式：invoke / ainvoke / stream / astream / batch',tag:'CODE',file:'demo_chat_model_*.py',src:'第22章 · 十三~十八',
+       why:'FastAPI 项目里 Service 大多是 async，更常用 ainvoke / astream；同步流式用 stream，批量并发用 batch。',
+       code:`import asyncio
+from app.langchain_models.model_factory import LangChainModelFactory
+
+def sync_demo():
+    model = LangChainModelFactory.create(provider="deepseek")
+    # 同步：返回 AIMessage
+    response = model.invoke(messages)
+    print(response.content)
+    # 同步流式：一块一块吐 AIMessageChunk
+    for chunk in model.stream(messages):
+        if chunk.content:
+            print(chunk.content, end="", flush=True)
+    # 批量：一次跑多个独立输入
+    responses = model.batch(["问题1", "问题2", "问题3"])
+
+async def async_demo():
+    model = LangChainModelFactory.create(provider="deepseek", streaming=True)
+    response = await model.ainvoke(messages)   # FastAPI 里更常用
+    async for chunk in model.astream(messages): # 接 StreamingResponse 的关键
+        if chunk.content:
+            print(chunk.content, end="", flush=True)
+
+asyncio.run(async_demo())`,
+       notes:['<b>astream 是接 FastAPI StreamingResponse 的关键</b>，底层 Provider 换成 LangChain 后，上层流式逻辑不用大改。','batch 里的数组是"多个各跑各的问题"，不是一条消息序列——别和 invoke 的消息数组混了。'],
+       pitfall:'async 函数里别调用同步 invoke，会阻塞事件循环影响并发性能，要用 ainvoke / astream / abatch。'},
+      {t:'AIMessage 的 metadata 与 tool_calls',tag:'CODE',file:'demo_tool_calls_message.py',src:'第22章 · 十九~二十二',
+       why:'真实项目里除了 content，还要看模型名、结束原因、token 用量、工具调用请求——这些信息都在 metadata 和 tool_calls 里。',
+       code:`from langchain_core.messages import HumanMessage, SystemMessage
+from langchain_core.tools import tool
+from app.langchain_models.model_factory import LangChainModelFactory
+
+@tool
+def query_order(order_id: str) -> str:
+    """根据订单号查询订单状态和物流信息。"""
+    return "订单 10001 已发货。"
+
+model = LangChainModelFactory.create(temperature=0)
+model_with_tools = model.bind_tools([query_order])
+messages = [
+    SystemMessage(content="当用户询问订单状态时，优先调用工具查询真实信息。"),
+    HumanMessage(content="帮我查一下订单 10001 到哪了？"),
+]
+response = model_with_tools.invoke(messages)
+print(response.content)
+print(response.response_metadata)  # model_name / finish_reason / token_usage
+print(response.usage_metadata)     # input_tokens / output_tokens / total_tokens
+print(response.tool_calls)
+# [{'name':'query_order','args':{'order_id':'10001'},
+#   'id':'call_xxx','type':'tool_call'}]`,
+       notes:['bind_tools 只是把"工具说明书"递给模型，模型返回 tool_calls 表示"我要调这个工具"，<b>并没有真正执行</b>。','usage_metadata 字段映射到我们自己的 TokenUsage：input_tokens→prompt_tokens，output_tokens→completion_tokens。'],
+       pitfall:'模型只返回 tool_calls，真正查数据库是你的后端；查完要用 ToolMessage(tool_call_id=...) 把结果送回去，再调一次模型。'},
+      {t:'MessageAdapter：打通原生项目与 LangChain',tag:'CODE',file:'message_adapter.py',src:'第22章 · 二十四',
+       why:'适配器模式让我们自己的项目和 LangChain 双向打通：输入侧 LLMMessage→BaseMessage，输出侧 AIMessage→LLMResponse，上层 ChatService 不关心底层是谁。',
+       code:`from langchain_core.messages import AIMessage, BaseMessage, HumanMessage, SystemMessage, ToolMessage
+
+def to_langchain_message(message: LLMMessage) -> BaseMessage:
+    if message.role == LLMRole.SYSTEM:
+        return SystemMessage(content=message.content)
+    if message.role == LLMRole.USER:
+        return HumanMessage(content=message.content)
+    if message.role == LLMRole.ASSISTANT:
+        return AIMessage(content=message.content)
+    if message.role == LLMRole.TOOL:
+        if not message.tool_call_id:
+            raise ValueError("ToolMessage 必须提供 tool_call_id")
+        return ToolMessage(content=message.content,
+                           tool_call_id=message.tool_call_id)
+    raise ValueError(f"不支持的消息角色：{message.role}")
+
+def to_llm_usage(ai_message: AIMessage) -> LLMUsage:
+    usage = ai_message.usage_metadata or {}
+    return LLMUsage(
+        prompt_tokens=usage.get("input_tokens", 0),
+        completion_tokens=usage.get("output_tokens", 0),
+        total_tokens=usage.get("total_tokens", 0),
+    )`,
+       notes:['这样数据库 messages 表不用改，业务层仍用 TokenUsage / LLMResponse，底层是原生还是 LangChain 都无所谓。']}
+    ]
+  },
+  /*__REST2__*/
 ];
 
 /* ============================================================
