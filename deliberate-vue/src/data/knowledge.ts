@@ -56,7 +56,7 @@ function parseScalar(raw: string): string | number | boolean {
     const end = v.indexOf(quote, 1)
     return end > 0 ? v.slice(1, end) : v.slice(1)
   }
-  const noComment = v.split(/\s+#/)[0].trim()
+  const noComment = (v.split(/\s+#/)[0] ?? '').trim()
   if (noComment === 'true') return true
   if (noComment === 'false') return false
   if (/^-?\d+$/.test(noComment)) return Number(noComment)
@@ -85,7 +85,7 @@ function parseMenu(text: string): MenuConfig {
     // 新分组：以 "- label:" 开头
     const groupMatch = line.match(/^\s*-\s*label:\s*(.*)$/)
     if (groupMatch) {
-      group = { label: String(parseScalar(groupMatch[1])), en: '', icon: '', items: [] }
+      group = { label: String(parseScalar(groupMatch[1] ?? '')), en: '', icon: '', items: [] }
       groups.push(group)
       item = null
       continue
@@ -95,7 +95,7 @@ function parseMenu(text: string): MenuConfig {
     const itemMatch = line.match(/^\s*-\s*id:\s*(.*)$/)
     if (itemMatch && group) {
       item = {
-        id: String(parseScalar(itemMatch[1])),
+        id: String(parseScalar(itemMatch[1] ?? '')),
         name: '', en: '', icon: '', color: '', path: '', count: 0, desc: '',
       }
       group.items.push(item)
@@ -105,8 +105,8 @@ function parseMenu(text: string): MenuConfig {
     // 普通字段：key: value（要求有前导空白，排除顶层 groups:）
     const fieldMatch = line.match(/^\s+([A-Za-z]+):\s*(.*)$/)
     if (!fieldMatch) continue
-    const key = fieldMatch[1]
-    const value = parseScalar(fieldMatch[2])
+    const key = fieldMatch[1] ?? ''
+    const value = parseScalar(fieldMatch[2] ?? '')
 
     if (item && (ITEM_FIELDS as readonly string[]).includes(key)) {
       ;(item as unknown as Record<string, unknown>)[key] = value
