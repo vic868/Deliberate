@@ -1628,7 +1628,75 @@
         ]
       },
 
-      // 6. deepagents
+      // 6. langsmith 可观测与评估
+      {
+        id: "langsmith",
+        num: "6",
+        name: "langsmith",
+        layer: 3,
+        color: "#34d399",
+        tagline: "追踪 · 评估 · 数据集（生产闭环）",
+        desc: "与 LangChain 深度集成的可观测与评估平台：自动捕获链/Agent 每一步的轨迹，支持在线追踪、离线数据集评估与 Prompt/模型 A/B 对比。",
+        install: "pip install langsmith",
+        modules: [
+          {
+            id: "ls-tracing",
+            name: "链路追踪 Tracing",
+            subtitle: "零侵入自动埋点",
+            items: [
+              {
+                id: "ls-trace-env",
+                name: "环境变量零侵入接入",
+                kind: "配置方式",
+                desc: "设置三个环境变量后，所有 Runnable / Agent 调用自动上报到 LangSmith，无需改一行业务代码。",
+                install: "pip install langsmith",
+                signature: `export LANGSMITH_TRACING=true\nexport LANGSMITH_API_KEY=ls__...\nexport LANGSMITH_PROJECT=my-kb\n\n# 之后所有 chain.invoke() 自动追踪`,
+                params: [
+                  { name: "LANGSMITH_TRACING", type: "bool", group: "状态与记忆", tag: "核心", desc: "是否开启自动追踪。" },
+                  { name: "LANGSMITH_API_KEY", type: "str", group: "状态与记忆", tag: "核心", desc: "平台 API 密钥。" },
+                  { name: "LANGSMITH_PROJECT", type: "str", group: "状态与记忆", desc: "项目名，用于分组归类追踪数据。" }
+                ]
+              },
+              {
+                id: "ls-traceable",
+                name: "@traceable",
+                kind: "装饰器",
+                desc: "把任意普通函数纳入追踪树，可指定运行类型（chain / llm / tool / retriever）与自定义元数据。",
+                install: "pip install langsmith",
+                signature: `from langsmith import traceable\n\n@traceable(name="answer", run_type="chain")\ndef answer(q: str):\n    return chain.invoke({"question": q})`,
+                params: [
+                  { name: "name", type: "str", group: "模型与提示词", desc: "在追踪树中显示的运行名称。" },
+                  { name: "run_type", type: "str", group: "中断与输出", desc: "运行类型：chain / llm / tool / retriever / prompt。" },
+                  { name: "tags / metadata", type: "dict", group: "状态与记忆", desc: "附加标签与元数据，便于筛选分析。" }
+                ]
+              }
+            ]
+          },
+          {
+            id: "ls-evaluation",
+            name: "评估与数据集 Evaluation",
+            subtitle: "离线回归 · A/B 对比",
+            items: [
+              {
+                id: "ls-evaluate",
+                name: "evaluate()",
+                kind: "核心函数",
+                desc: "在数据集上批量跑目标函数并用评估器打分，是 Prompt 迭代、模型替换、RAG 调优的闭环验证工具。",
+                install: "pip install langsmith",
+                signature: `from langsmith import evaluate\n\ndef target(inputs: dict) -> dict:\n    return {"answer": chain.invoke(inputs)}\n\nresults = evaluate(\n    target,\n    data="my-qa-dataset",\n    evaluators=[is_correct],\n    experiment_prefix="v2-prompt"\n)`,
+                params: [
+                  { name: "target", type: "Callable", group: "模型与提示词", tag: "核心", desc: "被测函数，接收数据集行返回输出 dict。" },
+                  { name: "data", type: "str | Dataset", group: "状态与记忆", tag: "核心", desc: "数据集名称或对象。" },
+                  { name: "evaluators", type: "list[Callable]", group: "中断与输出", desc: "打分函数列表，如正确性、忠实度。" },
+                  { name: "experiment_prefix", type: "str", group: "状态与记忆", desc: "实验命名前缀，便于对比多次迭代。" }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+
+      // 7. deepagents
       {
         id: "deepagents",
         num: "7",
