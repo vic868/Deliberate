@@ -360,13 +360,14 @@
         "y": 39,
         "width": 1743,
         "height": 1130,
-        "maximize": true,
+        "maximize": false,
         "zoom": 0
       }
     ]
   },
   "active": "cbd20d16adbf3456",
   "lastOpenFiles": [
+    "Pasted image 20261218104644.png",
     "18-LangChain/7分钟搞懂 LangChain4j 多 Agent 编排：Sequence_Loop_Parallel_Supervisor 一次讲透.md",
     "deliberate-vue/src/views/LangChainSceneView.vue",
     "deliberate-vue/__unconfig_vite.config.ts",
@@ -407,7 +408,6 @@
     "deliberate-vue/node_modules/@babel/helper-validator-identifier/README.md",
     "deliberate-vue/node_modules/@vue/compiler-ssr/README.md",
     "deliberate-vue/node_modules/@vue/compiler-core/README.md",
-    "deliberate-vue/node_modules/caniuse-lite/README.md",
     "deliberate-vue/src/assets/logo.svg",
     "Pasted image 20261217104853.png",
     "Pasted image 20261216233249.png",
