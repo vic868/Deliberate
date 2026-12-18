@@ -1,0 +1,1437 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LangGraph 全景学习工作台（第 29–36 章 + StateGraph 专题）</title>
+  <style>
+    :root {
+      --bg: #f4f6fb;
+      --bg-elevated: #ffffff;
+      --bg-subtle: #eef2f7;
+      --bg-code: #0f172a;
+      --text: #1e293b;
+      --text-muted: #475569;
+      --text-faint: #64748b;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --primary: #2563eb;
+      --primary-soft: #eff6ff;
+      --primary-border: #bfdbfe;
+      --accent: #7c3aed;
+
+      --mark-bg: #fef08a;
+      --mark-text: #713f12;
+      --abs-bg: #eff6ff; --abs-border: #3b82f6; --abs-title: #1d4ed8;
+      --note-bg: #ecfdf5; --note-border: #10b981; --note-title: #047857;
+      --imp-bg: #f5f3ff; --imp-border: #7c3aed; --imp-title: #5b21b6;
+      --warn-bg: #fff7ed; --warn-border: #f97316; --warn-title: #c2410c;
+      --succ-bg: #f0fdf4; --succ-border: #22c55e; --succ-title: #15803d;
+
+      --shadow-sm: 0 1px 2px rgba(15,23,42,.05);
+      --shadow-md: 0 6px 18px rgba(15,23,42,.08);
+      --radius-sm: 6px;
+      --radius-md: 10px;
+      --radius-lg: 14px;
+      --header-h: 64px;
+      --sidebar-w: 286px;
+    }
+
+    [data-theme="dark"] {
+      --bg: #0b1120;
+      --bg-elevated: #111827;
+      --bg-subtle: #1e293b;
+      --bg-code: #020617;
+      --text: #e2e8f0;
+      --text-muted: #94a3b8;
+      --text-faint: #64748b;
+      --border: #1e293b;
+      --border-strong: #334155;
+      --primary: #60a5fa;
+      --primary-soft: rgba(59,130,246,.14);
+      --primary-border: rgba(96,165,250,.35);
+      --accent: #a78bfa;
+
+      --mark-bg: rgba(250,204,21,.24);
+      --mark-text: #fde047;
+      --abs-bg: rgba(59,130,246,.12); --abs-border: #3b82f6; --abs-title: #93c5fd;
+      --note-bg: rgba(16,185,129,.12); --note-border: #10b981; --note-title: #6ee7b7;
+      --imp-bg: rgba(124,58,237,.15); --imp-border: #a78bfa; --imp-title: #ddd6fe;
+      --warn-bg: rgba(249,115,22,.13); --warn-border: #fb923c; --warn-title: #fdba74;
+      --succ-bg: rgba(34,197,94,.12); --succ-border: #4ade80; --succ-title: #86efac;
+
+      --shadow-sm: 0 1px 2px rgba(0,0,0,.3);
+      --shadow-md: 0 6px 20px rgba(0,0,0,.4);
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, sans-serif;
+      font-size: 14.5px;
+      line-height: 1.65;
+      overflow-x: hidden;
+    }
+    code, pre {
+      font-family: "JetBrains Mono", "Fira Code", "Cascadia Code", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    /* Top Navbar */
+    .topbar {
+      position: fixed; top: 0; left: 0; right: 0;
+      min-height: var(--header-h);
+      background: var(--bg-elevated);
+      border-bottom: 1px solid var(--border);
+      box-shadow: var(--shadow-sm);
+      z-index: 100;
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: 10px; padding: 10px 18px;
+    }
+    .topbar-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .menu-btn {
+      display: none; background: var(--bg-subtle); color: var(--text);
+      border: 1px solid var(--border); border-radius: var(--radius-sm);
+      padding: 6px 10px; cursor: pointer; font-size: 15px;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 15.5px; white-space: nowrap; }
+    .brand-badge {
+      display: inline-flex; align-items: center; justify-content: center;
+      width: 30px; height: 30px; border-radius: 8px;
+      background: linear-gradient(135deg, #2563eb, #7c3aed);
+      color: #fff; font-size: 13px; font-weight: 800; flex-shrink: 0;
+    }
+    .topbar-center { flex: 1 1 260px; max-width: 440px; position: relative; }
+    .search-input {
+      width: 100%; padding: 8px 34px 8px 34px; border-radius: 999px;
+      border: 1px solid var(--border-strong); background: var(--bg-subtle);
+      color: var(--text); font-size: 13px; outline: none; transition: all .2s;
+    }
+    .search-input:focus { border-color: var(--primary); box-shadow: 0 0 0 3px var(--primary-soft); background: var(--bg-elevated); }
+    .search-icon { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--text-faint); font-size: 13px; pointer-events: none; }
+    .search-clear { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); border: none; background: transparent; color: var(--text-faint); cursor: pointer; font-size: 14px; display: none; }
+    .topbar-right { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .btn {
+      background: var(--bg-subtle); color: var(--text);
+      border: 1px solid var(--border); border-radius: var(--radius-sm);
+      padding: 6px 11px; font-size: 12.5px; font-weight: 600; cursor: pointer;
+      transition: all .15s; white-space: nowrap; text-decoration: none;
+    }
+    .btn:hover { border-color: var(--primary); color: var(--primary); }
+
+    /* Filter Bar */
+    .filter-bar {
+      position: fixed; top: var(--header-h); left: var(--sidebar-w); right: 0;
+      background: var(--bg-elevated); border-bottom: 1px solid var(--border);
+      padding: 8px 24px; display: flex; align-items: center; justify-content: space-between;
+      gap: 10px; z-index: 90; overflow-x: auto;
+    }
+    .pills { display: flex; align-items: center; gap: 6px; flex-wrap: nowrap; }
+    .pill {
+      padding: 4px 12px; border-radius: 999px; border: 1px solid var(--border);
+      background: var(--bg-subtle); color: var(--text-muted); font-size: 12.5px; font-weight: 600;
+      cursor: pointer; white-space: nowrap; transition: all .15s;
+    }
+    .pill:hover { border-color: var(--primary); color: var(--primary); }
+    .pill.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .search-status { font-size: 12px; color: var(--text-faint); white-space: nowrap; }
+
+    /* Sidebar */
+    .sidebar {
+      position: fixed; top: var(--header-h); left: 0; bottom: 0; width: var(--sidebar-w);
+      background: var(--bg-elevated); border-right: 1px solid var(--border);
+      overflow-y: auto; padding: 14px 10px 44px; z-index: 95; transition: transform .25s ease;
+    }
+    .nav-group { margin-bottom: 8px; }
+    .nav-group-btn {
+      width: 100%; display: flex; align-items: center; justify-content: space-between;
+      padding: 7px 9px; border: none; background: transparent; color: var(--text);
+      font-size: 12.5px; font-weight: 700; border-radius: var(--radius-sm);
+      cursor: pointer; text-align: left;
+    }
+    .nav-group-btn:hover { background: var(--bg-subtle); }
+    .nav-sub {
+      margin: 2px 0 6px 8px; padding-left: 10px; border-left: 2px solid var(--border);
+      display: flex; flex-direction: column; gap: 2px;
+    }
+    .nav-group.collapsed .nav-sub { display: none; }
+    .nav-link {
+      display: block; padding: 4px 8px; font-size: 12px; color: var(--text-muted);
+      text-decoration: none; border-radius: var(--radius-sm); line-height: 1.4;
+    }
+    .nav-link:hover { color: var(--primary); background: var(--bg-subtle); }
+    .nav-link.active { color: var(--primary); background: var(--primary-soft); font-weight: 600; }
+
+    /* Main Content */
+    .main {
+      margin-left: var(--sidebar-w);
+      padding: calc(var(--header-h) + 56px) 26px 80px;
+      max-width: 1180px;
+    }
+    .chapter-section { margin-bottom: 42px; scroll-margin-top: calc(var(--header-h) + 60px); }
+    .chapter-header {
+      background: var(--bg-elevated); border: 1px solid var(--border);
+      border-radius: var(--radius-lg); padding: 20px 24px; margin-bottom: 16px;
+      box-shadow: var(--shadow-sm);
+    }
+    .chapter-kicker {
+      display: inline-block; font-size: 11px; font-weight: 700; letter-spacing: .04em;
+      text-transform: uppercase; color: var(--primary); background: var(--primary-soft);
+      border: 1px solid var(--primary-border); padding: 2px 9px; border-radius: 999px; margin-bottom: 8px;
+    }
+    .chapter-header h1, .chapter-header h2 { margin: 0 0 6px; font-size: 21px; line-height: 1.3; }
+    .chapter-sub { margin: 0; color: var(--text-muted); font-size: 13.5px; }
+
+    .card {
+      background: var(--bg-elevated); border: 1px solid var(--border);
+      border-radius: var(--radius-md); padding: 17px 20px; margin-bottom: 14px;
+      box-shadow: var(--shadow-sm); scroll-margin-top: calc(var(--header-h) + 64px);
+    }
+    .card h3 { margin: 0 0 10px; font-size: 16px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .card h4 { margin: 12px 0 6px; font-size: 14px; }
+    .card p { margin: 6px 0; }
+    .card ul, .card ol { margin: 6px 0; padding-left: 20px; }
+    .card li { margin-bottom: 4px; }
+
+    .hl { background: var(--mark-bg); color: var(--mark-text); padding: 1px 5px; border-radius: 4px; font-weight: 600; }
+    p code, li code, td code {
+      background: var(--bg-subtle); color: var(--primary); padding: 1px 5px;
+      border-radius: 4px; font-size: .88em; border: 1px solid var(--border);
+    }
+
+    /* Callouts */
+    .callout {
+      border-left: 4px solid var(--border-strong);
+      border-radius: 0 var(--radius-md) var(--radius-md) 0;
+      padding: 11px 15px; margin: 12px 0; font-size: 13.5px;
+    }
+    .callout-title { font-weight: 700; margin-bottom: 4px; display: flex; align-items: center; gap: 6px; }
+    .callout.abstract { background: var(--abs-bg); border-left-color: var(--abs-border); }
+    .callout.abstract .callout-title { color: var(--abs-title); }
+    .callout.note { background: var(--note-bg); border-left-color: var(--note-border); }
+    .callout.note .callout-title { color: var(--note-title); }
+    .callout.important { background: var(--imp-bg); border-left-color: var(--imp-border); }
+    .callout.important .callout-title { color: var(--imp-title); }
+    .callout.warning { background: var(--warn-bg); border-left-color: var(--warn-border); }
+    .callout.warning .callout-title { color: var(--warn-title); }
+    .callout.success { background: var(--succ-bg); border-left-color: var(--succ-border); }
+    .callout.success .callout-title { color: var(--succ-title); }
+
+    /* Grids & Cards */
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); gap: 12px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; }
+    .stat-card {
+      background: var(--bg-elevated); border: 1px solid var(--border);
+      border-radius: var(--radius-md); padding: 14px 16px; box-shadow: var(--shadow-sm);
+    }
+    .stat-value { font-size: 24px; font-weight: 800; color: var(--primary); line-height: 1.2; }
+    .stat-label { font-size: 12.5px; color: var(--text-muted); margin-top: 2px; }
+    .mini-card {
+      background: var(--bg-subtle); border: 1px solid var(--border);
+      border-radius: var(--radius-md); padding: 12px 14px;
+    }
+    .mini-card-title { font-weight: 700; font-size: 13.5px; margin-bottom: 4px; }
+    .mini-card p { margin: 0; font-size: 12.5px; color: var(--text-muted); }
+
+    /* Badges */
+    .badges { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
+    .badge {
+      display: inline-flex; align-items: center; gap: 4px; padding: 2px 9px;
+      border-radius: 999px; font-size: 11.5px; font-weight: 600;
+      background: var(--bg-subtle); border: 1px solid var(--border); color: var(--text-muted);
+    }
+    .badge.blue { background: var(--abs-bg); border-color: var(--primary-border); color: var(--abs-title); }
+    .badge.green { background: var(--note-bg); border-color: var(--note-border); color: var(--note-title); }
+    .badge.purple { background: var(--imp-bg); border-color: var(--imp-border); color: var(--imp-title); }
+    .badge.orange { background: var(--warn-bg); border-color: var(--warn-border); color: var(--warn-title); }
+
+    /* Tables */
+    .table-wrap { overflow-x: auto; margin: 10px 0; border: 1px solid var(--border); border-radius: var(--radius-md); }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; background: var(--bg-elevated); }
+    th, td { padding: 8px 12px; border-bottom: 1px solid var(--border); text-align: left; vertical-align: top; }
+    th { background: var(--bg-subtle); font-weight: 700; font-size: 12px; color: var(--text-muted); white-space: nowrap; }
+    tr:last-child td { border-bottom: none; }
+    tr:hover td { background: var(--primary-soft); }
+    .table-search {
+      width: 100%; max-width: 360px; padding: 6px 12px; border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm); background: var(--bg-subtle); color: var(--text);
+      font-size: 13px; margin-bottom: 8px; outline: none;
+    }
+    .table-search:focus { border-color: var(--primary); background: var(--bg-elevated); }
+
+    /* Flow Strip */
+    .flow-strip { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 10px 0; }
+    .flow-step {
+      background: var(--bg-subtle); border: 1px solid var(--border-strong);
+      padding: 4px 10px; border-radius: var(--radius-sm); font-size: 12px; font-weight: 600;
+    }
+    .flow-step.hi { background: var(--imp-bg); border-color: var(--imp-border); color: var(--imp-title); }
+    .flow-step.warn { background: var(--warn-bg); border-color: var(--warn-border); color: var(--warn-title); }
+    .flow-sep { color: var(--primary); font-weight: 800; }
+
+    /* Collapsible Details (Interview Answers) */
+    details.qa {
+      margin: 10px 0; border: 1px solid var(--border); border-radius: var(--radius-md);
+      background: var(--bg-subtle); padding: 8px 14px;
+    }
+    details.qa summary { cursor: pointer; font-weight: 700; font-size: 13.5px; color: var(--primary); }
+    details.qa .qa-body { margin-top: 8px; font-size: 13px; color: var(--text); }
+
+    /* Code Cards */
+    .code-card {
+      margin: 12px 0; border: 1px solid var(--border-strong);
+      border-radius: var(--radius-md); overflow: hidden; background: var(--bg-code); color: #e2e8f0;
+    }
+    .code-header {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      padding: 7px 12px; background: #1e293b; border-bottom: 1px solid #334155;
+      font-size: 12px; flex-wrap: wrap;
+    }
+    .code-meta { display: flex; align-items: center; gap: 8px; min-width: 0; }
+    .code-path { color: #93c5fd; font-family: "JetBrains Mono", monospace; font-weight: 600; word-break: break-all; }
+    .code-lang { background: #334155; color: #cbd5e1; padding: 1px 6px; border-radius: 4px; font-size: 10.5px; text-transform: uppercase; }
+    .code-actions { display: flex; align-items: center; gap: 6px; }
+    .code-btn {
+      background: #334155; color: #e2e8f0; border: 1px solid #475569;
+      border-radius: 5px; padding: 3px 9px; font-size: 11px; cursor: pointer;
+    }
+    .code-btn:hover { background: #475569; }
+    .code-btn.copied { background: #16a34a; border-color: #16a34a; color: #fff; }
+    .code-body { padding: 12px 14px; overflow-x: auto; font-size: 12.2px; line-height: 1.55; margin: 0; }
+    .code-card.collapsed .code-body { display: none; }
+
+    .tok-kw { color: #c084fc; font-weight: 600; }
+    .tok-str { color: #86efac; }
+    .tok-com { color: #64748b; font-style: italic; }
+    .tok-dec { color: #fbbf24; }
+    .tok-num { color: #f472b6; }
+
+    /* Decision Helper */
+    .decision-panel { background: var(--bg-subtle); border: 1px solid var(--border-strong); border-radius: var(--radius-md); padding: 14px; }
+    .decision-btns { display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 12px; }
+    .decision-btn {
+      padding: 6px 12px; border-radius: var(--radius-sm); border: 1px solid var(--border-strong);
+      background: var(--bg-elevated); color: var(--text); font-size: 12.5px; font-weight: 600; cursor: pointer;
+    }
+    .decision-btn:hover { border-color: var(--primary); color: var(--primary); }
+    .decision-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .decision-result { background: var(--bg-elevated); border: 1px solid var(--primary-border); border-radius: var(--radius-md); padding: 14px; }
+
+    .hidden-by-filter, .hidden-by-search { display: none !important; }
+    .toast {
+      position: fixed; bottom: 22px; right: 22px; background: #0f172a; color: #f8fafc;
+      padding: 9px 16px; border-radius: 8px; font-size: 13px; font-weight: 600;
+      box-shadow: var(--shadow-md); opacity: 0; transform: translateY(10px);
+      pointer-events: none; transition: all .2s; z-index: 200;
+    }
+    .toast.show { opacity: 1; transform: translateY(0); }
+
+    @media (max-width: 960px) {
+      .menu-btn { display: inline-flex; }
+      .sidebar { transform: translateX(-100%); box-shadow: var(--shadow-md); }
+      .sidebar.open { transform: translateX(0); }
+      .filter-bar { left: 0; top: 108px; padding: 8px 14px; }
+      .main { margin-left: 0; padding: calc(var(--header-h) + 100px) 16px 60px; }
+      .topbar-center { order: 3; max-width: 100%; flex-basis: 100%; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-left">
+      <button class="menu-btn" id="menuBtn" aria-label="展开目录">☰</button>
+      <div class="brand">
+        <span class="brand-badge">LG</span>
+        <span>LangGraph 全景学习工作台（第 29–36 章）</span>
+      </div>
+    </div>
+    <div class="topbar-center">
+      <span class="search-icon">🔍</span>
+      <input type="text" id="globalSearch" class="search-input" placeholder="全局搜索章节、State、Node、Edge、interrupt、报错..." />
+      <button class="search-clear" id="searchClear" aria-label="清空搜索">✕</button>
+    </div>
+    <div class="topbar-right">
+      <button class="btn" id="toggleAllCodeBtn">折叠全部代码</button>
+      <button class="btn" id="themeBtn">🌙 深色</button>
+    </div>
+  </header>
+
+  <nav class="filter-bar" aria-label="内容筛选">
+    <div class="pills" id="filterPills">
+      <button class="pill active" data-filter="all">全部</button>
+      <button class="pill" data-filter="core">核心重点</button>
+      <button class="pill" data-filter="code">代码汇总</button>
+      <button class="pill" data-filter="mapping">映射对比</button>
+      <button class="pill" data-filter="pitfall">易错避坑</button>
+      <button class="pill" data-filter="interactive">交互工具</button>
+    </div>
+    <div class="search-status" id="searchStatus">就绪</div>
+  </nav>
+
+  <aside class="sidebar" id="sidebar"></aside>
+
+  <main class="main" id="mainContent">
+
+    <!-- ==================== 0. 总览仪表盘 ==================== -->
+    <section class="chapter-section" id="sec-overview" data-title="总览仪表盘">
+      <div class="chapter-header">
+        <span class="chapter-kicker">Dashboard · LangGraph 阶段</span>
+        <h1>LangGraph 全景学习工作台（第 29–36 章 + StateGraph 专题）</h1>
+        <p class="chapter-sub">把 Agent 从「模型自由决策」升级成「可控、可恢复、可审计的状态图编排」。离线单文件可用。</p>
+        <div class="badges" style="margin-top:10px;">
+          <span class="badge blue">Python 3.12+</span>
+          <span class="badge blue">Pydantic v2</span>
+          <span class="badge purple">LangGraph 1.2.x</span>
+          <span class="badge purple">LangChain 1.3.x</span>
+          <span class="badge green">langchain-core 1.5.x</span>
+        </div>
+      </div>
+
+      <div class="grid-4" style="margin-bottom:14px;" data-tags="core">
+        <div class="stat-card"><div class="stat-value">8 + 1</div><div class="stat-label">第 29–36 章补充 + StateGraph 专题</div></div>
+        <div class="stat-card"><div class="stat-value" id="statCodeCount">0</div><div class="stat-label">精选核心代码块</div></div>
+        <div class="stat-card"><div class="stat-value" id="statApiCount">27</div><div class="stat-label">核心 API / 概念速查条目</div></div>
+        <div class="stat-card"><div class="stat-value">14</div><div class="stat-label">高频常见坑速查</div></div>
+      </div>
+
+      <div class="card" id="ov-install" data-tags="core code">
+        <h3>📦 统一版本口径与安装命令</h3>
+        <div class="code-card" data-code-title="LangGraph 基础与 Postgres 持久化依赖" data-chapter="总览">
+          <div class="code-header">
+            <div class="code-meta"><span class="code-path">shell / uv</span><span class="code-lang">bash</span></div>
+            <div class="code-actions"><button class="code-btn copy-btn">复制</button><button class="code-btn fold-btn">折叠</button></div>
+          </div>
+          <pre class="code-body"><code>uv add "langgraph&gt;=1.2,&lt;1.3" \
+       "langchain&gt;=1.3,&lt;1.4" \
+       "langchain-core&gt;=1.5,&lt;1.6" \
+       "langchain-openai&gt;=1.5,&lt;1.6"
+
+# 第 34 章演示 PostgreSQL checkpointer 时再安装：
+uv add "langgraph-checkpoint-postgres" "psycopg[binary,pool]"</code></pre>
+        </div>
+      </div>
+
+      <!-- 选型决策器 -->
+      <div class="card" id="ov-selector" data-tags="interactive core mapping">
+        <h3>🎯 交互式选型决策器（Chain vs create_agent vs StateGraph）</h3>
+        <p style="font-size:13px;color:var(--text-muted);">点击你的业务场景，立即查看推荐方案、原因与所需核心 API：</p>
+        <div class="decision-panel">
+          <div class="decision-btns" id="decisionBtns"></div>
+          <div class="decision-result" id="decisionResult"></div>
+        </div>
+      </div>
+
+      <!-- 完整电商客服 HITL 流程图 -->
+      <div class="card" id="ov-flow" data-tags="core">
+        <h3>🧭 电商客服 Agent 全景流程图（贯穿 29–35 章）</h3>
+        <div class="flow-strip">
+          <span class="flow-step hi">START</span><span class="flow-sep">→</span>
+          <span class="flow-step">classify_intent</span><span class="flow-sep">→</span>
+          <span class="flow-step">extract_order_id</span><span class="flow-sep">→</span>
+          <span class="flow-step">query_order</span><span class="flow-sep">→</span>
+          <span class="flow-step">retrieve_policy</span><span class="flow-sep">→</span>
+          <span class="flow-step">assess_risk</span><span class="flow-sep">→</span>
+          <span class="flow-step warn">human_review (interrupt)</span><span class="flow-sep">→</span>
+          <span class="flow-step">execute_refund</span><span class="flow-sep">→</span>
+          <span class="flow-step">generate_answer</span><span class="flow-sep">→</span>
+          <span class="flow-step hi">END</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 1. 第 29 章 ==================== -->
+    <section class="chapter-section" id="sec-ch29" data-title="第 29 章｜为什么需要 LangGraph">
+      <div class="chapter-header">
+        <span class="chapter-kicker">Chapter 29</span>
+        <h2>第 29 章｜为什么需要 LangGraph</h2>
+        <p class="chapter-sub">当 Agent 从「能跑」走向「可控、可恢复、可审计」，就需要 LangGraph。</p>
+      </div>
+
+      <div class="callout abstract" data-tags="core">
+        <div class="callout-title">📌 本章重点</div>
+        <ul>
+          <li><span class="hl">LangChain Agent 的循环是黑盒</span> — 想插入人工确认、暂停恢复、精细控制步数就很难。</li>
+          <li><span class="hl">LangGraph 把流程显式画成图</span> — State、Node、Edge、条件路由都是看得见、可测试的代码。</li>
+          <li><span class="hl">带状态、会循环、可暂停的场景才需要它</span> — 一条直线流程用 LCEL 就够。</li>
+          <li><span class="hl">Checkpoint 让流程可恢复</span> — 中断后从断点继续，而不是重跑。</li>
+          <li><span class="hl">和工作流引擎的区别是「节点里是模型」</span> — 分支由模型输出决定，不是写死的条件。</li>
+        </ul>
+      </div>
+
+      <div class="card" id="ch29-compare" data-tags="mapping core">
+        <h3>⚖️ 传统工作流 vs LangGraph</h3>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>对比项</th><th>传统工作流</th><th>LangGraph</th></tr></thead>
+            <tbody>
+              <tr><td>节点行为</td><td>固定业务代码</td><td>可包含 LLM / Tool / Agent / RAG</td></tr>
+              <tr><td>路由逻辑</td><td>规则为主</td><td>规则 + 模型判断</td></tr>
+              <tr><td>状态</td><td>表单 / 流程变量</td><td>Agent State</td></tr>
+              <tr><td>中断恢复</td><td>支持</td><td>支持 Checkpoint / Interrupt</td></tr>
+              <tr><td>流式输出</td><td>通常弱</td><td>支持多种 <code>stream_mode</code></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card" id="ch29-code" data-tags="code">
+        <h3>💻 第 29 章核心代码（<code>app/langgraph_intro/</code>）</h3>
+        <div class="code-card" data-code-title="最小 StateGraph" data-chapter="第 29 章">
+          <div class="code-header">
+            <div class="code-meta"><span class="code-path">app/langgraph_intro/demo_first_state_graph.py</span><span class="code-lang">python</span></div>
+            <div class="code-actions"><button class="code-btn copy-btn">复制</button><button class="code-btn fold-btn">折叠</button></div>
+          </div>
+          <pre class="code-body"><code>from typing import TypedDict
+from langgraph.graph import END, START, StateGraph
+
+
+class SimpleState(TypedDict):
+    user_question: str
+    answer: str
+
+
+def answer_node(state: SimpleState) -> dict:
+    return {"answer": f"你问的是：{state['user_question']}。这是 LangGraph 的第一个节点回答。"}
+
+
+def build_graph():
+    graph = StateGraph(SimpleState)
+    graph.add_node("answer", answer_node)
+    graph.add_edge(START, "answer")
+    graph.add_edge("answer", END)
+    return graph.compile()</code></pre>
+        </div>
+
+        <div class="code-card" data-code-title="条件路由 StateGraph" data-chapter="第 29 章">
+          <div class="code-header">
+            <div class="code-meta"><span class="code-path">app/langgraph_intro/demo_conditional_routing.py</span><span class="code-lang">python</span></div>
+            <div class="code-actions"><button class="code-btn copy-btn">复制</button><button class="code-btn fold-btn">折叠</button></div>
+          </div>
+          <pre class="code-body"><code>from typing import Literal, TypedDict
+from langgraph.graph import END, START, StateGraph
+
+
+class RouterState(TypedDict):
+    user_question: str
+    intent: str
+    answer: str
+
+
+def route_by_intent(state: RouterState) -> Literal["general_answer", "order_answer", "refund_answer"]:
+    if state["intent"] == "refund":
+        return "refund_answer"
+    if state["intent"] == "order":
+        return "order_answer"
+    return "general_answer"
+
+
+def build_graph():
+    graph = StateGraph(RouterState)
+    graph.add_node("classify_intent", classify_intent_node)
+    graph.add_node("general_answer", general_answer_node)
+    graph.add_node("order_answer", order_answer_node)
+    graph.add_node("refund_answer", refund_answer_node)
+    graph.add_edge(START, "classify_intent")
+    graph.add_conditional_edges("classify_intent", route_by_intent, {
+        "general_answer": "general_answer",
+        "order_answer": "order_answer",
+        "refund_answer": "refund_answer",
+    })
+    graph.add_edge("general_answer", END)
+    graph.add_edge("order_answer", END)
+    graph.add_edge("refund_answer", END)
+    return graph.compile()</code></pre>
+        </div>
+
+        <div class="code-card" data-code-title="电商客服图雏形" data-chapter="第 29 章">
+          <div class="code-header">
+            <div class="code-meta"><span class="code-path">app/langgraph_intro/demo_graph_for_ecommerce.py</span><span class="code-lang">python</span></div>
+            <div class="code-actions"><button class="code-btn copy-btn">复制</button><button class="code-btn fold-btn">折叠</button></div>
+          </div>
+          <pre class="code-body"><code>def build_graph():
+    graph = StateGraph(EcommerceGraphState)
+    graph.add_node("classify_intent", classify_intent_node)
+    graph.add_node("extract_order_id", extract_order_id_node)
+    graph.add_node("query_order", query_order_node)
+    graph.add_node("retrieve_policy", retrieve_policy_node)
+    graph.add_node("ask_order_id", ask_order_id_node)
+    graph.add_node("generate_general_answer", generate_general_answer_node)
+    graph.add_node("generate_order_answer", generate_order_answer_node)
+    graph.add_node("generate_refund_answer", generate_refund_answer_node)
+    graph.add_edge(START, "classify_intent")
+    graph.add_conditional_edges("classify_intent", route_by_intent, {
+        "general": "generate_general_answer",
+        "order_or_refund": "extract_order_id",
+    })
+    graph.add_conditional_edges("extract_order_id", route_after_extract_order_id, {
+        "ask_order_id": "ask_order_id",
+        "query_order": "query_order",
+    })
+    graph.add_conditional_edges("query_order", route_after_query_order, {
+        "retrieve_policy": "retrieve_policy",
+        "generate_order_answer": "generate_order_answer",
+    })
+    graph.add_edge("retrieve_policy", "generate_refund_answer")
+    for n in ["ask_order_id", "generate_general_answer", "generate_order_answer", "generate_refund_answer"]:
+        graph.add_edge(n, END)
+    return graph.compile()</code></pre>
+        </div>
+
+        <details class="qa">
+          <summary>💬 面试回答话术：为什么需要 LangGraph？</summary>
+          <div class="qa-body">
+            LangChain Agent 适合快速实现能调用工具的 Agent；但当业务需要多步骤、条件分支、人工确认、中断恢复、状态持久化时，黑盒 <code>create_agent</code> 不够可控。我会把 LangChain 作为 LLM 组件层，把 LangGraph 作为复杂 Agent 的状态编排层，用 State / Node / Edge / Conditional Routing 显式表达流程，再配合 Checkpoint 支持暂停、恢复与审计。
+          </div>
+        </details>
+      </div>
+    </section>
+
+    <!-- ==================== 2. 第 30 章 ==================== -->
+    <section class="chapter-section" id="sec-ch30" data-title="第 30 章｜LangGraph 核心概念">
+      <div class="chapter-header">
+        <span class="chapter-kicker">Chapter 30</span>
+        <h2>第 30 章｜LangGraph 核心概念</h2>
+        <p class="chapter-sub">State → Node → Edge → Reducer，四个词就是 LangGraph 的全部地基。</p>
+      </div>
+
+      <div class="callout note" data-tags="core">
+        <div class="callout-title">💡 大白话</div>
+        <strong>Reducer</strong>：规定「同一个字段被多个节点写」时，是覆盖（默认）还是累加（<code>operator.add</code> / <code>add_messages</code>）。
+      </div>
+
+      <div class="card" id="ch30-code" data-tags="code">
+        <h3>💻 第 30 章核心代码（<code>app/langgraph_core/</code>）</h3>
+        <div class="code-card" data-code-title="State 局部更新" data-chapter="第 30 章">
+          <div class="code-header">
+            <div class="code-meta"><span class="code-path">app/langgraph_core/demo_02_state_update.py</span><span class="code-lang">python</span></div>
+            <div class="code-actions"><button class="code-btn copy-btn">复制</button><button class="code-btn fold-btn">折叠</button></div>
+          </div>
+          <pre class="code-body"><code>class ProfileState(TypedDict):
+    user_name: str
+    role: str
+    intro: str
+
+def fill_role_node(state: ProfileState) -> dict:
+    return {"role": "AI Agent 全栈课程学员"}
+
+def generate_intro_node(state: ProfileState) -> dict:
+    return {"intro": f"{state['user_name']} 是一名 {state['role']}。"}</code></pre>
+        </div>
+
+        <div class="code-card" data-code-title="Reducer 追加日志 (operator.add)" data-chapter="第 30 章">
+          <div class="code-header">
+            <div class="code-meta"><span class="code-path">app/langgraph_core/demo_05_reducer.py</span><span class="code-lang">python</span></div>
+            <div class="code-actions"><button class="code-btn copy-btn">复制</button><button class="code-btn fold-btn">折叠</button></div>
+          </div>
+          <pre class="code-body"><code>import operator
+from typing import Annotated, TypedDict
+
+class LogState(TypedDict):
+    user_question: str
+    logs: Annotated[list[str], operator.add]
+    answer: str
+
+def step_one_node(state: LogState) -> dict:
+    return {"logs": ["step_one：开始分析用户问题。"]}</code></pre>
+        </div>
+
+        <div class="code-card" data-code-title="MessagesState 与 add_messages" data-chapter="第 30 章">
+          <div class="code-header">
+            <div class="code-meta"><span class="code-path">app/langgraph_core/demo_06_messages_state.py</span><span class="code-lang">python</span></div>
+            <div class="code-actions"><button class="code-btn copy-btn">复制</button><button class="code-btn fold-btn">折叠</button></div>
+          </div>
+          <pre class="code-body"><code>from typing import Annotated, TypedDict
+from langchain_core.messages import AIMessage, AnyMessage
+from langgraph.graph.message import add_messages
+
+class ChatState(TypedDict):
+    messages: Annotated[list[AnyMessage], add_messages]
+
+def assistant_node(state: ChatState) -> dict:
+    last_message = state["messages"][-1]
+    return {"messages": [AIMessage(content=f"我收到你的问题了：{last_message.content}")]}</code></pre>
+        </div>
+
+        <div class="code-card" data-code-title="Command 同时更新状态并跳转" data-chapter="第 30 章">
+          <div class="code-header">
+            <div class="code-meta"><span class="code-path">app/langgraph_core/demo_07_command.py</span><span class="code-lang">python</span></div>
+            <div class="code-actions"><button class="code-btn copy-btn">复制</button><button class="code-btn fold-btn">折叠</button></div>
+          </div>
+          <pre class="code-body"><code>from typing import Literal
+from langgraph.types import Command
+
+def router_node(state: CommandState) -> Command[Literal["general_node", "refund_node"]]:
+    if "退款" in state["user_question"]:
+        return Command(update={"intent": "refund"}, goto="refund_node")
+    return Command(update={"intent": "general"}, goto="general_node")</code></pre>
+        </div>
+
+        <div class="code-card" data-code-title="stream_mode=updates 与 values" data-chapter="第 30 章">
+          <div class="code-header">
+            <div class="code-meta"><span class="code-path">app/langgraph_core/demo_08_stream_updates.py</span><span class="code-lang">python</span></div>
+            <div class="code-actions"><button class="code-btn copy-btn">复制</button><button class="code-btn fold-btn">折叠</button></div>
+          </div>
+          <pre class="code-body"><code>for chunk in app.stream(input_state, stream_mode="updates"):
+    print(chunk)  # 每个节点的增量更新
+
+for chunk in app.stream(input_state, stream_mode="values"):
+    print(chunk)  # 每一步后的完整 State</code></pre>
+        </div>
+
+        <div class="code-card" data-code-title="InMemorySaver 多轮对话" data-chapter="第 30 章">
+          <div class="code-header">
+            <div class="code-meta"><span class="code-path">app/langgraph_core/demo_09_checkpointer.py</span><span class="code-lang">python</span></div>
+            <div class="code-actions"><button class="code-btn copy-btn">复制</button><button class="code-btn fold-btn">折叠</button></div>
+          </div>
+          <pre class="code-body"><code>from langgraph.checkpoint.memory import InMemorySaver
+
+checkpointer = InMemorySaver()
+app = graph.compile(checkpointer=checkpointer)
+
+config = {"configurable": {"thread_id": "thread_demo_001"}}
+first = app.invoke({"messages": [HumanMessage(content="我叫大伟。")]}, config=config)
+second = app.invoke({"messages": [HumanMessage(content="你还记得我刚才说什么吗？")]}, config=config)</code></pre>
+        </div>
+
+        <div class="code-card" data-code-title="RunnableConfig 传递运行上下文 &amp; Async Graph" data-chapter="第 30 章">
+          <div class="code-header">
+            <div class="code-meta"><span class="code-path">demo_10_runnable_config.py &amp; demo_11_async_graph.py</span><span class="code-lang">python</span></div>
+            <div class="code-actions"><button class="code-btn copy-btn">复制</button><button class="code-btn fold-btn">折叠</button></div>
+          </div>
+          <pre class="code-body"><code>from langchain_core.runnables import RunnableConfig
+
+def answer_node(state: ConfigState, config: RunnableConfig) -> dict:
+    cfg = config.get("configurable", {})
+    return {"answer": f"user={cfg.get('user_id')}, trace_id={cfg.get('trace_id')}"}
+
+async def async_answer_node(state: AsyncState) -> dict:
+    await asyncio.sleep(0.1)
+    return {"answer": f"异步节点已处理：{state['user_question']}"}</code></pre>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 3. 专题：StateGraph 详解 ==================== -->
+    <section class="chapter-section" id="sec-stategraph" data-title="专题｜StateGraph 详解">
+      <div class="chapter-header">
+        <span class="chapter-kicker">Deep Dive · StateGraph</span>
+        <h2>专题｜LangGraph StateGraph 详解</h2>
+        <p class="chapter-sub"><code>StateGraph</code> 就是一张「带共享记事本的工作流图」：节点干活、边决定下一步、State 是所有节点都能读写的那本记事本。</p>
+      </div>
+
+      <div class="callout important" data-tags="core">
+        <div class="callout-title">📌 语法补白：Annotated 与 reducer 签名</div>
+        <ul>
+          <li><code>Annotated[list[AnyMessage], add_messages]</code>：前半段是真类型，后半段是给框架看的「便签」。Python 不做运行时校验。</li>
+          <li>框架读取 <code>meta[-1]</code>（<strong>最后一个元数据</strong>），要求恰好 2 个位置参数 <code>(old, new) -&gt; merged</code>。</li>
+          <li><code>operator.add</code> 只会拼接列表，<strong>不能按 ID 更新已有消息</strong>；生产消息列表请用 <code>add_messages</code>。</li>
+        </ul>
+      </div>
+
+      <div class="card" id="sg-code" data-tags="code">
+        <h3>💻 专题核心代码</h3>
+        <div class="code-card" data-code-title="带工具循环的 Agent（llm_call + tool_node + 回边）" data-chapter="StateGraph 专题">
+          <div class="code-header">
+            <div class="code-meta"><span class="code-path">quickstart_tool_loop.py</span><span class="code-lang">python</span></div>
+            <div class="code-actions"><button class="code-btn copy-btn">复制</button><button class="code-btn fold-btn">折叠</button></div>
+          </div>
+          <pre class="code-body"><code>class State(TypedDict):
+    messages: Annotated[list[AnyMessage], add_messages]
+    llm_calls: int
+
+def llm_call(state: State):
+    reply = model_with_tools.invoke([SystemMessage(content="请按需调用工具。")] + state["messages"])
+    return {"messages": [reply], "llm_calls": state.get("llm_calls", 0) + 1}
+
+def tool_node(state: State):
+    results = []
+    for call in state["messages"][-1].tool_calls:
+        obs = tools_by_name[call["name"]].invoke(call["args"])
+        results.append(ToolMessage(content=str(obs), tool_call_id=call["id"]))
+    return {"messages": results}
+
+def should_continue(state: State) -> Literal["tool_node", END]:
+    return "tool_node" if state["messages"][-1].tool_calls else END
+
+builder = StateGraph(State)
+builder.add_node("llm_call", llm_call)
+builder.add_node("tool_node", tool_node)
+builder.add_edge(START, "llm_call")
+builder.add_conditional_edges("llm_call", should_continue, ["tool_node", END])
+builder.add_edge("tool_node", "llm_call")  # 回边 = 循环
+agent = builder.compile()</code></pre>
+        </div>
+
+        <div class="code-card" data-code-title="自定义 reducer (keep_max) 与 Annotated 便签" data-chapter="StateGraph 专题">
+          <div class="code-header">
+            <div class="code-meta"><span class="code-path">custom_reducer_annotated.py</span><span class="code-lang">python</span></div>
+            <div class="code-actions"><button class="code-btn copy-btn">复制</button><button class="code-btn fold-btn">折叠</button></div>
+          </div>
+          <pre class="code-body"><code>def keep_max(old: int, new: int) -> int:
+    return max(old, new)
+
+class State(TypedDict):
+    messages:  Annotated[list[AnyMessage], add_messages]  # 追加 + 按 ID 更新
+    logs:      Annotated[list[str], operator.add]          # 纯拼接
+    score:     Annotated[int, keep_max]                    # 取最大值
+    llm_calls: int                                        # 覆盖写</code></pre>
+        </div>
+
+        <div class="code-card" data-code-title="interrupt + Command(resume=...) 暂停恢复" data-chapter="StateGraph 专题">
+          <div class="code-header">
+            <div class="code-meta"><span class="code-path">interrupt_resume_example.py</span><span class="code-lang">python</span></div>
+            <div class="code-actions"><button class="code-btn copy-btn">复制</button><button class="code-btn fold-btn">折叠</button></div>
+          </div>
+          <pre class="code-body"><code>from langgraph.checkpoint.memory import InMemorySaver
+from langgraph.types import Command, interrupt
+
+def approval_node(state: State):
+    approved = interrupt("这笔订单要退款，是否批准？")
+    return {"approved": approved}
+
+graph = builder.compile(checkpointer=InMemorySaver())
+config = {"configurable": {"thread_id": "order-9001"}}
+r1 = graph.invoke({"approved": None}, config)       # 暂停，r1["__interrupt__"] 含问题
+r2 = graph.invoke(Command(resume=True), config)     # 恢复，r2["approved"] == True</code></pre>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 4. 第 31 章 ==================== -->
+    <section class="chapter-section" id="sec-ch31" data-title="第 31 章｜LangGraph State">
+      <div class="chapter-header">
+        <span class="chapter-kicker">Chapter 31</span>
+        <h2>第 31 章｜LangGraph State</h2>
+        <p class="chapter-sub">State 设计错了，后面每个节点都别扭；先定字段和合并规则。</p>
+      </div>
+
+      <div class="card" id="ch31-code" data-tags="code mapping">
+        <h3>💻 第 31 章核心代码（<code>app/langgraph_state/</code>）</h3>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>场景</th><th>推荐</th><th>原因</th></tr></thead>
+            <tbody>
+              <tr><td>Graph 内部流转</td><td><code>TypedDict</code></td><td>轻量、性能最好、Reducer 直观</td></tr>
+              <tr><td>API 边界输入 / 严格校验</td><td><code>Pydantic BaseModel</code></td><td>支持运行时校验、字段描述与默认值</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="code-card" data-code-title="自定义去重 merge_unique_list reducer" data-chapter="第 31 章">
+          <div class="code-header">
+            <div class="code-meta"><span class="code-path">app/langgraph_state/demo_04_state_reducer.py</span><span class="code-lang">python</span></div>
+            <div class="code-actions"><button class="code-btn copy-btn">复制</button><button class="code-btn fold-btn">折叠</button></div>
+          </div>
+          <pre class="code-body"><code>def merge_unique_list(old: list[str], new: list[str]) -> list[str]:
+    result = list(old)
+    for item in new:
+        if item not in result:
+            result.append(item)
+    return result
+
+class SourceState(TypedDict):
+    question: str
+    sources: Annotated[list[str], merge_unique_list]
+    answer: str</code></pre>
+        </div>
+
+        <div class="code-card" data-code-title="Input / Output Schema 与 Private State" data-chapter="第 31 章">
+          <div class="code-header">
+            <div class="code-meta"><span class="code-path">app/langgraph_state/demo_05_input_output_schema.py</span><span class="code-lang">python</span></div>
+            <div class="code-actions"><button class="code-btn copy-btn">复制</button><button class="code-btn fold-btn">折叠</button></div>
+          </div>
+          <pre class="code-body"><code>class InputState(TypedDict):
+    question: str
+
+class OverallState(TypedDict):
+    question: str
+    intent: str
+    answer: str
+    debug_info: str  # Private State，不暴露给外部
+
+class OutputState(TypedDict):
+    answer: str
+
+graph = StateGraph(OverallState, input_schema=InputState, output_schema=OutputState)</code></pre>
+        </div>
+
+        <div class="code-card" data-code-title="EcommerceAgentState 与 Human Confirm State" data-chapter="第 31 章">
+          <div class="code-header">
+            <div class="code-meta"><span class="code-path">app/langgraph_state/schemas.py &amp; demo_10_human_confirm_state.py</span><span class="code-lang">python</span></div>
+            <div class="code-actions"><button class="code-btn copy-btn">复制</button><button class="code-btn fold-btn">折叠</button></div>
+          </div>
+          <pre class="code-body"><code>class EcommerceAgentState(TypedDict):
+    user_question: str
+    messages: Annotated[list[AnyMessage], add_messages]
+    intent: Literal["general", "query_order", "logistics", "refund", "after_sales", "human_service", "unknown"]
+    order_id: str | None
+    order_info: dict | None
+    policy_answer: str | None
+    sources: Annotated[list[dict], operator.add]
+    risk_level: Literal["low", "medium", "high"]
+    need_human_confirm: bool
+    pending_action: str | None
+    tool_calls: Annotated[list[dict], operator.add]
+    logs: Annotated[list[str], operator.add]
+    errors: Annotated[list[str], operator.add]
+    final_answer: str
+    is_finished: bool</code></pre>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 5. 第 32 章 ==================== -->
+    <section class="chapter-section" id="sec-ch32" data-title="第 32 章｜LangGraph Node 与 Edge">
+      <div class="chapter-header">
+        <span class="chapter-kicker">Chapter 32</span>
+        <h2>第 32 章｜LangGraph Node 与 Edge</h2>
+        <p class="chapter-sub">节点写小、边写清，图才既能跑又能改。</p>
+      </div>
+
+      <div class="card" id="ch32-code" data-tags="code">
+        <h3>💻 第 32 章核心代码（<code>app/langgraph_node_edge/</code>）</h3>
+        <div class="code-card" data-code-title="LLM Node / Tool Node / RAG Node" data-chapter="第 32 章">
+          <div class="code-header">
+            <div class="code-meta"><span class="code-path">demo_06_llm_node.py / demo_07_tool_node.py / demo_08_rag_node.py</span><span class="code-lang">python</span></div>
+            <div class="code-actions"><button class="code-btn copy-btn">复制</button><button class="code-btn fold-btn">折叠</button></div>
+          </div>
+          <pre class="code-body"><code>async def draft_answer_node(state: LLMNodeState) -> dict:
+    model = LangChainModelFactory.create(provider="deepseek", model="deepseek-chat", temperature=0.3)
+    resp = await model.ainvoke([SystemMessage(content="回答简洁。"), HumanMessage(content=state["user_question"])])
+    return {"draft_answer": str(resp.content)}
+
+async def query_order_tool_node(state: EcommerceNodeEdgeState) -> dict:
+    order_info = await mock_query_order(order_id=state["order_id"])
+    return {
+        "order_info": order_info,
+        "tool_calls": [{"name": "query_order", "args": {"order_id": state["order_id"]}, "success": True}],
+        "logs": [f"query_order：{order_info['status_text']}"],
+    }
+
+async def retrieve_policy_rag_node(state: EcommerceNodeEdgeState) -> dict:
+    policy = await mock_retrieve_policy(order_status=state["order_info"].get("status"))
+    return {"policy_query": policy["policy_query"], "policy_answer": policy["policy_answer"], "sources": policy["sources"]}</code></pre>
+        </div>
+
+        <div class="code-card" data-code-title="Error Node 异常处理 &amp; Loop Edge (recursion_limit)" data-chapter="第 32 章">
+          <div class="code-header">
+            <div class="code-meta"><span class="code-path">demo_09_error_node.py &amp; demo_10_loop_edge.py</span><span class="code-lang">python</span></div>
+            <div class="code-actions"><button class="code-btn copy-btn">复制</button><button class="code-btn fold-btn">折叠</button></div>
+          </div>
+          <pre class="code-body"><code>async def risky_tool_node(state: EcommerceNodeEdgeState) -> dict:
+    try:
+        if "异常" in state["user_question"]:
+            raise RuntimeError("模拟工具调用失败")
+        return {"final_answer": "工具调用成功。", "is_finished": True}
+    except Exception as exc:
+        return {"errors": [repr(exc)], "logs": ["risky_tool_node：工具调用失败"]}
+
+# Loop Edge 控制退出：
+def route_after_review(state: LoopState) -> Literal["refine", "finish"]:
+    return "refine" if state["review_result"] == "need_refine" else "finish"
+
+result = app.invoke(initial_state, config={"recursion_limit": 10})</code></pre>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 6. 第 33 章 ==================== -->
+    <section class="chapter-section" id="sec-ch33" data-title="第 33 章｜LangGraph Conditional Routing">
+      <div class="chapter-header">
+        <span class="chapter-kicker">Chapter 33</span>
+        <h2>第 33 章｜LangGraph Conditional Routing</h2>
+        <p class="chapter-sub">把所有「如果……就……」收进路由函数，图就从脚本变成了可控流程。</p>
+      </div>
+
+      <div class="card" id="ch33-code" data-tags="code">
+        <h3>💻 第 33 章核心代码（<code>app/langgraph_routing/</code>）</h3>
+        <div class="code-card" data-code-title="缺订单号 / 工具结果 / RAG 命中 / 统一 retrieve_policy 修正版" data-chapter="第 33 章">
+          <div class="code-header">
+            <div class="code-meta"><span class="code-path">app/langgraph_routing/demo_03 ~ demo_10</span><span class="code-lang">python</span></div>
+            <div class="code-actions"><button class="code-btn copy-btn">复制</button><button class="code-btn fold-btn">折叠</button></div>
+          </div>
+          <pre class="code-body"><code>def route_after_extract_order_id(state: RoutingState) -> Literal["ask_order_id", "query_order"]:
+    return "ask_order_id" if not state["order_id"] else "query_order"
+
+def route_after_query_order(state: RoutingState) -> Literal["success", "not_found", "error"]:
+    if state["tool_success"]: return "success"
+    if state["errors"] and "order_not_found" in state["errors"]: return "not_found"
+    return "error"
+
+def route_after_rag(state: RoutingState) -> Literal["answer_with_sources", "fallback"]:
+    return "answer_with_sources" if (state["rag_hit"] and state["sources"]) else "fallback"
+
+# ★ 推荐修正版：避免在 retrieve_policy 上挂两套条件路由
+def route_after_retrieve_policy(state: RoutingState) -> Literal["answer_policy", "assess_risk", "policy_fallback"]:
+    if not state["rag_hit"] or not state["sources"]:
+        return "policy_fallback"
+    return "assess_risk" if state["intent"] == "refund" else "answer_policy"</code></pre>
+        </div>
+
+        <div class="code-card" data-code-title="循环重试路由 (retry_count / max_retry)" data-chapter="第 33 章">
+          <div class="code-header">
+            <div class="code-meta"><span class="code-path">app/langgraph_routing/demo_08_loop_retry_routing.py</span><span class="code-lang">python</span></div>
+            <div class="code-actions"><button class="code-btn copy-btn">复制</button><button class="code-btn fold-btn">折叠</button></div>
+          </div>
+          <pre class="code-body"><code>def route_after_unstable_tool(state: RoutingState) -> Literal["retry", "success", "fallback"]:
+    if state["tool_success"]:
+        return "success"
+    if state["retry_count"] < state["max_retry"]:
+        return "retry"
+    return "fallback"</code></pre>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 7. 第 34 章 ==================== -->
+    <section class="chapter-section" id="sec-ch34" data-title="第 34 章｜LangGraph Persistence">
+      <div class="chapter-header">
+        <span class="chapter-kicker">Chapter 34</span>
+        <h2>第 34 章｜LangGraph Persistence</h2>
+        <p class="chapter-sub">没有持久化，就没有断点续跑、人工介入和多轮长任务。</p>
+      </div>
+
+      <div class="card" id="ch34-code" data-tags="code">
+        <h3>💻 第 34 章核心代码（<code>app/langgraph_persistence/</code>）</h3>
+        <div class="code-card" data-code-title="get_state / get_state_history / update_state" data-chapter="第 34 章">
+          <div class="code-header">
+            <div class="code-meta"><span class="code-path">demo_03 ~ demo_05</span><span class="code-lang">python</span></div>
+            <div class="code-actions"><button class="code-btn copy-btn">复制</button><button class="code-btn fold-btn">折叠</button></div>
+          </div>
+          <pre class="code-body"><code>snapshot = app.get_state(config)               # 查看当前最新 StateSnapshot
+history = list(app.get_state_history(config))  # 查看历史 checkpoint 列表
+app.update_state(config, {"order_id": "10002", "logs": ["manual_update：人工补充"]})</code></pre>
+        </div>
+
+        <div class="code-card" data-code-title="thread_id 规范 &amp; PostgresSaver / AsyncPostgresSaver" data-chapter="第 34 章">
+          <div class="code-header">
+            <div class="code-meta"><span class="code-path">service.py / demo_08 / demo_09</span><span class="code-lang">python</span></div>
+            <div class="code-actions"><button class="code-btn copy-btn">复制</button><button class="code-btn fold-btn">折叠</button></div>
+          </div>
+          <pre class="code-body"><code>def build_thread_id(tenant_id: str, user_id: str, conversation_id: str) -> str:
+    return f"{tenant_id}:{user_id}:{conversation_id}"
+
+# 生产异步版本（FastAPI 推荐）
+from langgraph.checkpoint.postgres.aio import AsyncPostgresSaver
+
+async with AsyncPostgresSaver.from_conn_string(DB_URI) as checkpointer:
+    await checkpointer.setup()  # 首次使用时建表
+    app = build_persistence_graph(checkpointer=checkpointer)
+    result = await app.ainvoke(create_initial_state("我的订单 10002 可以退款吗？"), config=config)</code></pre>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 8. 第 35 章 ==================== -->
+    <section class="chapter-section" id="sec-ch35" data-title="第 35 章｜LangGraph Human-in-the-loop">
+      <div class="chapter-header">
+        <span class="chapter-kicker">Chapter 35</span>
+        <h2>第 35 章｜LangGraph Human-in-the-loop</h2>
+        <p class="chapter-sub">HITL = <code>interrupt</code> 暂停 + <code>checkpointer</code> 存档 + <code>Command</code> 恢复，三者缺一不可。</p>
+      </div>
+
+      <div class="card" id="ch35-code" data-tags="code">
+        <h3>💻 第 35 章核心代码（<code>app/langgraph_hitl/</code>）</h3>
+        <div class="code-card" data-code-title="approve / reject / edit 三态决策 &amp; 人工输入校验" data-chapter="第 35 章">
+          <div class="code-header">
+            <div class="code-meta"><span class="code-path">demo_03_edit_payload.py &amp; demo_06_validate_human_input.py</span><span class="code-lang">python</span></div>
+            <div class="code-actions"><button class="code-btn copy-btn">复制</button><button class="code-btn fold-btn">折叠</button></div>
+          </div>
+          <pre class="code-body"><code>def validate_decision(decision: dict) -> list[str]:
+    errors = []
+    t = decision.get("type")
+    if t not in ["approve", "reject", "edit"]:
+        errors.append("type 必须是 approve / reject / edit")
+    if not decision.get("reviewer_id"):
+        errors.append("reviewer_id 不能为空")
+    if t == "edit":
+        ep = decision.get("edited_payload")
+        if not isinstance(ep, dict) or not isinstance(ep.get("amount"), int | float) or ep.get("amount") <= 0:
+            errors.append("edited_payload.amount 必须是大于 0 的数字")
+    return errors
+
+def human_review_node(state: HITLState) -> dict:
+    decision = interrupt({
+        "type": "refund_review",
+        "pending_action": state["pending_action"],
+        "pending_payload": state["pending_payload"],
+        "options": ["approve", "reject", "edit"],
+    })
+    return {"human_decision": decision}</code></pre>
+        </div>
+
+        <div class="code-card" data-code-title="HITL 审计日志表 SQL" data-chapter="第 35 章">
+          <div class="code-header">
+            <div class="code-meta"><span class="code-path">schema.sql</span><span class="code-lang">sql</span></div>
+            <div class="code-actions"><button class="code-btn copy-btn">复制</button><button class="code-btn fold-btn">折叠</button></div>
+          </div>
+          <pre class="code-body"><code>CREATE TABLE agent_human_reviews (
+    id BIGSERIAL PRIMARY KEY,
+    thread_id VARCHAR(255) NOT NULL,
+    conversation_id VARCHAR(255) NOT NULL,
+    reviewer_id VARCHAR(255) NOT NULL,
+    decision_type VARCHAR(32) NOT NULL,
+    reason TEXT,
+    original_payload JSONB,
+    edited_payload JSONB,
+    created_at TIMESTAMP NOT NULL DEFAULT NOW()
+);</code></pre>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 9. 第 36 章补充 ==================== -->
+    <section class="chapter-section" id="sec-ch36" data-title="第 36 章补充｜@dataclass 用法">
+      <div class="chapter-header">
+        <span class="chapter-kicker">Chapter 36 Supplement</span>
+        <h2>第 36 章补充｜@dataclass 用法</h2>
+        <p class="chapter-sub">用一行装饰器快速定义「只存数据」的内部上下文类，自动生成 <code>__init__</code>、<code>__repr__</code> 和 <code>__eq__</code>。</p>
+      </div>
+
+      <div class="card" id="ch36-code" data-tags="code mapping">
+        <h3>💻 @dataclass vs Pydantic BaseModel</h3>
+        <div class="grid-2" style="margin-bottom:10px;">
+          <div class="table-wrap" style="margin:0;">
+            <table>
+              <thead><tr><th>维度</th><th><code>dataclass</code></th><th>Pydantic <code>BaseModel</code></th></tr></thead>
+              <tbody>
+                <tr><td>主要用途</td><td>数据结构</td><td>数据校验 / 数据模型</td></tr>
+                <tr><td>强校验</td><td>❌</td><td>✅</td></tr>
+                <tr><td>适用场景</td><td>Agent 内部上下文</td><td>FastAPI 请求参数</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="code-card" style="margin:0;" data-code-title="@dataclass MemoryContext" data-chapter="第 36 章补充">
+            <div class="code-header">
+              <div class="code-meta"><span class="code-path">memory_context.py</span><span class="code-lang">python</span></div>
+              <div class="code-actions"><button class="code-btn copy-btn">复制</button><button class="code-btn fold-btn">折叠</button></div>
+            </div>
+            <pre class="code-body"><code>from dataclasses import dataclass
+
+@dataclass
+class MemoryContext:
+    user_id: str
+    tenant_id: str = "tenant_001"
+
+ctx = MemoryContext("user_001")
+print(ctx)  # MemoryContext(user_id='user_001', tenant_id='tenant_001')</code></pre>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 10. 交互速查区 ==================== -->
+    <section class="chapter-section" id="sec-ref" data-title="交互速查区｜API · Java 类比 · 常见坑">
+      <div class="chapter-header">
+        <span class="chapter-kicker">Reference Hub</span>
+        <h2>交互速查区｜核心 API · Java 类比 · 常见坑 · 代码资产总览</h2>
+        <p class="chapter-sub">所有高频概念、对照表与易错点集中检索。</p>
+      </div>
+
+      <div class="card" id="ref-api" data-tags="interactive core">
+        <h3>📖 核心 API 与概念速查表（27 项）</h3>
+        <input type="text" class="table-search" data-target="apiTable" placeholder="过滤 API（如 add_messages / interrupt / thread_id）..." />
+        <div class="table-wrap">
+          <table id="apiTable">
+            <thead><tr><th>API / 概念</th><th>大白话作用</th><th>章节</th></tr></thead>
+            <tbody id="apiBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card" id="ref-java" data-tags="interactive mapping">
+        <h3>☕ Java / 工作流类比总表（11 项）</h3>
+        <input type="text" class="table-search" data-target="javaTable" placeholder="过滤类比（如 XOR / ServiceTask / processInstanceId）..." />
+        <div class="table-wrap">
+          <table id="javaTable">
+            <thead><tr><th>LangGraph</th><th>Java / 工作流对应物</th><th>一句话</th></tr></thead>
+            <tbody id="javaBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card" id="ref-pitfalls" data-tags="interactive pitfall">
+        <h3>🚨 常见坑速查表（14 项）</h3>
+        <input type="text" class="table-search" data-target="pitfallTable" placeholder="过滤报错或章节（如 compile / reducer / InMemorySaver）..." />
+        <div class="table-wrap">
+          <table id="pitfallTable">
+            <thead><tr><th>常见现象 / 坑</th><th>原因与修法</th><th>类型</th></tr></thead>
+            <tbody id="pitfallBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card" id="ref-assets" data-tags="code interactive">
+        <h3>🗂️ 代码资产总览</h3>
+        <input type="text" class="table-search" id="assetSearch" placeholder="按章节、文件名或代码内容过滤..." />
+        <div id="assetList"></div>
+      </div>
+    </section>
+
+  </main>
+
+  <div class="toast" id="toast">已复制到剪贴板</div>
+
+  <script>
+    (function () {
+      "use strict";
+
+      const DECISIONS = [
+        { k: "lcel", label: "线性 Prompt→Model→Parser", rec: "LangChain Chain (LCEL)", why: "一条直线、无回路、无需暂停，LCEL 最轻最直观。", api: "ChatPromptTemplate | ChatModel | OutputParser" },
+        { k: "simple_tool", label: "简单工具调用", rec: "LangChain create_agent", why: "一行构建预置 ReAct 循环，快速验证原型。", api: "create_agent(model, tools, system_prompt)" },
+        { k: "fixed_steps", label: "多步骤固定流程", rec: "LangGraph StateGraph", why: "显式拆成多个 Node + 普通 Edge，单测与观测清晰。", api: "StateGraph · add_node · add_edge · compile" },
+        { k: "resume", label: "缺参数追问 / 断点续聊", rec: "LangGraph StateGraph + Checkpointer", why: "需要跨轮保存 intent/waiting_for 状态，用户补充后继续。", api: "InMemorySaver / AsyncPostgresSaver · thread_id" },
+        { k: "hitl", label: "高风险退款人工审批", rec: "LangGraph HITL (interrupt)", why: "高风险动作必须暂停等人 approve/reject/edit，再从断点恢复。", api: "interrupt() · Command(resume=...) · checkpointer" },
+        { k: "multi", label: "多 Agent 协作", rec: "LangGraph StateGraph", why: "多个 Agent 各自作为节点，通过共享 State 与条件边协作。", api: "StateGraph · add_conditional_edges · Reducer" }
+      ];
+
+      const API_LIST = [
+        ["StateGraph", "图构建器，先声明图纸，compile 后才能 invoke", "29/30"],
+        ["State", "整张图共享的「记事本」，节点只返回局部更新", "29–31"],
+        ["TypedDict", "推荐的轻量 State 定义方式（无运行时校验）", "31"],
+        ["Pydantic BaseModel", "带运行时校验的模型，适合 API 边界", "31/36"],
+        ["MessagesState", "内置 messages 字段和 add_messages 的预置 State", "30/31"],
+        ["add_messages", "消息列表专用 reducer：追加 + 按 ID 更新", "30/31"],
+        ["operator.add", "纯列表拼接 reducer（不能按 ID 更新）", "30/专题"],
+        ["Annotated", "给类型贴便签，框架通过 meta[-1] 读取 reducer", "专题/30"],
+        ["Node", "读取 State 并返回 Partial<State> 的 Python 函数", "29–32"],
+        ["Edge", "节点之间的箭头，决定固定执行顺序", "29–32"],
+        ["START / END", "虚拟入口与终止标记节点", "29–32"],
+        ["add_conditional_edges", "条件边：按路由函数返回值动态选下一个节点", "29/32/33"],
+        ["Literal", "限定路由函数所有可能返回值，让图可视化准确", "32/33"],
+        ["path_map", "路由 key 到真实节点名的映射字典", "32/33"],
+        ["Command", "同时更新状态并 goto，或用于 resume 中断", "30/33/35"],
+        ["InMemorySaver", "内存版 checkpointer（仅限开发调试，重启即丢）", "30/34"],
+        ["PostgresSaver", "生产同步版 PostgreSQL checkpointer", "34"],
+        ["AsyncPostgresSaver", "生产异步版 PostgreSQL checkpointer（FastAPI 首选）", "34"],
+        ["thread_id", "区分会话线的唯一 ID，推荐 tenant:user:conv", "30/34"],
+        ["RunnableConfig", "传递 thread_id/user_id/trace_id 的运行上下文", "30/31/32"],
+        ["get_state", "查看 thread 当前最新 StateSnapshot", "34"],
+        ["get_state_history", "查看历史 checkpoint 列表（Time Travel 基础）", "34"],
+        ["update_state", "人工修正 thread 的 State", "34"],
+        ["interrupt", "在节点内部暂停图执行，抛出待审批信息", "35/专题"],
+        ["stream_mode", "updates 吐增量更新，values 吐完整 State，messages 吐 token", "30/专题"],
+        ["recursion_limit", "限制图最大执行步数，防止死循环", "30/32/33"],
+        ["@dataclass", "快速定义只存数据的内部上下文类（自动 init/repr/eq）", "36 补充"]
+      ];
+
+      const JAVA_MAP = [
+        ["State (TypedDict)", "流程变量表 / Map<String,Object> context", "全局共享的数据"],
+        ["Node", "ServiceTask / @Service 方法", "干活的一步"],
+        ["Edge", "SequenceFlow（顺序流）", "固定走向"],
+        ["add_conditional_edges", "排他网关（XOR Gateway）", "按条件选下一节点"],
+        ["START / END", "开始事件 / 结束事件", "虚拟入口与出口"],
+        ["reducer", "upsert / merge 策略", "决定重复写同一 key 怎么办"],
+        ["compile()", "部署流程定义（deploy）", "图纸 → 可跑的对象"],
+        ["thread_id", "processInstanceId", "一个会话 / 流程实例"],
+        ["checkpointer", "ACT_RU_* 持久化表", "存快照、可恢复"],
+        ["interrupt()", "UserTask 人工任务", "停下来等人审批"],
+        ["super-step", "BPMN 一轮 token 推进", "一批并行节点同时跑完"]
+      ];
+
+      const PITFALLS = [
+        ["忘记 compile() 直接 invoke", "StateGraph 只是构建器，必须 app = graph.compile()", "构建"],
+        ["list 字段没挂 reducer", "默认覆盖写入，应挂 Annotated[list[str], operator.add]", "State"],
+        ["messages 不用 add_messages", "普通 operator.add 无法按 ID 更新历史消息", "State"],
+        ["Node 返回完整 State", "契约是 State -> Partial<State>，只返回要改的字段", "Node"],
+        ["静态边和条件边混用", "同一节点不要同时挂 add_edge 和 add_conditional_edges", "Edge"],
+        ["Command 和普通边混用", "可能导致两个后续节点都执行", "路由"],
+        ["路由返回值与 path_map 不一致", "用 Literal 限定返回值并对齐 path_map", "路由"],
+        ["循环无退出条件", "必须用 retry_count / max_retry / recursion_limit 控制", "路由"],
+        ["thread_id 随意或共用", "会导致串用户或丢记忆，用 tenant:user:conv", "持久化"],
+        ["InMemorySaver 用于生产", "进程重启即丢，生产换 AsyncPostgresSaver", "持久化"],
+        ["PostgresSaver 忘记 setup()", "首次使用必须调用 setup() 建表", "持久化"],
+        ["interrupt 前执行非幂等副作用", "恢复时节点会从头重跑，副作用应放恢复之后", "HITL"],
+        ["人工输入未校验", "resume 输入必须校验 type / reviewer_id / amount", "HITL"],
+        ["审批接口无权限控制", "resume approve 必须做角色权限校验与审计日志", "安全"]
+      ];
+
+      // Syntax Highlighter
+      function hl(text, lang) {
+        let s = text.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+        if (lang === "bash") return s.replace(/(#[^\n]*)/g,'<span class="tok-com">$1</span>').replace(/("[^"]*")/g,'<span class="tok-str">$1</span>');
+        if (lang === "sql") return s.replace(/\b(CREATE|TABLE|PRIMARY|KEY|NOT|NULL|DEFAULT|BIGSERIAL|VARCHAR|TEXT|JSONB|TIMESTAMP|NOW)\b/gi,'<span class="tok-kw">$1</span>');
+        return s
+          .replace(/(#[^\n]*)/g,'<span class="tok-com">$1</span>')
+          .replace(/("""[\s\S]*?"""|"[^"\n]*"|'[^'\n]*')/g,'<span class="tok-str">$1</span>')
+          .replace(/(@[a-zA-Z_][a-zA-Z0-9_\.]*)/g,'<span class="tok-dec">$1</span>')
+          .replace(/\b(from|import|def|async|await|class|return|if|elif|else|for|in|try|except|raise|as|with|None|True|False|and|or|not)\b/g,'<span class="tok-kw">$1</span>')
+          .replace(/\b(\d+(?:\.\d+)?)\b/g,'<span class="tok-num">$1</span>');
+      }
+      document.querySelectorAll(".code-card").forEach(card => {
+        const c = card.querySelector("code");
+        const lang = (card.querySelector(".code-lang")?.textContent || "python").trim().toLowerCase();
+        if (c) c.innerHTML = hl(c.textContent, lang);
+      });
+
+      // Decision Helper
+      const dBtns = document.getElementById("decisionBtns");
+      const dRes = document.getElementById("decisionResult");
+      function renderDecision(k) {
+        const item = DECISIONS.find(x => x.k === k) || DECISIONS[0];
+        document.querySelectorAll(".decision-btn").forEach(b => b.classList.toggle("active", b.dataset.k === item.k));
+        dRes.innerHTML = `<div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:6px;"><strong>推荐方案：</strong><span class="badge purple">${item.rec}</span></div><div style="font-size:13px;color:var(--text-muted);margin-bottom:6px;"><strong>原因：</strong>${item.why}</div><div style="font-size:12.5px;"><strong>核心 API：</strong><code>${item.api}</code></div>`;
+      }
+      DECISIONS.forEach(item => {
+        const b = document.createElement("button");
+        b.className = "decision-btn"; b.dataset.k = item.k; b.textContent = item.label;
+        b.addEventListener("click", () => renderDecision(item.k));
+        dBtns.appendChild(b);
+      });
+      renderDecision("hitl");
+
+      // Tables
+      const apiBody = document.getElementById("apiBody");
+      API_LIST.forEach(([a, d, c]) => {
+        const tr = document.createElement("tr");
+        tr.innerHTML = `<td><code>${a}</code></td><td>${d}</td><td><span class="badge">${c}</span></td>`;
+        apiBody.appendChild(tr);
+      });
+      const javaBody = document.getElementById("javaBody");
+      JAVA_MAP.forEach(([lg, jv, desc]) => {
+        const tr = document.createElement("tr");
+        tr.innerHTML = `<td><code>${lg}</code></td><td><strong>${jv}</strong></td><td>${desc}</td>`;
+        javaBody.appendChild(tr);
+      });
+      const pitfallBody = document.getElementById("pitfallBody");
+      PITFALLS.forEach(([p, fix, cat]) => {
+        const tr = document.createElement("tr");
+        tr.innerHTML = `<td><strong>${p}</strong></td><td>${fix}</td><td><span class="badge orange">${cat}</span></td>`;
+        pitfallBody.appendChild(tr);
+      });
+
+      // Code Assets
+      const allCodeCards = Array.from(document.querySelectorAll("#mainContent .code-card"));
+      document.getElementById("statCodeCount").textContent = allCodeCards.length;
+      const assetList = document.getElementById("assetList");
+      allCodeCards.forEach((card, idx) => {
+        const path = card.querySelector(".code-path")?.textContent || "code";
+        const title = card.dataset.codeTitle || path;
+        const ch = card.dataset.chapter || "";
+        const targetId = (card.closest(".card") || card.closest(".chapter-section"))?.id || "sec-overview";
+        const div = document.createElement("div");
+        div.className = "mini-card asset-item";
+        div.style.marginBottom = "8px";
+        div.dataset.search = (title + " " + path + " " + ch + " " + card.innerText).toLowerCase();
+        div.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;"><div><span class="badge blue">${ch}</span><strong style="margin-left:6px;font-size:13px;">${title}</strong><code style="margin-left:6px;font-size:11.5px;color:var(--text-muted);">${path}</code></div><div style="display:flex;gap:6px;"><a href="#${targetId}" class="btn">定位章节</a><button class="btn asset-copy-btn" data-idx="${idx}">复制代码</button></div></div>`;
+        assetList.appendChild(div);
+      });
+      document.getElementById("assetSearch").addEventListener("input", e => {
+        const q = e.target.value.trim().toLowerCase();
+        document.querySelectorAll(".asset-item").forEach(el => el.style.display = !q || el.dataset.search.includes(q) ? "" : "none");
+      });
+
+      // Copy & Fold
+      const toast = document.getElementById("toast");
+      function showToast(msg) { toast.textContent = msg; toast.classList.add("show"); setTimeout(() => toast.classList.remove("show"), 1500); }
+      function copyText(text, btn) {
+        const ta = document.createElement("textarea");
+        ta.value = text; ta.style.position = "fixed"; ta.style.left = "-9999px";
+        document.body.appendChild(ta); ta.select();
+        try {
+          document.execCommand("copy");
+          if (btn) { const o = btn.textContent; btn.textContent = "已复制"; btn.classList.add("copied"); setTimeout(() => { btn.textContent = o; btn.classList.remove("copied"); }, 1200); }
+          showToast("已复制到剪贴板");
+        } catch (err) { showToast("复制失败，请手动复制"); }
+        document.body.removeChild(ta);
+      }
+      document.addEventListener("click", e => {
+        if (e.target.classList.contains("copy-btn")) copyText(e.target.closest(".code-card")?.querySelector("code")?.textContent || "", e.target);
+        else if (e.target.classList.contains("fold-btn")) {
+          const c = e.target.closest(".code-card"); c.classList.toggle("collapsed");
+          e.target.textContent = c.classList.contains("collapsed") ? "展开" : "折叠";
+        } else if (e.target.classList.contains("asset-copy-btn")) {
+          copyText(allCodeCards[Number(e.target.dataset.idx)]?.querySelector("code")?.textContent || "", e.target);
+        }
+      });
+
+      let allCollapsed = false;
+      const toggleAllBtn = document.getElementById("toggleAllCodeBtn");
+      toggleAllBtn.addEventListener("click", () => {
+        allCollapsed = !allCollapsed;
+        document.querySelectorAll(".code-card").forEach(c => {
+          c.classList.toggle("collapsed", allCollapsed);
+          const fb = c.querySelector(".fold-btn"); if (fb) fb.textContent = allCollapsed ? "展开" : "折叠";
+        });
+        toggleAllBtn.textContent = allCollapsed ? "展开全部代码" : "折叠全部代码";
+      });
+
+      // Sidebar & Scroll Spy
+      const sidebar = document.getElementById("sidebar");
+      const sections = Array.from(document.querySelectorAll(".chapter-section"));
+      sections.forEach(sec => {
+        const g = document.createElement("div"); g.className = "nav-group";
+        const b = document.createElement("button"); b.className = "nav-group-btn";
+        b.innerHTML = `<span>${sec.dataset.title}</span><span style="font-size:11px;color:var(--text-faint);">▾</span>`;
+        b.addEventListener("click", () => { g.classList.toggle("collapsed"); sec.scrollIntoView({ behavior: "smooth" }); });
+        const sub = document.createElement("div"); sub.className = "nav-sub";
+        sec.querySelectorAll(".card[id]").forEach(c => {
+          const h3 = c.querySelector("h3"); if (!h3) return;
+          const a = document.createElement("a"); a.className = "nav-link"; a.href = "#" + c.id;
+          a.textContent = h3.textContent.replace(/\s+/g," ").trim().slice(0, 26);
+          a.addEventListener("click", () => { if (window.innerWidth <= 960) sidebar.classList.remove("open"); });
+          sub.appendChild(a);
+        });
+        g.appendChild(b); g.appendChild(sub); sidebar.appendChild(g);
+      });
+      const navLinks = Array.from(document.querySelectorAll(".nav-link"));
+      const spy = new IntersectionObserver(entries => {
+        entries.forEach(en => { if (en.isIntersecting) navLinks.forEach(a => a.classList.toggle("active", a.getAttribute("href") === "#" + en.target.id)); });
+      }, { rootMargin: "-25% 0px -65% 0px" });
+      document.querySelectorAll(".card[id]").forEach(c => spy.observe(c));
+
+      // Theme & Mobile Menu
+      const themeBtn = document.getElementById("themeBtn");
+      themeBtn.addEventListener("click", () => {
+        const html = document.documentElement;
+        const dark = html.getAttribute("data-theme") === "dark";
+        html.setAttribute("data-theme", dark ? "light" : "dark");
+        themeBtn.textContent = dark ? "🌙 深色" : "☀️ 浅色";
+      });
+      document.getElementById("menuBtn").addEventListener("click", () => sidebar.classList.toggle("open"));
+
+      // Table Search
+      document.querySelectorAll(".table-search[data-target]").forEach(inp => {
+        inp.addEventListener("input", () => {
+          const q = inp.value.trim().toLowerCase();
+          document.querySelectorAll(`#${inp.dataset.target} tbody tr`).forEach(tr => tr.style.display = !q || tr.innerText.toLowerCase().includes(q) ? "" : "none");
+        });
+      });
+
+      // Global Search & Filter Pills
+      const globalSearch = document.getElementById("globalSearch");
+      const searchClear = document.getElementById("searchClear");
+      const searchStatus = document.getElementById("searchStatus");
+      let activeFilter = "all";
+      function applyFilters() {
+        const q = globalSearch.value.trim().toLowerCase();
+        searchClear.style.display = q ? "block" : "none";
+        let shown = 0;
+        sections.forEach(sec => {
+          let has = false;
+          sec.querySelectorAll("[data-tags]").forEach(el => {
+            const tags = (el.dataset.tags || "").split(/\s+/);
+            const ok = (activeFilter === "all" || tags.includes(activeFilter)) && (!q || el.innerText.toLowerCase().includes(q));
+            el.classList.toggle("hidden-by-filter", !ok);
+            if (ok) { has = true; shown++; }
+          });
+          sec.classList.toggle("hidden-by-search", !has);
+        });
+        searchStatus.textContent = q ? `搜索 "${globalSearch.value.trim()}" · 匹配 ${shown} 个模块` : `筛选：${document.querySelector(".pill.active")?.textContent} · ${shown} 个模块`;
+      }
+      globalSearch.addEventListener("input", applyFilters);
+      searchClear.addEventListener("click", () => { globalSearch.value = ""; applyFilters(); });
+      document.querySelectorAll(".pill").forEach(p => {
+        p.addEventListener("click", () => {
+          document.querySelectorAll(".pill").forEach(x => x.classList.remove("active"));
+          p.classList.add("active"); activeFilter = p.dataset.filter; applyFilters();
+        });
+      });
+      applyFilters();
+    })();
+  </script>
+</body>
+</html>
