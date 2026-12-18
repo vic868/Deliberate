@@ -360,13 +360,14 @@
         "y": 39,
         "width": 1743,
         "height": 1130,
-        "maximize": false,
+        "maximize": true,
         "zoom": 0
       }
     ]
   },
   "active": "cbd20d16adbf3456",
   "lastOpenFiles": [
+    "18-LangChain/7分钟搞懂 LangChain4j 多 Agent 编排：Sequence_Loop_Parallel_Supervisor 一次讲透.md",
     "deliberate-vue/src/views/LangChainSceneView.vue",
     "deliberate-vue/__unconfig_vite.config.ts",
     "deliberate-vue/src/data/langchainScene.ts",
@@ -387,7 +388,6 @@
     "18-LangChain/langchain_rag_3d.html",
     "deliberate-vue/src/components/gemini-code-1797510188266.txt",
     "deliberate-vue/src/views/LangChainView.vue",
-    "deliberate-vue/src/data/langchain.ts",
     "18-LangChain/10-网上精选 中间件执行语义与工程化.md",
     "3-mq/2-Kafka/0-概念脑图.excalidraw.md",
     "1-java/1-juc/虚拟线程凭什么扛住万级并发.md",
