@@ -122,7 +122,8 @@
       }
     ],
     "direction": "horizontal",
-    "width": 341.1171875
+    "width": 341.1171875,
+    "collapsed": true
   },
   "right": {
     "id": "a9504c882bd2a911",
@@ -286,8 +287,7 @@
       }
     ],
     "direction": "horizontal",
-    "width": 768.3984375,
-    "collapsed": true
+    "width": 768.3984375
   },
   "left-ribbon": {
     "hiddenItems": {
@@ -378,10 +378,17 @@
   },
   "active": "ac5c4c7814dd20c7",
   "lastOpenFiles": [
+    "18-LangChain/Markdown 图像_5.md",
+    "18-LangChain/langchain.excalidraw.md",
+    "18-LangChain/Markdown 图像_4.md",
+    "18-LangChain/Markdown 图像_3.md",
+    "18-LangChain/Markdown 图像_2.md",
+    "18-LangChain/Markdown 图像_1.md",
+    "18-LangChain/Markdown 图像_0.md",
+    "18-LangChain/Markdown 图像.md",
     "Pasted image 20261218112216.png",
     "Pasted image 20261218111602.png",
     "6-ai/LLM大模型Agent应用开发实战课程/05-第39章起 RAG企业知识库/RAG.excalidraw.md",
-    "18-LangChain/langchain.excalidraw.md",
     "6-ai/0.1-langchain/4-AI Agent 组成与执行步骤全景.drawio",
     "18-LangChain/04.1-Retriever 检索器.md",
     "11-高并发高可用/0-高并发.excalidraw.md",
@@ -415,15 +422,8 @@
     "2-redis/一次讲透Redis（详细整理版）.md",
     "deliberate-vue/node_modules/@rolldown/pluginutils/README.md",
     "deliberate-vue/node_modules/@babel/helper-module-transforms/README.md",
-    "deliberate-vue/node_modules/@babel/types/README.md",
-    "deliberate-vue/node_modules/@babel/parser/README.md",
-    "deliberate-vue/node_modules/@babel/parser/CHANGELOG.md",
-    "deliberate-vue/node_modules/@babel/helpers/README.md",
-    "deliberate-vue/node_modules/@babel/helper-create-class-features-plugin/README.md",
-    "deliberate-vue/node_modules/@vue/shared/README.md",
     "deliberate-vue/src/assets/logo.svg",
     "Pasted image 20261217104853.png",
-    "Pasted image 20261216233249.png",
     "8-spring/spring-logback/未命名.canvas",
     "未命名.canvas"
   ]
