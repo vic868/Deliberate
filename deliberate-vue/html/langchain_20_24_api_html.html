@@ -1,0 +1,2442 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LangChain 全景知识库（第 20–24 章 + API 速查手册）</title>
+  <style>
+    /* ===========================
+       1. Design Tokens & Themes
+       =========================== */
+    :root {
+      --bg: #f6f8fb;
+      --bg-elevated: #ffffff;
+      --bg-subtle: #eef2f7;
+      --bg-code: #0f172a;
+      --text: #1e293b;
+      --text-muted: #475569;
+      --text-faint: #64748b;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --primary: #2563eb;
+      --primary-soft: #eff6ff;
+      --primary-border: #bfdbfe;
+      --accent: #6366f1;
+
+      /* Obsidian Callouts */
+      --mark-bg: #fef08a;
+      --mark-text: #713f12;
+      --abs-bg: #eff6ff;
+      --abs-border: #3b82f6;
+      --abs-title: #1d4ed8;
+      --note-bg: #ecfdf5;
+      --note-border: #10b981;
+      --note-title: #047857;
+      --imp-bg: #eef2ff;
+      --imp-border: #6366f1;
+      --imp-title: #4338ca;
+      --warn-bg: #fff7ed;
+      --warn-border: #f97316;
+      --warn-title: #c2410c;
+      --succ-bg: #f0fdf4;
+      --succ-border: #22c55e;
+      --succ-title: #15803d;
+
+      --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
+      --shadow-md: 0 4px 12px rgba(15, 23, 42, 0.07);
+      --radius-sm: 6px;
+      --radius-md: 10px;
+      --radius-lg: 14px;
+      --header-h: 64px;
+      --sidebar-w: 290px;
+    }
+
+    [data-theme="dark"] {
+      --bg: #0b1120;
+      --bg-elevated: #111827;
+      --bg-subtle: #1e293b;
+      --bg-code: #020617;
+      --text: #e2e8f0;
+      --text-muted: #94a3b8;
+      --text-faint: #64748b;
+      --border: #1e293b;
+      --border-strong: #334155;
+      --primary: #60a5fa;
+      --primary-soft: rgba(59, 130, 246, 0.14);
+      --primary-border: rgba(96, 165, 250, 0.35);
+      --accent: #818cf8;
+
+      --mark-bg: rgba(250, 204, 21, 0.25);
+      --mark-text: #fde047;
+      --abs-bg: rgba(59, 130, 246, 0.12);
+      --abs-border: #3b82f6;
+      --abs-title: #93c5fd;
+      --note-bg: rgba(16, 185, 129, 0.12);
+      --note-border: #10b981;
+      --note-title: #6ee7b7;
+      --imp-bg: rgba(99, 102, 241, 0.14);
+      --imp-border: #818cf8;
+      --imp-title: #c7d2fe;
+      --warn-bg: rgba(249, 115, 22, 0.13);
+      --warn-border: #fb923c;
+      --warn-title: #fdba74;
+      --succ-bg: rgba(34, 197, 94, 0.12);
+      --succ-border: #4ade80;
+      --succ-title: #86efac;
+
+      --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3);
+      --shadow-md: 0 4px 16px rgba(0, 0, 0, 0.35);
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, sans-serif;
+      font-size: 15px;
+      line-height: 1.65;
+      overflow-x: hidden;
+    }
+
+    code, pre {
+      font-family: "JetBrains Mono", "Fira Code", "Cascadia Code", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    /* ===========================
+       2. Top Fixed Navigation
+       =========================== */
+    .topbar {
+      position: fixed;
+      top: 0; left: 0; right: 0;
+      min-height: var(--header-h);
+      background: var(--bg-elevated);
+      border-bottom: 1px solid var(--border);
+      box-shadow: var(--shadow-sm);
+      z-index: 100;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 18px;
+    }
+    .topbar-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+    .menu-btn {
+      display: none;
+      background: var(--bg-subtle);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 6px 10px;
+      cursor: pointer;
+      font-size: 15px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+      font-size: 16px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .brand-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 30px; height: 30px;
+      border-radius: 8px;
+      background: linear-gradient(135deg, #2563eb, #6366f1);
+      color: #fff;
+      font-size: 14px;
+      font-weight: 800;
+      flex-shrink: 0;
+    }
+    .topbar-center {
+      flex: 1 1 280px;
+      max-width: 460px;
+      display: flex;
+      align-items: center;
+      position: relative;
+    }
+    .search-input {
+      width: 100%;
+      padding: 8px 34px 8px 34px;
+      border-radius: 999px;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-subtle);
+      color: var(--text);
+      font-size: 13.5px;
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+    .search-input:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px var(--primary-soft);
+      background: var(--bg-elevated);
+    }
+    .search-icon {
+      position: absolute;
+      left: 12px;
+      color: var(--text-faint);
+      font-size: 13px;
+      pointer-events: none;
+    }
+    .search-clear {
+      position: absolute;
+      right: 10px;
+      border: none;
+      background: transparent;
+      color: var(--text-faint);
+      cursor: pointer;
+      font-size: 14px;
+      display: none;
+    }
+    .topbar-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .icon-btn {
+      background: var(--bg-subtle);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 6px 11px;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s;
+      white-space: nowrap;
+    }
+    .icon-btn:hover {
+      border-color: var(--primary);
+      color: var(--primary);
+    }
+
+    /* Filter Pills Bar */
+    .filter-bar {
+      position: fixed;
+      top: var(--header-h);
+      left: var(--sidebar-w);
+      right: 0;
+      background: var(--bg-elevated);
+      border-bottom: 1px solid var(--border);
+      padding: 8px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      z-index: 90;
+      overflow-x: auto;
+    }
+    .pills {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: nowrap;
+    }
+    .pill {
+      padding: 4px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--bg-subtle);
+      color: var(--text-muted);
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.15s;
+    }
+    .pill:hover { border-color: var(--primary); color: var(--primary); }
+    .pill.active {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+    .search-status {
+      font-size: 12px;
+      color: var(--text-faint);
+      white-space: nowrap;
+    }
+
+    /* ===========================
+       3. Layout: Sidebar & Main
+       =========================== */
+    .sidebar {
+      position: fixed;
+      top: var(--header-h);
+      left: 0;
+      bottom: 0;
+      width: var(--sidebar-w);
+      background: var(--bg-elevated);
+      border-right: 1px solid var(--border);
+      overflow-y: auto;
+      padding: 14px 12px 40px;
+      z-index: 95;
+      transition: transform 0.25s ease;
+    }
+    .nav-group { margin-bottom: 10px; }
+    .nav-group-btn {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 7px 10px;
+      border: none;
+      background: transparent;
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 700;
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      text-align: left;
+      transition: background 0.15s;
+    }
+    .nav-group-btn:hover { background: var(--bg-subtle); }
+    .nav-group-btn.active {
+      background: var(--primary-soft);
+      color: var(--primary);
+    }
+    .nav-sub {
+      margin: 2px 0 6px 10px;
+      padding-left: 10px;
+      border-left: 2px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .nav-group.collapsed .nav-sub { display: none; }
+    .nav-link {
+      display: block;
+      padding: 4px 8px;
+      font-size: 12.5px;
+      color: var(--text-muted);
+      text-decoration: none;
+      border-radius: var(--radius-sm);
+      transition: all 0.15s;
+      line-height: 1.4;
+    }
+    .nav-link:hover { color: var(--primary); background: var(--bg-subtle); }
+    .nav-link.active {
+      color: var(--primary);
+      background: var(--primary-soft);
+      font-weight: 600;
+    }
+    .nav-tag {
+      font-size: 10.5px;
+      padding: 1px 6px;
+      border-radius: 999px;
+      background: var(--bg-subtle);
+      color: var(--text-faint);
+      margin-left: 4px;
+      flex-shrink: 0;
+    }
+
+    .main {
+      margin-left: var(--sidebar-w);
+      padding: calc(var(--header-h) + 56px) 28px 80px;
+      max-width: 1180px;
+    }
+
+    /* ===========================
+       4. Cards, Typography, Callouts
+       =========================== */
+    .chapter-section {
+      margin-bottom: 42px;
+      scroll-margin-top: calc(var(--header-h) + 60px);
+    }
+    .chapter-header {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 20px 24px;
+      margin-bottom: 18px;
+      box-shadow: var(--shadow-sm);
+    }
+    .chapter-kicker {
+      display: inline-block;
+      font-size: 11.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--primary);
+      background: var(--primary-soft);
+      border: 1px solid var(--primary-border);
+      padding: 2px 9px;
+      border-radius: 999px;
+      margin-bottom: 8px;
+    }
+    .chapter-header h1, .chapter-header h2 {
+      margin: 0 0 6px;
+      font-size: 22px;
+      line-height: 1.3;
+    }
+    .chapter-sub {
+      margin: 0;
+      color: var(--text-muted);
+      font-size: 14px;
+    }
+
+    .card {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 18px 20px;
+      margin-bottom: 14px;
+      box-shadow: var(--shadow-sm);
+      scroll-margin-top: calc(var(--header-h) + 64px);
+    }
+    .card h3 {
+      margin: 0 0 10px;
+      font-size: 16.5px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .card h4 { margin: 12px 0 6px; font-size: 14.5px; }
+    .card p { margin: 6px 0; color: var(--text); }
+    .card ul, .card ol { margin: 6px 0; padding-left: 20px; }
+    .card li { margin-bottom: 4px; }
+
+    /* Highlight & Inline Code */
+    .hl {
+      background: var(--mark-bg);
+      color: var(--mark-text);
+      padding: 1px 5px;
+      border-radius: 4px;
+      font-weight: 600;
+    }
+    p code, li code, td code, .badge code {
+      background: var(--bg-subtle);
+      color: var(--primary);
+      padding: 1px 5px;
+      border-radius: 4px;
+      font-size: 0.88em;
+      border: 1px solid var(--border);
+    }
+
+    /* Search Match Highlight */
+    mark.search-hit {
+      background: #fde047;
+      color: #0f172a;
+      padding: 0 2px;
+      border-radius: 2px;
+    }
+
+    /* Obsidian Callouts */
+    .callout {
+      border-left: 4px solid var(--border-strong);
+      border-radius: 0 var(--radius-md) var(--radius-md) 0;
+      padding: 12px 16px;
+      margin: 12px 0;
+      font-size: 14px;
+    }
+    .callout-title {
+      font-weight: 700;
+      margin-bottom: 5px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .callout.abstract { background: var(--abs-bg); border-left-color: var(--abs-border); }
+    .callout.abstract .callout-title { color: var(--abs-title); }
+    .callout.note { background: var(--note-bg); border-left-color: var(--note-border); }
+    .callout.note .callout-title { color: var(--note-title); }
+    .callout.important { background: var(--imp-bg); border-left-color: var(--imp-border); }
+    .callout.important .callout-title { color: var(--imp-title); }
+    .callout.warning { background: var(--warn-bg); border-left-color: var(--warn-border); }
+    .callout.warning .callout-title { color: var(--warn-title); }
+    .callout.success { background: var(--succ-bg); border-left-color: var(--succ-border); }
+    .callout.success .callout-title { color: var(--succ-title); }
+
+    /* Grids */
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 14px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; }
+
+    .stat-card {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 14px 16px;
+      box-shadow: var(--shadow-sm);
+    }
+    .stat-value { font-size: 24px; font-weight: 800; color: var(--primary); line-height: 1.2; }
+    .stat-label { font-size: 12.5px; color: var(--text-muted); margin-top: 2px; }
+
+    .mini-card {
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 12px 14px;
+    }
+    .mini-card-title { font-weight: 700; font-size: 13.5px; margin-bottom: 4px; color: var(--text); }
+    .mini-card p { margin: 0; font-size: 13px; color: var(--text-muted); }
+
+    /* Badges */
+    .badges { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+    }
+    .badge.blue { background: var(--abs-bg); border-color: var(--primary-border); color: var(--abs-title); }
+    .badge.green { background: var(--note-bg); border-color: var(--note-border); color: var(--note-title); }
+    .badge.purple { background: var(--imp-bg); border-color: var(--imp-border); color: var(--imp-title); }
+    .badge.orange { background: var(--warn-bg); border-color: var(--warn-border); color: var(--warn-title); }
+
+    /* Tables */
+    .table-wrap { overflow-x: auto; margin: 10px 0; border: 1px solid var(--border); border-radius: var(--radius-md); }
+    table { width: 100%; border-collapse: collapse; font-size: 13.5px; background: var(--bg-elevated); }
+    th, td {
+      padding: 9px 12px;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+      vertical-align: top;
+    }
+    th {
+      background: var(--bg-subtle);
+      font-weight: 700;
+      font-size: 12.5px;
+      color: var(--text-muted);
+      white-space: nowrap;
+    }
+    tr:last-child td { border-bottom: none; }
+    tr:hover td { background: var(--primary-soft); }
+
+    /* Architecture Diagram Flow */
+    .arch-stack { display: flex; flex-direction: column; gap: 8px; margin: 12px 0; }
+    .arch-layer {
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-md);
+      padding: 10px 14px;
+      background: var(--bg-subtle);
+    }
+    .arch-layer-title { font-size: 12px; font-weight: 700; color: var(--text-muted); margin-bottom: 6px; text-transform: uppercase; }
+    .arch-nodes { display: flex; flex-wrap: wrap; gap: 8px; }
+    .arch-node {
+      background: var(--bg-elevated);
+      border: 1px solid var(--primary-border);
+      color: var(--text);
+      padding: 5px 11px;
+      border-radius: var(--radius-sm);
+      font-size: 12.5px;
+      font-weight: 600;
+      box-shadow: var(--shadow-sm);
+    }
+    .arch-node.core { border-color: var(--primary); color: var(--primary); }
+    .arch-node.graph { border-color: var(--accent); color: var(--imp-title); background: var(--imp-bg); }
+    .arch-arrow { text-align: center; font-size: 13px; color: var(--text-faint); line-height: 1; }
+
+    /* Flow Strip */
+    .flow-strip {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      margin: 10px 0;
+    }
+    .flow-step {
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-strong);
+      padding: 5px 10px;
+      border-radius: var(--radius-sm);
+      font-size: 12.5px;
+      font-weight: 600;
+    }
+    .flow-sep { color: var(--primary); font-weight: 800; }
+
+    /* Code Blocks */
+    .code-card {
+      margin: 12px 0;
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-md);
+      overflow: hidden;
+      background: var(--bg-code);
+      color: #e2e8f0;
+    }
+    .code-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 12px;
+      background: #1e293b;
+      border-bottom: 1px solid #334155;
+      font-size: 12px;
+      flex-wrap: wrap;
+    }
+    .code-meta { display: flex; align-items: center; gap: 8px; min-width: 0; }
+    .code-path {
+      color: #93c5fd;
+      font-family: "JetBrains Mono", monospace;
+      font-weight: 600;
+      word-break: break-all;
+    }
+    .code-lang {
+      background: #334155;
+      color: #cbd5e1;
+      padding: 1px 6px;
+      border-radius: 4px;
+      font-size: 11px;
+      text-transform: uppercase;
+    }
+    .code-actions { display: flex; align-items: center; gap: 6px; }
+    .code-btn {
+      background: #334155;
+      color: #e2e8f0;
+      border: 1px solid #475569;
+      border-radius: 5px;
+      padding: 3px 9px;
+      font-size: 11.5px;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+    .code-btn:hover { background: #475569; }
+    .code-btn.copied { background: #16a34a; border-color: #16a34a; color: #fff; }
+    .code-body {
+      padding: 12px 14px;
+      overflow-x: auto;
+      font-size: 12.5px;
+      line-height: 1.55;
+      margin: 0;
+    }
+    .code-card.collapsed .code-body { display: none; }
+
+    /* Lightweight Syntax Highlighting */
+    .tok-kw { color: #c084fc; font-weight: 600; }
+    .tok-str { color: #86efac; }
+    .tok-com { color: #64748b; font-style: italic; }
+    .tok-dec { color: #fbbf24; }
+    .tok-num { color: #f472b6; }
+    .tok-cls { color: #67e8f9; }
+
+    /* Invoke Interactive Decision Helper */
+    .invoke-panel {
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-md);
+      padding: 16px;
+      margin: 12px 0;
+    }
+    .invoke-btns { display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 12px; }
+    .invoke-btn {
+      padding: 6px 12px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-strong);
+      background: var(--bg-elevated);
+      color: var(--text);
+      font-family: "JetBrains Mono", monospace;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .invoke-btn:hover { border-color: var(--primary); color: var(--primary); }
+    .invoke-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .invoke-result {
+      background: var(--bg-elevated);
+      border: 1px solid var(--primary-border);
+      border-radius: var(--radius-md);
+      padding: 14px;
+    }
+
+    /* Hidden utility for filtering */
+    .hidden-by-filter, .hidden-by-search { display: none !important; }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      bottom: 22px;
+      right: 22px;
+      background: #0f172a;
+      color: #f8fafc;
+      padding: 9px 16px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      box-shadow: var(--shadow-md);
+      opacity: 0;
+      transform: translateY(10px);
+      pointer-events: none;
+      transition: all 0.2s;
+      z-index: 200;
+    }
+    .toast.show { opacity: 1; transform: translateY(0); }
+
+    /* Inline Filter Input for tables */
+    .table-search {
+      width: 100%;
+      max-width: 340px;
+      padding: 6px 12px;
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      background: var(--bg-subtle);
+      color: var(--text);
+      font-size: 13px;
+      margin-bottom: 8px;
+      outline: none;
+    }
+    .table-search:focus { border-color: var(--primary); background: var(--bg-elevated); }
+
+    /* Responsive */
+    @media (max-width: 960px) {
+      .menu-btn { display: inline-flex; }
+      .sidebar { transform: translateX(-100%); box-shadow: var(--shadow-md); }
+      .sidebar.open { transform: translateX(0); }
+      .filter-bar { left: 0; top: 108px; padding: 8px 14px; }
+      .main { margin-left: 0; padding: calc(var(--header-h) + 100px) 16px 60px; }
+      .topbar-center { order: 3; max-width: 100%; flex-basis: 100%; }
+    }
+  </style>
+</head>
+<body>
+  <!-- Fixed Top Navbar -->
+  <header class="topbar">
+    <div class="topbar-left">
+      <button class="menu-btn" id="menuBtn" aria-label="展开目录">☰</button>
+      <div class="brand">
+        <span class="brand-badge">LC</span>
+        <span>LangChain 全景知识库（第 20–24 章 + API 速查手册）</span>
+      </div>
+    </div>
+    <div class="topbar-center">
+      <span class="search-icon">🔍</span>
+      <input type="text" id="globalSearch" class="search-input" placeholder="全局搜索章节、概念、类名、代码、报错/坑点..." />
+      <button class="search-clear" id="searchClear" aria-label="清空搜索">✕</button>
+    </div>
+    <div class="topbar-right">
+      <button class="icon-btn" id="toggleAllCodeBtn">折叠全部代码</button>
+      <button class="icon-btn" id="themeBtn">🌙 深色</button>
+    </div>
+  </header>
+
+  <!-- Filter Pills -->
+  <nav class="filter-bar" aria-label="内容筛选">
+    <div class="pills" id="filterPills">
+      <button class="pill active" data-filter="all">全部</button>
+      <button class="pill" data-filter="core">核心重点</button>
+      <button class="pill" data-filter="code">代码汇总</button>
+      <button class="pill" data-filter="mapping">映射对比</button>
+      <button class="pill" data-filter="pitfall">易错避坑</button>
+      <button class="pill" data-filter="invoke">invoke 专题</button>
+    </div>
+    <div class="search-status" id="searchStatus">就绪 · 全部模块已展开</div>
+  </nav>
+
+  <!-- Left Collapsible Sidebar -->
+  <aside class="sidebar" id="sidebar"></aside>
+
+  <!-- Main Content -->
+  <main class="main" id="mainContent">
+
+    <!-- ==================== 0. 总览仪表盘 ==================== -->
+    <section class="chapter-section" id="sec-overview" data-title="总览仪表盘">
+      <div class="chapter-header">
+        <span class="chapter-kicker">Dashboard · 总览仪表盘</span>
+        <h1>LangChain 第 20–24 章 + API 速查手册 全景学习工作台</h1>
+        <p class="chapter-sub">按「为什么需要框架 → 核心架构 → Model & Message → Prompt → Structured Output → invoke 与 API 速查」整理，离线单文件可用。</p>
+        <div class="badges" style="margin-top:12px;">
+          <span class="badge blue">Python 3.12+</span>
+          <span class="badge blue">Pydantic v2</span>
+          <span class="badge purple">LangChain 1.3.x</span>
+          <span class="badge purple">langchain-core 1.5.x</span>
+          <span class="badge purple">langchain-openai 1.5.x</span>
+          <span class="badge green">LangGraph 1.2.x</span>
+        </div>
+      </div>
+
+      <!-- Quick Stats -->
+      <div class="grid-4" style="margin-bottom:14px;" data-tags="core">
+        <div class="stat-card"><div class="stat-value">5 + 1</div><div class="stat-label">核心章节（20–24）+ 速查手册</div></div>
+        <div class="stat-card"><div class="stat-value" id="statCodeCount">24</div><div class="stat-label">精选核心 Python 代码块</div></div>
+        <div class="stat-card"><div class="stat-value" id="statGlossaryCount">45+</div><div class="stat-label">中英对照 API 名词</div></div>
+        <div class="stat-card"><div class="stat-value">12+</div><div class="stat-label">高频参数与架构避坑条目</div></div>
+      </div>
+
+      <!-- Install Command -->
+      <div class="card" id="ov-install" data-tags="core code">
+        <h3>📦 课程统一版本口径与安装命令</h3>
+        <div class="callout note">
+          <div class="callout-title">💡 大白话</div>
+          文档里锁定主版本和次版本范围，代码包里用 <code>uv.lock</code> 锁定实际安装版本；很多 LangChain 报错本质都是版本不一致。
+        </div>
+        <div class="code-card" data-code-title="依赖安装命令（uv）" data-chapter="总览">
+          <div class="code-header">
+            <div class="code-meta"><span class="code-path">shell / pyproject.toml</span><span class="code-lang">bash</span></div>
+            <div class="code-actions"><button class="code-btn copy-btn">复制</button><button class="code-btn fold-btn">折叠</button></div>
+          </div>
+          <pre class="code-body"><code>uv add "langchain&gt;=1.3,&lt;1.4" \
+       "langchain-core&gt;=1.5,&lt;1.6" \
+       "langchain-openai&gt;=1.5,&lt;1.6" \
+       "langgraph&gt;=1.2,&lt;1.3"
+
+# 可选：后续使用第三方社区集成时再安装
+uv add "langchain-community&gt;=0.4,&lt;0.5"</code></pre>
+        </div>
+      </div>
+
+      <!-- Architecture Diagram -->
+      <div class="card" id="ov-arch" data-tags="core">
+        <h3>🏗️ LangChain 核心架构分层图（从底向上）</h3>
+        <div class="arch-stack">
+          <div class="arch-layer">
+            <div class="arch-layer-title">复杂编排层（状态机 / 持久化 / 人工介入）</div>
+            <div class="arch-nodes">
+              <span class="arch-node graph">LangGraph（StateGraph · Node · Edge · Checkpoint · Human-in-the-loop）</span>
+            </div>
+          </div>
+          <div class="arch-arrow">▲ 构建在之上</div>
+          <div class="arch-layer">
+            <div class="arch-layer-title">决策循环层</div>
+            <div class="arch-nodes">
+              <span class="arch-node core">Agent（模型 + 工具 + 决策循环）</span>
+            </div>
+          </div>
+          <div class="arch-arrow">▲ 组合调用</div>
+          <div class="arch-layer">
+            <div class="arch-layer-title">能力扩展层</div>
+            <div class="arch-nodes">
+              <span class="arch-node">Tool（@tool / StructuredTool）</span>
+              <span class="arch-node">Retriever（query → list[Document]）</span>
+              <span class="arch-node">Callback / Tracing / LangSmith</span>
+            </div>
+          </div>
+          <div class="arch-arrow">▲ 基础组件层</div>
+          <div class="arch-layer">
+            <div class="arch-layer-title">核心四件套（Prompt | Model | Parser）</div>
+            <div class="arch-nodes">
+              <span class="arch-node">Message（System / Human / AI / Tool）</span>
+              <span class="arch-node">Prompt（ChatPromptTemplate / Placeholder）</span>
+              <span class="arch-node">Model（ChatModel / ChatOpenAI）</span>
+              <span class="arch-node">Parser（Str / Json / PydanticOutputParser）</span>
+            </div>
+          </div>
+          <div class="arch-arrow">▲ 统一协议</div>
+          <div class="arch-layer">
+            <div class="arch-layer-title">统一可执行协议 &amp; 组合语法</div>
+            <div class="arch-nodes">
+              <span class="arch-node core">Runnable（invoke · ainvoke · stream · astream · batch）</span>
+              <span class="arch-node core">LCEL 管道符 |</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Native <-> LangChain Mapping Table -->
+      <div class="card" id="ov-mapping" data-tags="mapping core">
+        <h3>🔄 前 19 章原生模块 ↔ LangChain / LangGraph 对应关系</h3>
+        <input type="text" class="table-search" data-target="mappingTable" placeholder="过滤映射表（如 Tool / Provider / Redis）..." />
+        <div class="table-wrap">
+          <table id="mappingTable">
+            <thead>
+              <tr><th>前 19 章原生模块</th><th>LangChain / LangGraph 对应</th><th>职责说明</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><code>BaseLLMProvider</code></td><td><code>ChatModel</code> / <code>ChatOpenAI</code></td><td>统一模型调用接口（<code>invoke</code> / <code>stream</code>）</td></tr>
+              <tr><td><code>LLMMessage</code></td><td><code>SystemMessage / HumanMessage / AIMessage / ToolMessage</code></td><td>将 role 字典对象化封装</td></tr>
+              <tr><td><code>PromptTemplate</code></td><td><code>ChatPromptTemplate</code></td><td>模板变量替换，渲染为 messages</td></tr>
+              <tr><td><code>PromptService</code></td><td>自建 Registry + <code>ChatPromptTemplate</code></td><td>保留业务版本管理，底层渲染交给框架</td></tr>
+              <tr><td><code>StructuredOutputService</code></td><td><code>OutputParser</code> / <code>with_structured_output</code></td><td>将输出转成经过校验的 Pydantic 对象</td></tr>
+              <tr><td><code>ToolDefinition</code></td><td><code>@tool</code> / <code>StructuredTool</code></td><td>函数名、docstring、参数 schema 转工具描述</td></tr>
+              <tr><td><code>ToolRegistry</code></td><td>tools list / 自建 Registry</td><td>维护可用工具清单</td></tr>
+              <tr><td><code>ToolExecutor</code></td><td>Agent tool execution + 自建权限控制</td><td>框架不替代权限、脱敏、高风险确认</td></tr>
+              <tr><td><code>ChatService</code></td><td><code>Chain</code> / <code>Runnable</code> 编排</td><td>管道式串联 Prompt → Model → Parser</td></tr>
+              <tr><td><code>ToolCallingService</code></td><td><code>Agent</code>（<code>create_agent</code>）</td><td>多轮思考与工具调用循环</td></tr>
+              <tr><td><code>RAGService</code></td><td><code>Retriever</code> + RAG Chain</td><td>检索文档片段并拼接至 Prompt</td></tr>
+              <tr><td><code>stream_chat</code></td><td><code>stream</code> / <code>astream</code></td><td>FastAPI 流式响应对接</td></tr>
+              <tr><td><code>trace_id + logger</code></td><td>Callback / Tracing / LangSmith / 自建日志</td><td>可观测性补充，保留企业日志</td></tr>
+              <tr><td><code>PostgreSQL / Redis / FastAPI Router</code></td><td>业务基础设施，<strong>不由 LangChain 替代</strong></td><td>持久化、缓存、限流、接口层仍由业务系统负责</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Learning Roadmap -->
+      <div class="card" id="ov-roadmap" data-tags="core">
+        <h3>🗺️ 第 20–28 章学习路线</h3>
+        <div class="flow-strip">
+          <span class="flow-step">第 20 章｜为什么需要 LangChain</span><span class="flow-sep">→</span>
+          <span class="flow-step">第 21 章｜核心架构</span><span class="flow-sep">→</span>
+          <span class="flow-step">第 22 章｜Model 与 Message</span><span class="flow-sep">→</span>
+          <span class="flow-step">第 23 章｜Prompt</span><span class="flow-sep">→</span>
+          <span class="flow-step">第 24 章｜Structured Output</span><span class="flow-sep">→</span>
+          <span class="flow-step">第 25 章｜Tool</span><span class="flow-sep">→</span>
+          <span class="flow-step">第 26 章｜Agent</span><span class="flow-sep">→</span>
+          <span class="flow-step">第 27 章｜RAG</span><span class="flow-sep">→</span>
+          <span class="flow-step">第 28 章｜Agent + RAG</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 1. 第 20 章 ==================== -->
+    <section class="chapter-section" id="sec-ch20" data-title="第 20 章｜为什么需要 LangChain">
+      <div class="chapter-header">
+        <span class="chapter-kicker">Chapter 20</span>
+        <h2>第 20 章｜为什么需要 LangChain</h2>
+        <p class="chapter-sub">先手写再学框架，才知道它替你做了什么；出问题时能定位到层，而不是只会调 API。</p>
+      </div>
+
+      <div class="callout abstract" data-tags="core">
+        <div class="callout-title">📌 本章重点</div>
+        <ul>
+          <li><span class="hl">原生开发的痛点是重复造轮子</span> — 模型适配、Prompt 组织、输出解析、工具调用、流程编排各写一遍。</li>
+          <li><span class="hl">LangChain 提供可组合的标准件</span> — 不是新魔法，是把前面手写的东西抽象成 Runnable。</li>
+          <li><span class="hl">不是所有场景都需要它</span> — 简单一问一答，直接调 API 更轻。</li>
+          <li><span class="hl">LangChain 管组件，LangGraph 管流程</span> — 复杂状态机、循环、人工介入交给后者。</li>
+        </ul>
+      </div>
+
+      <div class="callout note" data-tags="core">
+        <div class="callout-title">💡 大白话</div>
+        <strong>Runnable</strong>：LangChain 里所有能被 <code>invoke</code> 的组件的统一接口。
+      </div>
+
+      <!-- 5 Pain Points -->
+      <div class="card" id="ch20-pains" data-tags="core mapping">
+        <h3>😩 原生开发的 5 个重复痛点</h3>
+        <div class="grid-3">
+          <div class="mini-card"><div class="mini-card-title">1. 模型适配重复</div><p>base_url、api_key、响应结构、stream chunk、usage 每个厂商都要适配 → <code>ChatModel</code></p></div>
+          <div class="mini-card"><div class="mini-card-title">2. Prompt 组织重复</div><p>手工拼 messages 列表、变量替换 → <code>ChatPromptTemplate</code> / <code>MessagesPlaceholder</code></p></div>
+          <div class="mini-card"><div class="mini-card-title">3. 输出解析重复</div><p>Markdown JSON 提取、字段校验、重试修复 → <code>OutputParser</code> / <code>PydanticOutputParser</code></p></div>
+          <div class="mini-card"><div class="mini-card-title">4. 工具调用重复</div><p>手写 tool schema、解析 tool_calls、回传结果 → <code>@tool</code> / <code>StructuredTool</code></p></div>
+          <div class="mini-card"><div class="mini-card-title">5. 流程编排复杂</div><p>Prompt→模型→解析→工具循环代码越写越长 → <code>Runnable</code> / <code>LCEL (|)</code> / <code>Agent</code></p></div>
+        </div>
+      </div>
+
+      <!-- When to use vs not -->
+      <div class="card" id="ch20-when" data-tags="mapping core">
+        <h3>⚖️ 什么时候适合用 vs 不一定要用 LangChain</h3>
+        <div class="grid-2">
+          <div class="mini-card">
+            <div class="mini-card-title">✅ 适合使用</div>
+            <ul>
+              <li>需要快速接入多个模型</li>
+              <li>需要组合 Prompt + Model + Parser</li>
+              <li>需要做 RAG / 接 Retriever</li>
+              <li>需要工具调用与构建 Agent</li>
+              <li>需要复用社区生态或配合 LangGraph / LangSmith</li>
+            </ul>
+          </div>
+          <div class="mini-card">
+            <div class="mini-card-title">❌ 不一定要用</div>
+            <ul>
+              <li>只是简单调用一次模型（一问一答）</li>
+              <li>只有一个 Prompt、无 RAG / Agent / 工具</li>
+              <li>对依赖体积非常敏感</li>
+              <li>已经有成熟自研 Provider 架构</li>
+            </ul>
+          </div>
+        </div>
+        <div class="callout important" style="margin-top:12px;">
+          <div class="callout-title">🔀 LangChain vs LangGraph 边界</div>
+          <strong>LangChain</strong> 偏 LLM 应用组件与快速开发（Model / Prompt / Tool / Retriever / Parser）；<strong>LangGraph</strong> 偏复杂 Agent 状态图、可中断、可恢复、Human-in-the-loop、多 Agent 协作。
+        </div>
+      </div>
+
+      <!-- 5 Myths -->
+      <div class="card" id="ch20-myths" data-tags="pitfall">
+        <h3>⚠️ 第 20 章常见 5 个误区</h3>
+        <div class="callout warning">
+          <div class="callout-title">避坑清单</div>
+          <ol>
+            <li><strong>以为 LangChain 是模型</strong>：它不生成答案，真正生成答案的还是 OpenAI / DeepSeek / Qwen / Ollama。</li>
+            <li><strong>以为用了框架就不用架构设计</strong>：权限、数据库、缓存、限流、审计、成本控制仍要自己设计。</li>
+            <li><strong>所有东西都塞进一个超长 Chain</strong>：难调试、难测试；业务逻辑留在 Service，LLM 编排用 Chain。</li>
+            <li><strong>不看底层 messages</strong>：system 没生效、history 丢失、tool 格式错，都要回到底层 <code>messages/role/tool_calls</code> 排错。</li>
+            <li><strong>忽略版本变化</strong>：务必固定依赖版本范围并提交 <code>uv.lock</code>。</li>
+          </ol>
+        </div>
+      </div>
+
+      <!-- Ch 20 Code -->
+      <div class="card" id="ch20-code" data-tags="code">
+        <h3>💻 第 20 章核心代码（<code>app/langchain_demo/</code>）</h3>
+
+        <div class="code-card" data-code-title="最小 ChatModel 与 Message 调用" data-chapter="第 20 章">
+          <div class="code-header">
+            <div class="code-meta"><span class="code-path">app/langchain_demo/01_basic_chat_model.py</span><span class="code-lang">python</span></div>
+            <div class="code-actions"><button class="code-btn copy-btn">复制</button><button class="code-btn fold-btn">折叠</button></div>
+          </div>
+          <pre class="code-body"><code>from langchain_core.messages import HumanMessage, SystemMessage
+from langchain_openai import ChatOpenAI
+from app.core.config import settings
+
+
+def create_deepseek_chat_model():
+    if not settings.deepseek_api_key:
+        raise RuntimeError("请先在 .env 中配置 DEEPSEEK_API_KEY")
+    return ChatOpenAI(
+        model="deepseek-chat",
+        api_key=settings.deepseek_api_key,
+        base_url=settings.deepseek_base_url,
+        temperature=0.7,
+    )
+
+
+def run_basic_chat():
+    model = create_deepseek_chat_model()
+    response = model.invoke("请用一句话解释什么是 LangChain。")
+    print("response type:", type(response))
+    print("content:", response.content)
+
+
+def run_chat_with_messages():
+    model = create_deepseek_chat_model()
+    messages = [
+        SystemMessage(content="你是一个专业 AI Agent 课程助教。"),
+        HumanMessage(content="LangChain 和直接调用大模型 API 有什么区别？"),
+    ]
+    response = model.invoke(messages)
+    print(response.content)</code></pre>
+        </div>
+
+        <div class="code-card" data-code-title="ChatPromptTemplate 示例" data-chapter="第 20 章">
+          <div class="code-header">
+            <div class="code-meta"><span class="code-path">app/langchain_demo/02_prompt_template.py</span><span class="code-lang">python</span></div>
+            <div class="code-actions"><button class="code-btn copy-btn">复制</button><button class="code-btn fold-btn">折叠</button></div>
+          </div>
+          <pre class="code-body"><code>from langchain_core.prompts import ChatPromptTemplate
+
+
+def run_prompt_template():
+    prompt = ChatPromptTemplate.from_messages([
+        ("system", "你是一个专业的 {role_name}，回答要简洁、准确。"),
+        ("human", "请解释一下：{question}"),
+    ])
+    result = prompt.invoke({
+        "role_name": "AI Agent 课程助教",
+        "question": "为什么需要 LangChain？",
+    })
+    print("prompt result type:", type(result))
+    for message in result.messages:
+        print(message.type, ":", message.content)</code></pre>
+        </div>
+
+        <div class="code-card" data-code-title="最小 Chain (prompt | model)" data-chapter="第 20 章">
+          <div class="code-header">
+            <div class="code-meta"><span class="code-path">app/langchain_demo/03_simple_chain.py</span><span class="code-lang">python</span></div>
+            <div class="code-actions"><button class="code-btn copy-btn">复制</button><button class="code-btn fold-btn">折叠</button></div>
+          </div>
+          <pre class="code-body"><code>from langchain_core.prompts import ChatPromptTemplate
+from langchain_openai import ChatOpenAI
+from app.core.config import settings
+
+
+def run_simple_chain():
+    prompt = ChatPromptTemplate.from_messages([
+        ("system", "你是一个专业 AI Agent 课程助教。"),
+        ("human", "请用三句话解释：{topic}"),
+    ])
+    model = ChatOpenAI(
+        model="deepseek-chat",
+        api_key=settings.deepseek_api_key,
+        base_url=settings.deepseek_base_url,
+        temperature=0.7,
+    )
+    chain = prompt | model
+    response = chain.invoke({"topic": "LangChain 的价值"})
+    print(response.content)</code></pre>
+        </div>
+
+        <div class="code-card" data-code-title="Prompt | Model | PydanticOutputParser" data-chapter="第 20 章">
+          <div class="code-header">
+            <div class="code-meta"><span class="code-path">app/langchain_demo/04_output_parser.py</span><span class="code-lang">python</span></div>
+            <div class="code-actions"><button class="code-btn copy-btn">复制</button><button class="code-btn fold-btn">折叠</button></div>
+          </div>
+          <pre class="code-body"><code>from typing import Literal
+from langchain_core.output_parsers import PydanticOutputParser
+from langchain_core.prompts import ChatPromptTemplate
+from langchain_openai import ChatOpenAI
+from pydantic import BaseModel, Field
+from app.core.config import settings
+
+
+class IntentResult(BaseModel):
+    intent: Literal["query_order", "refund", "product_question", "other"] = Field(..., description="用户意图")
+    confidence: float = Field(..., ge=0, le=1, description="置信度")
+
+
+def run_parser_chain():
+    parser = PydanticOutputParser(pydantic_object=IntentResult)
+    prompt = ChatPromptTemplate.from_messages([
+        ("system", "你是一个电商客服意图识别器。\n你必须按照下面的格式要求输出。\n{format_instructions}"),
+        ("human", "用户问题：{question}"),
+    ]).partial(format_instructions=parser.get_format_instructions())
+
+    model = ChatOpenAI(
+        model="deepseek-chat",
+        api_key=settings.deepseek_api_key,
+        base_url=settings.deepseek_base_url,
+        temperature=0,
+    )
+    chain = prompt | model | parser
+    result = chain.invoke({"question": "我的订单怎么还没发货？"})
+    print(type(result), result.model_dump())</code></pre>
+        </div>
+
+        <div class="code-card" data-code-title="@tool 装饰器定义工具" data-chapter="第 20 章">
+          <div class="code-header">
+            <div class="code-meta"><span class="code-path">app/langchain_demo/05_tool_demo.py</span><span class="code-lang">python</span></div>
+            <div class="code-actions"><button class="code-btn copy-btn">复制</button><button class="code-btn fold-btn">折叠</button></div>
+          </div>
+          <pre class="code-body"><code>from langchain_core.tools import tool
+
+
+@tool
+def query_order(order_id: str) -> str:
+    """根据订单号查询订单状态和物流信息。"""
+    if order_id == "10001":
+        return "订单 10001 已发货，物流公司顺丰，物流单号 SF10001。"
+    return f"未查询到订单 {order_id}。"
+
+
+def run_tool_demo():
+    print("tool name:", query_order.name)
+    print("tool args:", query_order.args)
+    print("tool result:", query_order.invoke({"order_id": "10001"}))</code></pre>
+        </div>
+
+        <div class="code-card" data-code-title="原生写法 vs LangChain 写法对比" data-chapter="第 20 章">
+          <div class="code-header">
+            <div class="code-meta"><span class="code-path">app/langchain_demo/06_compare_with_native.py</span><span class="code-lang">python</span></div>
+            <div class="code-actions"><button class="code-btn copy-btn">复制</button><button class="code-btn fold-btn">折叠</button></div>
+          </div>
+          <pre class="code-body"><code>from langchain_core.prompts import ChatPromptTemplate
+from langchain_openai import ChatOpenAI
+from app.core.config import settings
+from app.llm.providers.deepseek import DeepSeekProvider
+from app.llm.schemas import LLMMessage, LLMRequest, LLMRole
+
+
+async def native_version():
+    provider = DeepSeekProvider()
+    request = LLMRequest(
+        model="deepseek-chat",
+        messages=[
+            LLMMessage(role=LLMRole.SYSTEM, content="你是一个专业 AI Agent 课程助教。"),
+            LLMMessage(role=LLMRole.USER, content="请用一句话解释 LangChain。"),
+        ],
+        temperature=0.7,
+    )
+    response = await provider.chat(request)
+    return response.content
+
+
+def langchain_version():
+    model = ChatOpenAI(
+        model="deepseek-chat",
+        api_key=settings.deepseek_api_key,
+        base_url=settings.deepseek_base_url,
+        temperature=0.7,
+    )
+    prompt = ChatPromptTemplate.from_messages([
+        ("system", "你是一个专业 AI Agent 课程助教。"),
+        ("human", "请用一句话解释 {topic}。"),
+    ])
+    chain = prompt | model
+    return chain.invoke({"topic": "LangChain"}).content</code></pre>
+        </div>
+      </div>
+
+      <div class="callout success" data-tags="core">
+        <div class="callout-title">✅ 一句话带走</div>
+        <span class="hl">LangChain 的价值是消除重复，不是替代理解。</span>
+      </div>
+    </section>
+
+    <!-- ==================== 2. 第 21 章 ==================== -->
+    <section class="chapter-section" id="sec-ch21" data-title="第 21 章｜LangChain 核心架构">
+      <div class="chapter-header">
+        <span class="chapter-kicker">Chapter 21</span>
+        <h2>第 21 章｜LangChain 核心架构</h2>
+        <p class="chapter-sub">先记住十个模块的分工和生态包拆分，再记 API，架构图比代码重要。</p>
+      </div>
+
+      <div class="card" id="ch21-pkgs" data-tags="core">
+        <h3>📦 LangChain 1.x 生态包拆分</h3>
+        <div class="grid-3">
+          <div class="mini-card"><div class="mini-card-title"><code>langchain-core</code></div><p>核心抽象：Message / Prompt / Runnable / OutputParser / Tool。</p></div>
+          <div class="mini-card"><div class="mini-card-title"><code>langchain</code></div><p>主入口：Agent 与常用高级能力。</p></div>
+          <div class="mini-card"><div class="mini-card-title"><code>langchain-openai</code></div><p>OpenAI / OpenAI-compatible（DeepSeek、Qwen）模型集成。</p></div>
+          <div class="mini-card"><div class="mini-card-title"><code>langchain-community</code></div><p>社区集成：第三方工具、向量库、文档加载器。</p></div>
+          <div class="mini-card"><div class="mini-card-title"><code>langgraph</code></div><p>复杂 Agent 状态图、持久化、多步骤、Human-in-the-loop。</p></div>
+        </div>
+      </div>
+
+      <div class="card" id="ch21-modules" data-tags="core">
+        <h3>🧩 十个核心模块速查网格</h3>
+        <div class="grid-3">
+          <div class="mini-card"><div class="mini-card-title">1. Message</div><p>Chat API messages 的对象化封装。</p></div>
+          <div class="mini-card"><div class="mini-card-title">2. ChatModel</div><p>统一模型调用接口（invoke/stream/batch）。</p></div>
+          <div class="mini-card"><div class="mini-card-title">3. PromptTemplate</div><p>模板 + 变量 + Message 结构。</p></div>
+          <div class="mini-card"><div class="mini-card-title">4. OutputParser</div><p>把模型输出解析成程序可用的数据。</p></div>
+          <div class="mini-card"><div class="mini-card-title">5. Runnable</div><p>统一可执行协议，贯穿所有组件。</p></div>
+          <div class="mini-card"><div class="mini-card-title">6. LCEL</div><p>用管道符 <code>|</code> 组合多个 Runnable。</p></div>
+          <div class="mini-card"><div class="mini-card-title">7. Tool</div><p>用 <code>@tool</code> 连接外部业务能力。</p></div>
+          <div class="mini-card"><div class="mini-card-title">8. Agent</div><p>模型 + 工具 + 多轮决策循环。</p></div>
+          <div class="mini-card"><div class="mini-card-title">9. Retriever</div><p>根据 query 返回相关 Document。</p></div>
+          <div class="mini-card"><div class="mini-card-title">10. Callback / Tracing</div><p>记录 Prompt/Token/耗时/工具调用，便于排错。</p></div>
+        </div>
+      </div>
+
+      <div class="card" id="ch21-principles" data-tags="core pitfall">
+        <h3>🧭 四条架构原则 &amp; 常见错误</h3>
+        <div class="grid-2">
+          <div class="callout important" style="margin:0;">
+            <div class="callout-title">四条架构原则</div>
+            <ol>
+              <li>LangChain 负责 LLM 编排，不负责业务系统（FastAPI/PG/Redis）。</li>
+              <li>不要把业务逻辑全塞进一个超级 Chain。</li>
+              <li>LangChain Tool 不等于可直接执行业务动作（高风险需权限与确认）。</li>
+              <li>线性编排用 Chain，复杂状态流转交给 LangGraph。</li>
+            </ol>
+          </div>
+          <div class="callout warning" style="margin:0;">
+            <div class="callout-title">⚠️ 常见错误清单</div>
+            <ul>
+              <li>老版本导入路径：<code>from langchain.chat_models import ChatOpenAI</code>（已过时）。</li>
+              <li>装了 <code>langchain</code> 但没装 <code>langchain-openai</code>。</li>
+              <li>把 <code>HumanMessage</code> 当成新角色（它就是 <code>user</code>）。</li>
+              <li>不知道 Chain 各环的输入输出契约导致报错。</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <div class="card" id="ch21-code" data-tags="code">
+        <h3>💻 第 21 章核心代码（<code>app/langchain_arch/</code>）</h3>
+
+        <div class="code-card" data-code-title="版本检查脚本" data-chapter="第 21 章">
+          <div class="code-header">
+            <div class="code-meta"><span class="code-path">app/langchain_arch/01_package_check.py</span><span class="code-lang">python</span></div>
+            <div class="code-actions"><button class="code-btn copy-btn">复制</button><button class="code-btn fold-btn">折叠</button></div>
+          </div>
+          <pre class="code-body"><code>from importlib.metadata import version
+
+PACKAGES = ["langchain", "langchain-core", "langchain-openai", "langgraph"]
+
+
+def main():
+    for package in PACKAGES:
+        try:
+            print(package, "=&gt;", version(package))
+        except Exception as exc:
+            print(package, "=&gt; 未安装", repr(exc))
+
+
+if __name__ == "__main__":
+    main()</code></pre>
+        </div>
+
+        <div class="code-card" data-code-title="四类 Message 架构演示" data-chapter="第 21 章">
+          <div class="code-header">
+            <div class="code-meta"><span class="code-path">app/langchain_arch/02_messages_demo.py</span><span class="code-lang">python</span></div>
+            <div class="code-actions"><button class="code-btn copy-btn">复制</button><button class="code-btn fold-btn">折叠</button></div>
+          </div>
+          <pre class="code-body"><code>from langchain_core.messages import AIMessage, HumanMessage, SystemMessage, ToolMessage
+
+
+def main():
+    messages = [
+        SystemMessage(content="你是一个专业 AI Agent 课程助教。"),
+        HumanMessage(content="请解释 LangChain Message 的作用。"),
+        AIMessage(content="Message 是对大模型对话消息的对象化封装。"),
+        ToolMessage(content='{"order_id":"10001","status":"已发货"}', tool_call_id="call_query_order_001"),
+    ]
+    for message in messages:
+        print("type:", message.type, "| content:", message.content)
+        print("dict:", message.model_dump())</code></pre>
+        </div>
+
+        <div class="code-card" data-code-title="RunnableLambda 顺序组合" data-chapter="第 21 章">
+          <div class="code-header">
+            <div class="code-meta"><span class="code-path">app/langchain_arch/05_runnable_demo.py</span><span class="code-lang">python</span></div>
+            <div class="code-actions"><button class="code-btn copy-btn">复制</button><button class="code-btn fold-btn">折叠</button></div>
+          </div>
+          <pre class="code-body"><code>from langchain_core.runnables import RunnableLambda
+
+
+def add_one(x: int) -> int:
+    return x + 1
+
+
+def multiply_two(x: int) -> int:
+    return x * 2
+
+
+def main():
+    chain = RunnableLambda(add_one) | RunnableLambda(multiply_two)
+    print("result:", chain.invoke(10))  # 输出 22</code></pre>
+        </div>
+
+        <div class="code-card" data-code-title="Chain 架构总览 (prompt | model | parser | prefix)" data-chapter="第 21 章">
+          <div class="code-header">
+            <div class="code-meta"><span class="code-path">app/langchain_arch/08_chain_arch_demo.py</span><span class="code-lang">python</span></div>
+            <div class="code-actions"><button class="code-btn copy-btn">复制</button><button class="code-btn fold-btn">折叠</button></div>
+          </div>
+          <pre class="code-body"><code>from langchain_core.output_parsers import StrOutputParser
+from langchain_core.prompts import ChatPromptTemplate
+from langchain_core.runnables import RunnableLambda
+from langchain_openai import ChatOpenAI
+from app.core.config import settings
+
+
+def add_prefix(text: str) -> str:
+    return f"【LangChain 架构解释】\n{text}"
+
+
+def main():
+    prompt = ChatPromptTemplate.from_messages([
+        ("system", "你是一个专业 AI Agent 课程助教。"),
+        ("human", "请用三句话解释：{topic}"),
+    ])
+    model = ChatOpenAI(
+        model="deepseek-chat",
+        api_key=settings.deepseek_api_key,
+        base_url=settings.deepseek_base_url,
+        temperature=0.7,
+    )
+    chain = prompt | model | StrOutputParser() | RunnableLambda(add_prefix)
+    print(chain.invoke({"topic": "Runnable 为什么是 LangChain 的核心"}))</code></pre>
+        </div>
+
+        <div class="code-card" data-code-title="原生架构映射表脚本" data-chapter="第 21 章">
+          <div class="code-header">
+            <div class="code-meta"><span class="code-path">app/langchain_arch/09_native_mapping_demo.py</span><span class="code-lang">python</span></div>
+            <div class="code-actions"><button class="code-btn copy-btn">复制</button><button class="code-btn fold-btn">折叠</button></div>
+          </div>
+          <pre class="code-body"><code>NATIVE_TO_LANGCHAIN_MAPPING = {
+    "LLMMessage": "SystemMessage / HumanMessage / AIMessage / ToolMessage",
+    "BaseLLMProvider": "ChatModel",
+    "PromptService": "ChatPromptTemplate",
+    "StructuredOutputService": "OutputParser",
+    "ToolDefinition": "Tool / StructuredTool",
+    "ToolRegistry": "tools list / 自建 Registry",
+    "ToolExecutor": "Agent 工具执行 + 自建权限控制",
+    "ChatService": "Chain / Runnable 编排",
+    "ToolCallingService": "Agent",
+    "RAGService": "Retriever + RAG Chain",
+}
+
+def main():
+    for native, langchain in NATIVE_TO_LANGCHAIN_MAPPING.items():
+        print(f"{native:&lt;30} -&gt; {langchain}")</code></pre>
+        </div>
+      </div>
+
+      <div class="callout success" data-tags="core">
+        <div class="callout-title">✅ 一句话带走</div>
+        <span class="hl">先记住十个模块的分工，再记 API，架构图比代码重要。</span>
+      </div>
+    </section>
+
+    <!-- ==================== 3. 第 22 章 ==================== -->
+    <section class="chapter-section" id="sec-ch22" data-title="第 22 章｜LangChain Model 与 Message">
+      <div class="chapter-header">
+        <span class="chapter-kicker">Chapter 22</span>
+        <h2>第 22 章｜LangChain Model 与 Message</h2>
+        <p class="chapter-sub">所有 LLM 应用最底层都是：messages 输入 → model 调用 → message 输出。</p>
+      </div>
+
+      <div class="card" id="ch22-msg" data-tags="mapping core">
+        <h3>💬 四类 Message 与 usage_metadata 映射</h3>
+        <div class="grid-2">
+          <div class="table-wrap" style="margin:0;">
+            <table>
+              <thead><tr><th>OpenAI role</th><th>LangChain Message</th><th>说明</th></tr></thead>
+              <tbody>
+                <tr><td><code>system</code></td><td><code>SystemMessage</code></td><td>系统身份、规则、边界</td></tr>
+                <tr><td><code>user</code></td><td><code>HumanMessage</code></td><td>用户输入</td></tr>
+                <tr><td><code>assistant</code></td><td><code>AIMessage</code></td><td>模型回复（含 metadata/tool_calls）</td></tr>
+                <tr><td><code>tool</code></td><td><code>ToolMessage</code></td><td>工具结果，<strong>必填 tool_call_id</strong></td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="table-wrap" style="margin:0;">
+            <table>
+              <thead><tr><th>自定义 TokenUsage</th><th>LangChain usage_metadata</th></tr></thead>
+              <tbody>
+                <tr><td><code>prompt_tokens</code></td><td><code>input_tokens</code></td></tr>
+                <tr><td><code>completion_tokens</code></td><td><code>output_tokens</code></td></tr>
+                <tr><td><code>total_tokens</code></td><td><code>total_tokens</code></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+        <div class="callout note" style="margin-top:12px;">
+          <div class="callout-title">💡 content vs content_blocks</div>
+          普通文本直接用 <code>message.content</code>；<code>content_blocks</code> 是 v1 新增的标准化属性，用于跨 provider 统一多模态、reasoning、tool 等复杂内容。
+        </div>
+      </div>
+
+      <div class="card" id="ch22-calls" data-tags="core">
+        <h3>⚡ 调用方式与工具调用闭环</h3>
+        <div class="grid-3" style="margin-bottom:12px;">
+          <div class="mini-card"><div class="mini-card-title"><code>invoke</code> / <code>ainvoke</code></div><p>同步 / 异步单次调用。FastAPI 中优先用 <code>ainvoke</code>。</p></div>
+          <div class="mini-card"><div class="mini-card-title"><code>stream</code> / <code>astream</code></div><p>同步 / 异步流式，产出 <code>AIMessageChunk</code>。FastAPI 优先用 <code>astream</code>。</p></div>
+          <div class="mini-card"><div class="mini-card-title"><code>batch</code> / <code>abatch</code></div><p>批量并发执行一批独立输入，注意 API 限流。</p></div>
+        </div>
+        <h4>工具调用闭环消息顺序</h4>
+        <div class="flow-strip">
+          <span class="flow-step">SystemMessage</span><span class="flow-sep">→</span>
+          <span class="flow-step">HumanMessage</span><span class="flow-sep">→</span>
+          <span class="flow-step">AIMessage(tool_calls)</span><span class="flow-sep">→</span>
+          <span class="flow-step">ToolMessage(tool_call_id)</span><span class="flow-sep">→</span>
+          <span class="flow-step">AIMessage(final answer)</span>
+        </div>
+      </div>
+
+      <div class="card" id="ch22-code" data-tags="code">
+        <h3>💻 第 22 章核心代码（<code>app/langchain_models/</code>）</h3>
+
+        <div class="code-card" data-code-title="LangChainModelFactory 统一模型工厂" data-chapter="第 22 章">
+          <div class="code-header">
+            <div class="code-meta"><span class="code-path">app/langchain_models/model_factory.py</span><span class="code-lang">python</span></div>
+            <div class="code-actions"><button class="code-btn copy-btn">复制</button><button class="code-btn fold-btn">折叠</button></div>
+          </div>
+          <pre class="code-body"><code>from langchain_openai import ChatOpenAI
+from app.core.config import settings
+
+
+class LangChainModelFactory:
+    @staticmethod
+    def create(provider: str | None = None, model: str | None = None,
+               temperature: float = 0.7, streaming: bool = False) -> ChatOpenAI:
+        provider = provider or settings.default_llm_provider
+        model = model or settings.default_model
+        if provider == "deepseek":
+            return ChatOpenAI(model=model, api_key=settings.deepseek_api_key,
+                              base_url=settings.deepseek_base_url, temperature=temperature, streaming=streaming)
+        if provider == "qwen":
+            return ChatOpenAI(model=model, api_key=settings.dashscope_api_key,
+                              base_url=settings.qwen_base_url, temperature=temperature, streaming=streaming)
+        if provider == "openai":
+            return ChatOpenAI(model=model, api_key=settings.openai_api_key,
+                              base_url=settings.openai_base_url, temperature=temperature, streaming=streaming)
+        raise ValueError(f"不支持的 LangChain 模型供应商：{provider}")</code></pre>
+        </div>
+
+        <div class="code-card" data-code-title="同步 stream 与异步 astream" data-chapter="第 22 章">
+          <div class="code-header">
+            <div class="code-meta"><span class="code-path">app/langchain_models/demo_chat_model_stream.py</span><span class="code-lang">python</span></div>
+            <div class="code-actions"><button class="code-btn copy-btn">复制</button><button class="code-btn fold-btn">折叠</button></div>
+          </div>
+          <pre class="code-body"><code>from langchain_core.messages import HumanMessage, SystemMessage
+from app.langchain_models.model_factory import LangChainModelFactory
+
+
+def run_stream():
+    model = LangChainModelFactory.create(provider="deepseek", model="deepseek-chat", streaming=True)
+    messages = [
+        SystemMessage(content="你是一个专业 AI Agent 课程助教。"),
+        HumanMessage(content="请用三句话解释 LangChain 的 stream。"),
+    ]
+    for chunk in model.stream(messages):
+        if chunk.content:
+            print(chunk.content, end="", flush=True)
+
+
+async def run_astream():
+    model = LangChainModelFactory.create(provider="deepseek", model="deepseek-chat", streaming=True)
+    messages = [SystemMessage(content="你是助教。"), HumanMessage(content="解释 astream。")]
+    async for chunk in model.astream(messages):
+        if chunk.content:
+            print(chunk.content, end="", flush=True)</code></pre>
+        </div>
+
+        <div class="code-card" data-code-title="bind_tools 与 tool_calls 查看" data-chapter="第 22 章">
+          <div class="code-header">
+            <div class="code-meta"><span class="code-path">app/langchain_models/demo_tool_calls_message.py</span><span class="code-lang">python</span></div>
+            <div class="code-actions"><button class="code-btn copy-btn">复制</button><button class="code-btn fold-btn">折叠</button></div>
+          </div>
+          <pre class="code-body"><code>from langchain_core.messages import HumanMessage, SystemMessage
+from langchain_core.tools import tool
+from app.langchain_models.model_factory import LangChainModelFactory
+
+
+@tool
+def query_order(order_id: str) -> str:
+    """根据订单号查询订单状态和物流信息。"""
+    return "订单 10001 已发货，顺丰 SF10001。" if order_id == "10001" else f"未查询到订单 {order_id}。"
+
+
+def main():
+    model = LangChainModelFactory.create(provider="deepseek", model="deepseek-chat", temperature=0)
+    model_with_tools = model.bind_tools([query_order])
+    response = model_with_tools.invoke([
+        SystemMessage(content="你是电商客服助手，查订单时优先调用工具。"),
+        HumanMessage(content="帮我查一下订单 10001 到哪了？"),
+    ])
+    print("tool_calls:", response.tool_calls)</code></pre>
+        </div>
+
+        <div class="code-card" data-code-title="MessageAdapter 双向适配器" data-chapter="第 22 章">
+          <div class="code-header">
+            <div class="code-meta"><span class="code-path">app/langchain_models/message_adapter.py</span><span class="code-lang">python</span></div>
+            <div class="code-actions"><button class="code-btn copy-btn">复制</button><button class="code-btn fold-btn">折叠</button></div>
+          </div>
+          <pre class="code-body"><code>from langchain_core.messages import AIMessage, BaseMessage, HumanMessage, SystemMessage, ToolMessage
+from app.llm.schemas import LLMMessage, LLMProviderName, LLMResponse, LLMRole, LLMToolCall, LLMUsage
+
+
+def to_langchain_message(message: LLMMessage) -> BaseMessage:
+    if message.role == LLMRole.SYSTEM: return SystemMessage(content=message.content)
+    if message.role == LLMRole.USER: return HumanMessage(content=message.content)
+    if message.role == LLMRole.ASSISTANT: return AIMessage(content=message.content)
+    if message.role == LLMRole.TOOL:
+        if not message.tool_call_id:
+            raise ValueError("ToolMessage 必须提供 tool_call_id")
+        return ToolMessage(content=message.content, tool_call_id=message.tool_call_id)
+    raise ValueError(f"不支持的消息角色：{message.role}")
+
+
+def to_llm_usage(ai_message: AIMessage) -> LLMUsage:
+    usage = ai_message.usage_metadata or {}
+    return LLMUsage(
+        prompt_tokens=usage.get("input_tokens", 0),
+        completion_tokens=usage.get("output_tokens", 0),
+        total_tokens=usage.get("total_tokens", 0),
+    )
+
+
+def to_llm_tool_calls(ai_message: AIMessage) -> list[LLMToolCall]:
+    return [
+        LLMToolCall(id=item.get("id", ""), name=item.get("name", ""),
+                    arguments=item.get("args", {}), raw_arguments="")
+        for item in (ai_message.tool_calls or [])
+    ]
+
+
+def to_llm_response(ai_message: AIMessage, provider: LLMProviderName, model: str) -> LLMResponse:
+    return LLMResponse(
+        provider=provider, model=model, content=str(ai_message.content or ""),
+        usage=to_llm_usage(ai_message), tool_calls=to_llm_tool_calls(ai_message),
+        finish_reason=(ai_message.response_metadata or {}).get("finish_reason"),
+    )</code></pre>
+        </div>
+
+        <div class="code-card" data-code-title="LangChainLLMProvider 实现 BaseLLMProvider" data-chapter="第 22 章">
+          <div class="code-header">
+            <div class="code-meta"><span class="code-path">app/langchain_models/langchain_provider.py</span><span class="code-lang">python</span></div>
+            <div class="code-actions"><button class="code-btn copy-btn">复制</button><button class="code-btn fold-btn">折叠</button></div>
+          </div>
+          <pre class="code-body"><code>from collections.abc import AsyncGenerator
+from app.langchain_models.message_adapter import to_langchain_messages, to_llm_response
+from app.langchain_models.model_factory import LangChainModelFactory
+from app.llm.base import BaseLLMProvider
+from app.llm.schemas import LLMProviderName, LLMRequest, LLMResponse, LLMStreamChunk, LLMUsage
+
+
+class LangChainLLMProvider(BaseLLMProvider):
+    def __init__(self, provider: str = "deepseek", model: str = "deepseek-chat"):
+        self.provider = provider
+        self.model = model
+
+    async def chat(self, request: LLMRequest) -> LLMResponse:
+        model = LangChainModelFactory.create(
+            provider=self.provider, model=request.model or self.model,
+            temperature=request.temperature, streaming=False,
+        )
+        messages = to_langchain_messages(request.messages)
+        if request.tools:
+            model = model.bind_tools(request.tools)
+        ai_message = await model.ainvoke(messages)
+        return to_llm_response(ai_message=ai_message, provider=LLMProviderName.DEEPSEEK,
+                               model=request.model or self.model)
+
+    async def stream_chat(self, request: LLMRequest) -> AsyncGenerator[LLMStreamChunk, None]:
+        model = LangChainModelFactory.create(
+            provider=self.provider, model=request.model or self.model,
+            temperature=request.temperature, streaming=True,
+        )
+        async for chunk in model.astream(to_langchain_messages(request.messages)):
+            yield LLMStreamChunk(provider=LLMProviderName.DEEPSEEK, model=request.model or self.model,
+                                 content=str(chunk.content or ""), usage=LLMUsage())</code></pre>
+        </div>
+
+        <div class="code-card" data-code-title="依赖注入切换 Provider" data-chapter="第 22 章">
+          <div class="code-header">
+            <div class="code-meta"><span class="code-path">app/dependencies/llm.py</span><span class="code-lang">python</span></div>
+            <div class="code-actions"><button class="code-btn copy-btn">复制</button><button class="code-btn fold-btn">折叠</button></div>
+          </div>
+          <pre class="code-body"><code>from app.core.config import settings
+from app.langchain_models.langchain_provider import LangChainLLMProvider
+from app.llm.base import BaseLLMProvider
+from app.llm.factory import LLMProviderFactory
+
+
+async def get_llm_provider() -> BaseLLMProvider:
+    if settings.default_llm_provider.startswith("langchain_"):
+        provider = settings.default_llm_provider.replace("langchain_", "")
+        return LangChainLLMProvider(provider=provider, model=settings.default_model)
+    return LLMProviderFactory.create(provider=settings.default_llm_provider)</code></pre>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 4. 第 23 章 ==================== -->
+    <section class="chapter-section" id="sec-ch23" data-title="第 23 章｜LangChain Prompt">
+      <div class="chapter-header">
+        <span class="chapter-kicker">Chapter 23</span>
+        <h2>第 23 章｜LangChain Prompt</h2>
+        <p class="chapter-sub">Prompt 模板化 + 历史占位，是多轮对话能长期维护的前提。</p>
+      </div>
+
+      <div class="card" id="ch23-compare" data-tags="mapping core">
+        <h3>📋 Prompt 类型对比 &amp; PromptValue 流转</h3>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>类型</th><th>输出</th><th>适合场景</th></tr></thead>
+            <tbody>
+              <tr><td><code>PromptTemplate</code></td><td>普通字符串</td><td>补全文本、单段 Prompt</td></tr>
+              <tr><td><code>ChatPromptTemplate</code></td><td>Chat messages（<code>ChatPromptValue</code>）</td><td>Chat Model、Agent、Tool Calling、RAG</td></tr>
+              <tr><td><code>MessagesPlaceholder</code></td><td>插入消息列表</td><td>历史上下文、多轮对话（<code>optional=True</code>, <code>n_messages</code>）</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="flow-strip">
+          <span class="flow-step">ChatPromptTemplate</span><span class="flow-sep">→</span>
+          <span class="flow-step">PromptValue</span><span class="flow-sep">→</span>
+          <span class="flow-step">.messages</span><span class="flow-sep">→</span>
+          <span class="flow-step">ChatModel</span>
+        </div>
+        <div class="grid-3" style="margin-top:10px;">
+          <div class="mini-card"><div class="mini-card-title">ChatPromptTemplate</div><p>负责模板渲染。</p></div>
+          <div class="mini-card"><div class="mini-card-title">PromptRegistry</div><p>负责管理 ID、场景、版本、启用状态。</p></div>
+          <div class="mini-card"><div class="mini-card-title">PromptService</div><p>负责业务调用入口。</p></div>
+        </div>
+      </div>
+
+      <div class="card" id="ch23-pitfalls" data-tags="pitfall">
+        <h3>⚠️ 第 23 章易错点</h3>
+        <div class="callout warning">
+          <div class="callout-title">必看警示</div>
+          <ul>
+            <li><strong>MessagesPlaceholder 不负责查历史</strong>：它只负责占位，历史由 PostgreSQL / Redis 查询后传入。</li>
+            <li><strong>JSON 大括号必须双写转义</strong>：模板中展示 JSON 示例要写成 <code>{{"intent": "query_order"}}</code>。</li>
+            <li><strong>history 不能传字符串</strong>：必须是 <code>list[BaseMessage]</code> 或 tuple 消息列表。</li>
+            <li><strong>不要把所有上下文塞进 system</strong>：System 放规则，History 放历史，Context 放知识库变量，Human 放当前问题。</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="card" id="ch23-code" data-tags="code">
+        <h3>💻 第 23 章核心代码（<code>app/langchain_prompts/</code>）</h3>
+
+        <div class="code-card" data-code-title="MessagesPlaceholder 历史消息占位" data-chapter="第 23 章">
+          <div class="code-header">
+            <div class="code-meta"><span class="code-path">app/langchain_prompts/demo_messages_placeholder.py</span><span class="code-lang">python</span></div>
+            <div class="code-actions"><button class="code-btn copy-btn">复制</button><button class="code-btn fold-btn">折叠</button></div>
+          </div>
+          <pre class="code-body"><code>from langchain_core.messages import AIMessage, HumanMessage
+from langchain_core.prompts import ChatPromptTemplate, MessagesPlaceholder
+
+
+def main():
+    prompt = ChatPromptTemplate.from_messages([
+        ("system", "你是一个专业 AI Agent 课程助教。"),
+        MessagesPlaceholder(variable_name="history", optional=True, n_messages=6),
+        ("human", "{user_question}"),
+    ])
+    history = [
+        HumanMessage(content="什么是 AI Agent？"),
+        AIMessage(content="AI Agent 是可以理解目标、规划步骤并调用工具的智能体。"),
+    ]
+    prompt_value = prompt.invoke({"history": history, "user_question": "那 LangChain 和它有什么关系？"})
+    for msg in prompt_value.messages:
+        print(msg.type, ":", msg.content)</code></pre>
+        </div>
+
+        <div class="code-card" data-code-title="partial variables 固定公共变量" data-chapter="第 23 章">
+          <div class="code-header">
+            <div class="code-meta"><span class="code-path">app/langchain_prompts/demo_partial_variables.py</span><span class="code-lang">python</span></div>
+            <div class="code-actions"><button class="code-btn copy-btn">复制</button><button class="code-btn fold-btn">折叠</button></div>
+          </div>
+          <pre class="code-body"><code>from datetime import datetime
+from langchain_core.prompts import ChatPromptTemplate
+
+
+def main():
+    prompt = ChatPromptTemplate.from_messages([
+        ("system", "你是一个专业的 {role_name}。\n当前日期：{current_date}\n要求：{answer_style}"),
+        ("human", "{user_question}"),
+    ]).partial(
+        role_name="AI Agent 课程助教",
+        current_date=datetime.now().strftime("%Y-%m-%d"),
+        answer_style="口语化、结构清晰、不要编造。",
+    )
+    print("remaining input_variables:", prompt.input_variables)
+    print(prompt.invoke({"user_question": "为什么 Prompt 需要版本管理？"}).messages)</code></pre>
+        </div>
+
+        <div class="code-card" data-code-title="四个业务核心 Prompt 模板" data-chapter="第 23 章">
+          <div class="code-header">
+            <div class="code-meta"><span class="code-path">app/langchain_prompts/templates.py</span><span class="code-lang">python</span></div>
+            <div class="code-actions"><button class="code-btn copy-btn">复制</button><button class="code-btn fold-btn">折叠</button></div>
+          </div>
+          <pre class="code-body"><code>from langchain_core.prompts import ChatPromptTemplate, MessagesPlaceholder
+
+GENERAL_CHAT_PROMPT = ChatPromptTemplate.from_messages(
+    [
+        ("system", "你是一个专业、耐心、表达清晰的 AI 助手。\n使用中文，先给结论再解释原因，不要编造。"),
+        MessagesPlaceholder(variable_name="history", optional=True, n_messages=10),
+        ("human", "{user_question}"),
+    ],
+    metadata={"prompt_id": "general_chat", "version": "v1"}, tags=["general_chat", "v1"],
+)
+
+ECOMMERCE_CUSTOMER_SERVICE_PROMPT = ChatPromptTemplate.from_messages(
+    [
+        ("system", "你是跨境电商智能客服。\n业务规则：{business_rules}\n已知订单：{order_info}"),
+        MessagesPlaceholder(variable_name="history", optional=True, n_messages=10),
+        ("human", "{user_question}"),
+    ],
+    metadata={"prompt_id": "ecommerce_customer_service", "version": "v1"}, tags=["ecommerce_cs", "v1"],
+)
+
+RAG_QA_PROMPT = ChatPromptTemplate.from_messages(
+    [
+        ("system", "你是企业知识库助手，只能基于片段回答并引用 document_id。\n片段：\n{retrieved_context}"),
+        MessagesPlaceholder(variable_name="history", optional=True, n_messages=6),
+        ("human", "{user_question}"),
+    ],
+    metadata={"prompt_id": "rag_qa", "version": "v1"}, tags=["rag_qa", "v1"],
+)
+
+AGENT_PLANNER_PROMPT = ChatPromptTemplate.from_messages(
+    [
+        ("system", "你是 Agent 任务规划器。\n可用工具：{available_tools}\n约束：{constraints}"),
+        MessagesPlaceholder(variable_name="history", optional=True, n_messages=8),
+        ("human", "用户目标：{user_goal}"),
+    ],
+    metadata={"prompt_id": "agent_planner", "version": "v1"}, tags=["agent_planner", "v1"],
+)</code></pre>
+        </div>
+
+        <div class="code-card" data-code-title="LangChainPromptRegistry &amp; Service" data-chapter="第 23 章">
+          <div class="code-header">
+            <div class="code-meta"><span class="code-path">app/langchain_prompts/registry.py &amp; service.py</span><span class="code-lang">python</span></div>
+            <div class="code-actions"><button class="code-btn copy-btn">复制</button><button class="code-btn fold-btn">折叠</button></div>
+          </div>
+          <pre class="code-body"><code>from pydantic import BaseModel, ConfigDict
+from langchain_core.prompts import ChatPromptTemplate
+from app.prompts.base import PromptScenario
+
+
+class LangChainPromptDefinition(BaseModel):
+    model_config = ConfigDict(arbitrary_types_allowed=True)
+    prompt_id: str
+    name: str
+    scenario: PromptScenario
+    version: str = "v1"
+    prompt: ChatPromptTemplate
+    enabled: bool = True
+
+
+class LangChainPromptRegistry:
+    def __init__(self):
+        self._prompts: dict[str, LangChainPromptDefinition] = {}
+
+    def register(self, definition: LangChainPromptDefinition):
+        self._prompts[f"{definition.prompt_id}:{definition.version}"] = definition
+
+    def get_by_scenario(self, scenario: PromptScenario, version: str = "v1") -> LangChainPromptDefinition:
+        for d in self._prompts.values():
+            if d.scenario == scenario and d.version == version and d.enabled:
+                return d
+        raise KeyError(f"未找到场景 Prompt：{scenario}@{version}")
+
+
+class LangChainPromptService:
+    def render_messages_by_scenario(self, scenario: PromptScenario, variables: dict, version: str = "v1"):
+        definition = registry.get_by_scenario(scenario=scenario, version=version)
+        return definition.prompt.invoke(variables).messages</code></pre>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 5. 第 24 章 ==================== -->
+    <section class="chapter-section" id="sec-ch24" data-title="第 24 章｜LangChain Structured Output">
+      <div class="chapter-header">
+        <span class="chapter-kicker">Chapter 24</span>
+        <h2>第 24 章｜LangChain Structured Output</h2>
+        <p class="chapter-sub">优先用原生结构化，Parser 作为兼容兜底，校验永远保留。</p>
+      </div>
+
+      <div class="card" id="ch24-routes" data-tags="mapping core">
+        <h3>🛣️ 两条路线对比 &amp; Parser 三兄弟</h3>
+        <div class="grid-2" style="margin-bottom:12px;">
+          <div class="mini-card">
+            <div class="mini-card-title">路线一：OutputParser（兼容性优先）</div>
+            <p><code>prompt | model | parser</code><br/>控制力强，兼容绝大多数 OpenAI-compatible 服务商。</p>
+          </div>
+          <div class="mini-card">
+            <div class="mini-card-title">路线二：with_structured_output（原生优先）</div>
+            <p><code>model.with_structured_output(Schema)</code><br/>写法简洁，直接返回对象；但依赖模型支持度。</p>
+          </div>
+        </div>
+        <div class="grid-3">
+          <div class="mini-card"><div class="mini-card-title"><code>StrOutputParser</code></div><p><code>AIMessage</code> → 普通 <code>str</code>。</p></div>
+          <div class="mini-card"><div class="mini-card-title"><code>JsonOutputParser</code></div><p><code>AIMessage</code> → <code>dict</code>（无强枚举校验）。</p></div>
+          <div class="mini-card"><div class="mini-card-title"><code>PydanticOutputParser</code></div><p>自带 <code>get_format_instructions()</code> → Pydantic 对象。</p></div>
+        </div>
+        <div class="callout important" style="margin-top:12px;">
+          <div class="callout-title">🛡️ 三层保障 + 修复重试</div>
+          Prompt 约束 + 模型结构化能力 + Pydantic 校验 + <code>parse_with_repair</code>（最多重试一次）。<br/>
+          <strong>为什么不建议盲目流式？</strong> JSON 未完整生成前无法解析；若做流式，应每次发送完整 JSON 事件。
+        </div>
+      </div>
+
+      <div class="card" id="ch24-pitfalls" data-tags="pitfall">
+        <h3>⚠️ 第 24 章常见错误清单</h3>
+        <div class="callout warning">
+          <div class="callout-title">高频踩坑</div>
+          <ul>
+            <li>以为用了 Parser 模型就一定正确（仍需校验与重试）。</li>
+            <li>忘记用 <code>.partial(format_instructions=parser.get_format_instructions())</code> 插入格式说明。</li>
+            <li>Schema 字段太复杂（20 个字段/5 层嵌套），应从最小可用结构开始。</li>
+            <li>没用 <code>Literal</code> 限定枚举值，导致模型输出“查订单/queryOrder/order_query”。</li>
+            <li>把结构化输出的高风险工具直接执行（退款等必须做权限与风控校验）。</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="card" id="ch24-code" data-tags="code">
+        <h3>💻 第 24 章核心代码（<code>app/langchain_structured_outputs/</code>）</h3>
+
+        <div class="code-card" data-code-title="结构化输出 Schema 定义" data-chapter="第 24 章">
+          <div class="code-header">
+            <div class="code-meta"><span class="code-path">app/langchain_structured_outputs/schemas.py</span><span class="code-lang">python</span></div>
+            <div class="code-actions"><button class="code-btn copy-btn">复制</button><button class="code-btn fold-btn">折叠</button></div>
+          </div>
+          <pre class="code-body"><code>from typing import Literal
+from pydantic import BaseModel, Field
+
+
+class IntentClassificationResult(BaseModel):
+    intent: Literal["query_order", "refund", "logistics", "product_question", "human_service", "other"]
+    confidence: float = Field(..., ge=0, le=1)
+    need_order_id: bool = False
+    reply_strategy: Literal["answer_directly", "ask_order_id", "call_tool", "transfer_human", "reject"]
+    reason: str
+
+
+class RAGAnswerResult(BaseModel):
+    answer: str
+    is_answered: bool
+    citations: list[str] = Field(default_factory=list)
+    missing_info: str | None = None
+    confidence: float = Field(default=0, ge=0, le=1)
+
+
+class AgentPlanStep(BaseModel):
+    step_id: int = Field(..., ge=1)
+    name: str
+    action_type: Literal["think", "tool_call", "respond", "ask_user", "human_confirm"]
+    tool_name: str | None = None
+    arguments: dict = Field(default_factory=dict)
+    reason: str
+
+
+class AgentPlanResult(BaseModel):
+    goal: str
+    need_tools: bool
+    need_human_confirm: bool = False
+    steps: list[AgentPlanStep] = Field(..., min_length=1)
+    final_response_style: Literal["short", "detailed", "customer_service"] = "short"</code></pre>
+        </div>
+
+        <div class="code-card" data-code-title="with_structured_output 示例" data-chapter="第 24 章">
+          <div class="code-header">
+            <div class="code-meta"><span class="code-path">app/langchain_structured_outputs/demo_with_structured_output.py</span><span class="code-lang">python</span></div>
+            <div class="code-actions"><button class="code-btn copy-btn">复制</button><button class="code-btn fold-btn">折叠</button></div>
+          </div>
+          <pre class="code-body"><code>from langchain_core.messages import HumanMessage, SystemMessage
+from app.langchain_models.model_factory import LangChainModelFactory
+from app.langchain_structured_outputs.schemas import IntentClassificationResult
+
+
+def main():
+    model = LangChainModelFactory.create(provider="deepseek", model="deepseek-chat", temperature=0)
+    structured_model = model.with_structured_output(IntentClassificationResult)
+    result = structured_model.invoke([
+        SystemMessage(content="你是一个电商客服意图识别器。"),
+        HumanMessage(content="我的订单怎么还没发货？"),
+    ])
+    print(type(result), result.model_dump())</code></pre>
+        </div>
+
+        <div class="code-card" data-code-title="解析失败修复重试 (parse_with_repair)" data-chapter="第 24 章">
+          <div class="code-header">
+            <div class="code-meta"><span class="code-path">app/langchain_structured_outputs/retry.py</span><span class="code-lang">python</span></div>
+            <div class="code-actions"><button class="code-btn copy-btn">复制</button><button class="code-btn fold-btn">折叠</button></div>
+          </div>
+          <pre class="code-body"><code>from pydantic import BaseModel
+from langchain_core.output_parsers import PydanticOutputParser
+from langchain_core.prompts import ChatPromptTemplate
+from app.langchain_models.model_factory import LangChainModelFactory
+
+
+async def parse_with_repair(raw_text: str, schema: type[BaseModel],
+                            provider: str = "deepseek", model_name: str = "deepseek-chat"):
+    parser = PydanticOutputParser(pydantic_object=schema)
+    try:
+        return parser.parse(raw_text)
+    except Exception as first_error:
+        repair_prompt = ChatPromptTemplate.from_messages([
+            ("system", "你是 JSON 修复器，只输出合法 JSON。\n{format_instructions}"),
+            ("human", "原始输出：\n{raw_text}\n错误：\n{error_message}\n请修复。"),
+        ]).partial(format_instructions=parser.get_format_instructions())
+        model = LangChainModelFactory.create(provider=provider, model=model_name, temperature=0)
+        return await (repair_prompt | model | parser).ainvoke({
+            "raw_text": raw_text, "error_message": repr(first_error),
+        })</code></pre>
+        </div>
+
+        <div class="code-card" data-code-title="FastAPI 三个结构化输出路由" data-chapter="第 24 章">
+          <div class="code-header">
+            <div class="code-meta"><span class="code-path">app/api/v1/langchain_structured_outputs.py</span><span class="code-lang">python</span></div>
+            <div class="code-actions"><button class="code-btn copy-btn">复制</button><button class="code-btn fold-btn">折叠</button></div>
+          </div>
+          <pre class="code-body"><code>from fastapi import APIRouter
+from app.schemas.response import ApiResponse
+from app.langchain_structured_outputs.schemas import AgentPlanResult, IntentClassificationResult, RAGAnswerResult
+from app.langchain_structured_outputs.service import langchain_structured_output_service
+
+router = APIRouter()
+
+
+@router.post("/langchain/structured/intent", response_model=ApiResponse[IntentClassificationResult])
+async def classify_intent(request: LCIntentRequest):
+    return ApiResponse(data=await langchain_structured_output_service.classify_intent(request.question))
+
+
+@router.post("/langchain/structured/rag-answer", response_model=ApiResponse[RAGAnswerResult])
+async def rag_answer(request: LCRAGAnswerRequest):
+    return ApiResponse(data=await langchain_structured_output_service.generate_rag_answer(
+        request.question, request.retrieved_context))
+
+
+@router.post("/langchain/structured/agent-plan", response_model=ApiResponse[AgentPlanResult])
+async def agent_plan(request: LCAgentPlanRequest):
+    return ApiResponse(data=await langchain_structured_output_service.plan_agent_task(
+        request.goal, request.available_tools, request.constraints))</code></pre>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 6. API 速查手册 & invoke 专题 ==================== -->
+    <section class="chapter-section" id="sec-handbook" data-title="速查手册｜API 名词与 invoke 专题">
+      <div class="chapter-header">
+        <span class="chapter-kicker">Reference Handbook · Ch 20–28</span>
+        <h2>速查手册｜API 名词与 <code>invoke</code> 专题</h2>
+        <p class="chapter-sub">喂什么由被喂的那个组件决定，不由 <code>invoke</code> 决定。</p>
+      </div>
+
+      <!-- Interactive invoke Decision Helper -->
+      <div class="card" id="hb-invoke" data-tags="invoke core">
+        <h3>🎯 交互式决策器：<code>.invoke(...)</code> 到底该传什么？</h3>
+        <p style="font-size:13.5px;color:var(--text-muted);">点击你要调用的对象，立即查看应该传 <code>dict</code>、<code>list</code> 还是 <code>str</code> 以及原因：</p>
+        <div class="invoke-panel">
+          <div class="invoke-btns" id="invokeBtns"></div>
+          <div class="invoke-result" id="invokeResult"></div>
+        </div>
+
+        <div class="grid-2" style="margin-top:12px;">
+          <div class="mini-card">
+            <div class="mini-card-title">📦 「数组 <code>[]</code>」的 4 种不同语义</div>
+            <ul style="font-size:12.5px;margin-bottom:0;">
+              <li><code>model.invoke([System, Human])</code>：一轮对话上下文</li>
+              <li><code>model.batch(["q1", "q2"])</code>：多个独立请求</li>
+              <li><code>{"history": [Human, AI]}</code>：历史消息填给占位符</li>
+              <li><code>bind_tools([t1, t2])</code>：可用工具清单</li>
+            </ul>
+          </div>
+          <div class="mini-card">
+            <div class="mini-card-title">🗂️ 「对象 <code>{}</code>」的 3 种不同语义</div>
+            <ul style="font-size:12.5px;margin-bottom:0;">
+              <li><code>prompt.invoke({"topic": ...})</code>：模板变量名 → 值</li>
+              <li><code>tool.invoke({"order_id": ...})</code>：工具函数参数名 → 值</li>
+              <li><code>agent.invoke({"messages": [...]})</code>：Agent 状态字典</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <!-- Glossary Table -->
+      <div class="card" id="hb-glossary" data-tags="core mapping invoke">
+        <h3>📖 分模块 API 名词速查表（中英对照）</h3>
+        <input type="text" class="table-search" data-target="glossaryTable" placeholder="实时过滤名词（如 Placeholder / Chroma / tool_call_id）..." />
+        <div class="table-wrap">
+          <table id="glossaryTable">
+            <thead><tr><th>英文名词</th><th>中文叫法</th><th>大白话作用</th><th>所属层 / 出处</th></tr></thead>
+            <tbody id="glossaryBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- 12 High-Frequency Pitfalls -->
+      <div class="card" id="hb-pitfalls" data-tags="pitfall invoke">
+        <h3>🚨 12 条高频参数类型报错速查清单</h3>
+        <div class="grid-2" id="pitfallGrid"></div>
+      </div>
+
+      <!-- Official Supplement -->
+      <div class="card" id="hb-official" data-tags="invoke core">
+        <h3>📚 课程未展开的官方口径补充</h3>
+        <div class="callout warning">
+          <div class="callout-title">⚠️ 口径说明（非讲义正文，来自官方 Reference）</div>
+          <ul>
+            <li><strong>Runnable 是泛型</strong>：<code>ABCGeneric[Input, Output]</code>，带 <code>InputType</code> / <code>input_schema</code>，每个组件自己声明输入类型。</li>
+            <li><strong>invoke 的第二参数 <code>config</code></strong>：<code>runnable.invoke(input, config=None)</code>，可传 tags / metadata / callbacks / 超时。</li>
+            <li><strong>BaseChatModel.invoke 官方输入</strong>：<code>str | list[dict | tuple | BaseMessage] | PromptValue → BaseMessage</code>。</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 7. 代码资产总览 ==================== -->
+    <section class="chapter-section" id="sec-assets" data-title="代码资产总览">
+      <div class="chapter-header">
+        <span class="chapter-kicker">Code Assets · 集中浏览</span>
+        <h2>代码资产总览</h2>
+        <p class="chapter-sub">按章节与文件路径集中汇总所有核心 Python 代码块，支持关键词过滤与一键复制。</p>
+      </div>
+      <div class="card" data-tags="code">
+        <input type="text" class="table-search" id="assetSearch" placeholder="按文件名、章节或代码内容过滤..." />
+        <div id="assetList"></div>
+      </div>
+    </section>
+
+  </main>
+
+  <div class="toast" id="toast">已复制到剪贴板</div>
+
+  <script>
+    (function () {
+      "use strict";
+
+      /* -----------------------------
+         1. Data: Invoke Decision Helper
+         ----------------------------- */
+      const INVOKE_DATA = [
+        {
+          key: "prompt", label: "prompt.invoke(...)", type: "dict（对象）",
+          example: 'prompt.invoke({"role_name": "助教", "question": "什么是 LangChain？"})',
+          why: "模板需要按变量名填充 {role_name}、{question} 等占位符，少传会报 KeyError。",
+          ret: "ChatPromptValue（用 .messages 取消息列表）"
+        },
+        {
+          key: "model", label: "model.invoke(...)", type: "list[BaseMessage]（或简写 str）",
+          example: 'model.invoke([SystemMessage(content="..."), HumanMessage(content="...")])',
+          why: "聊天模型的输入是一段对话消息序列；课程推荐显式传消息数组以便控制 system/history/tool。",
+          ret: "AIMessage（取 .content 拿文本）"
+        },
+        {
+          key: "chain", label: "chain.invoke(...)", type: "取决于链首组件（通常是 dict）",
+          example: 'chain.invoke({"topic": "LangChain"})  # 若链首是 RunnableLambda(add_one) 则传 int',
+          why: "chain = A | B | C 的入参就是 A 的入参，中间每一环输出自动接力给下一环。",
+          ret: "取决于链尾组件（str / dict / Pydantic 对象）"
+        },
+        {
+          key: "tool", label: "tool.invoke(...)", type: "dict（工具参数名）",
+          example: 'query_order.invoke({"order_id": "10001"})',
+          why: "工具本质是「带具名参数的函数调用」，键名必须与函数参数 / args_schema 对齐。",
+          ret: "工具函数返回值（字符串或 JSON 字符串）"
+        },
+        {
+          key: "retriever", label: "retriever.invoke(...)", type: "str（查询字符串）",
+          example: 'retriever.invoke("员工年假有几天？")',
+          why: "BaseRetriever 的契约是：给我一个 query 字符串，我返回相关文档列表。",
+          ret: "list[Document]"
+        },
+        {
+          key: "agent", label: "agent.invoke(...)", type: "dict 状态对象",
+          example: 'agent.invoke({"messages": [{"role": "user", "content": "帮我查订单"}]})',
+          why: "Agent（LangGraph）的输入是状态字典，messages 是固定键，值又是消息数组。",
+          ret: "dict（用 result[\"messages\"] 取全过程消息）"
+        },
+        {
+          key: "batch", label: "model.batch(...)", type: "list（一批独立输入）",
+          example: 'model.batch(["什么是 LangChain？", "什么是 LangGraph？", "什么是 RAG？"])',
+          why: "这里的数组不是一条对话的多条消息，而是多个彼此独立的请求并发执行。",
+          ret: "list[AIMessage]"
+        },
+        {
+          key: "parser", label: "parser.parse(...)", type: "str（原始文本）",
+          example: 'parser.parse(raw_text)',
+          why: "直接对模型输出的原始文本进行解析与 Pydantic 校验，失败抛 OutputParserException。",
+          ret: "str / dict / Pydantic 对象"
+        }
+      ];
+
+      /* -----------------------------
+         2. Data: API Glossary
+         ----------------------------- */
+      const GLOSSARY = [
+        ["langchain", "主包", "放主要入口和 Agent 等高级能力", "包与架构 · 21"],
+        ["langchain-core", "核心包", "核心抽象：Message/Prompt/Runnable/Parser/Tool", "包与架构 · 21"],
+        ["langchain-openai", "OpenAI 集成包", "接 OpenAI 及兼容模型（DeepSeek、通义）", "包与架构 · 21/22"],
+        ["langchain-community", "社区集成包", "第三方工具、向量库、文档加载器", "包与架构 · 21"],
+        ["LangGraph", "状态图框架", "复杂 Agent 状态机 / 工作流图", "包与架构 · 21/26"],
+        ["Runnable", "可运行组件", "所有能被 invoke/stream/batch 的统一接口", "Runnable/LCEL · 21"],
+        ["LCEL (|)", "表达式组合语法", "用管道符把多个 Runnable 串成链", "Runnable/LCEL · 20/21"],
+        ["RunnableLambda", "函数包装器", "把普通 Python 函数包成 Runnable 塞进链", "Runnable/LCEL · 21/27"],
+        ["PromptValue", "提示词值", "模板渲染后的中间产物（.messages）", "Runnable/LCEL · 21/23"],
+        ["SystemMessage", "系统消息", "系统身份、规则、边界（role=system）", "Message · 22"],
+        ["HumanMessage", "用户消息", "用户输入（role=user）", "Message · 22"],
+        ["AIMessage", "模型消息", "模型回复，含 tool_calls / usage_metadata", "Message · 22"],
+        ["ToolMessage", "工具结果消息", "回传工具结果，必须带 tool_call_id", "Message · 22/25"],
+        ["AIMessageChunk", "模型消息块", "stream/astream 每次吐出的一小块", "Message · 22"],
+        ["content_blocks", "标准化内容块", "v1 新增，跨 provider 统一多模态格式", "Message · 22"],
+        ["usage_metadata", "用量元数据", "input_tokens / output_tokens / total_tokens", "Message · 22"],
+        ["ChatPromptTemplate", "聊天提示词模板", "输出多角色 messages", "Prompt · 20/23"],
+        ["MessagesPlaceholder", "消息占位符", "给历史消息留坑位，不负责查历史", "Prompt · 23"],
+        ["optional / n_messages", "可选/条数上限", "新会话不报错；限制历史条数防爆 token", "Prompt · 23"],
+        ["partial()", "部分变量预填", "提前固定公共变量（时间/格式说明）", "Prompt · 23/24"],
+        ["StrOutputParser", "字符串解析器", "AIMessage → 普通 str", "Parser · 21/24"],
+        ["JsonOutputParser", "JSON 解析器", "AIMessage → Python dict", "Parser · 21/24"],
+        ["PydanticOutputParser", "Pydantic 解析器", "解析并校验成 Pydantic 对象", "Parser · 20/24"],
+        ["with_structured_output", "结构化输出包装", "直接返回指定 schema 的对象", "Parser · 24"],
+        ["@tool", "工具装饰器", "函数名=工具名，docstring=描述", "Tool/Agent · 20/25"],
+        ["StructuredTool", "结构化工具类", "显式指定 args_schema，企业推荐", "Tool/Agent · 25"],
+        ["bind_tools", "绑定工具", "递工具说明书给模型，不等于执行", "Tool/Agent · 22/25"],
+        ["create_agent", "创建智能体", "v1 创建 Agent 的标准入口", "Tool/Agent · 26/28"],
+        ["Document", "文档对象", "RAG 基础数据结构 = page_content + metadata", "RAG · 27"],
+        ["RecursiveCharacterTextSplitter", "递归字符切分器", "按段落→换行→空格→字符逐级切块", "RAG · 27 补充"],
+        ["Chroma", "Chroma 向量库", "langchain-chroma 里的 VectorStore 实现", "RAG · 27 补充"],
+        ["as_retriever", "转成检索器", "把 VectorStore 包装成标准 Retriever", "RAG · 27"]
+      ];
+
+      /* -----------------------------
+         3. Data: 12 Pitfalls
+         ----------------------------- */
+      const PITFALLS = [
+        "1. 少传模板变量 → 报 KeyError / missing variables（补齐或 partial）",
+        "2. history 传字符串 → 渲染异常（必须是 list[BaseMessage] 或 tuple）",
+        "3. Prompt 里 JSON 大括号未转义 → 双写为 {{ }}",
+        "4. 把 AIMessage 当字符串 → 使用 .content 或 StrOutputParser",
+        "5. ToolMessage 缺 tool_call_id → 多工具场景无法关联",
+        "6. 工具闭环漏掉第一次 AIMessage → 需先 append 再追加 ToolMessage",
+        "7. 工具参数写成 data: dict → 模型乱猜，改用 Pydantic args_schema",
+        "8. 忘记 format_instructions → PydanticOutputParser 解析失败",
+        "9. 结构化输出盲目流式 → JSON 未生成完无法解析",
+        "10. async 函数里用同步 invoke → 阻塞事件循环，改用 ainvoke/astream",
+        "11. 使用旧导入路径 → from langchain.chat_models import ChatOpenAI 已过时",
+        "12. 依赖版本不固定 → 锁版本并提交 uv.lock"
+      ];
+
+      /* -----------------------------
+         4. Lightweight Python/Bash Highlighter
+         ----------------------------- */
+      function highlightCode(text, lang) {
+        let esc = text
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;");
+        if (lang === "bash") {
+          return esc
+            .replace(/(#[^\n]*)/g, '<span class="tok-com">$1</span>')
+            .replace(/("[^"]*")/g, '<span class="tok-str">$1</span>');
+        }
+        return esc
+          .replace(/(#[^\n]*)/g, '<span class="tok-com">$1</span>')
+          .replace(/("""[\s\S]*?"""|"[^"\n]*"|'[^'\n]*')/g, '<span class="tok-str">$1</span>')
+          .replace(/(@[a-zA-Z_][a-zA-Z0-9_\.]*)/g, '<span class="tok-dec">$1</span>')
+          .replace(/\b(from|import|def|async|await|class|return|if|elif|else|for|in|try|except|raise|as|with|None|True|False|and|or|not)\b/g, '<span class="tok-kw">$1</span>')
+          .replace(/\b(\d+(?:\.\d+)?)\b/g, '<span class="tok-num">$1</span>');
+      }
+
+      document.querySelectorAll(".code-card").forEach(card => {
+        const codeEl = card.querySelector("code");
+        const lang = (card.querySelector(".code-lang")?.textContent || "python").trim().toLowerCase();
+        if (codeEl) {
+          codeEl.innerHTML = highlightCode(codeEl.textContent, lang);
+        }
+      });
+
+      /* -----------------------------
+         5. Render Dynamic Sections
+         ----------------------------- */
+      // Invoke helper
+      const invokeBtns = document.getElementById("invokeBtns");
+      const invokeResult = document.getElementById("invokeResult");
+      function renderInvokeDetail(key) {
+        const item = INVOKE_DATA.find(x => x.key === key) || INVOKE_DATA[0];
+        document.querySelectorAll(".invoke-btn").forEach(b => b.classList.toggle("active", b.dataset.key === item.key));
+        invokeResult.innerHTML = `
+          <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:6px;">
+            <strong style="font-size:15px;">${item.label}</strong>
+            <span class="badge blue">该传：${item.type}</span>
+          </div>
+          <div style="font-size:13px;color:var(--text-muted);margin-bottom:6px;"><strong>原因：</strong>${item.why}</div>
+          <div style="font-size:12.5px;background:var(--bg-subtle);padding:8px 10px;border-radius:6px;font-family:monospace;overflow-x:auto;">${item.example}</div>
+          <div style="font-size:12.5px;color:var(--note-title);margin-top:6px;"><strong>返回：</strong>${item.ret}</div>
+        `;
+      }
+      INVOKE_DATA.forEach(item => {
+        const btn = document.createElement("button");
+        btn.className = "invoke-btn";
+        btn.dataset.key = item.key;
+        btn.textContent = item.label;
+        btn.addEventListener("click", () => renderInvokeDetail(item.key));
+        invokeBtns.appendChild(btn);
+      });
+      renderInvokeDetail("prompt");
+
+      // Glossary table
+      const glossaryBody = document.getElementById("glossaryBody");
+      GLOSSARY.forEach(([en, zh, desc, layer]) => {
+        const tr = document.createElement("tr");
+        tr.innerHTML = `<td><code>${en}</code></td><td><strong>${zh}</strong></td><td>${desc}</td><td><span class="badge">${layer}</span></td>`;
+        glossaryBody.appendChild(tr);
+      });
+      document.getElementById("statGlossaryCount").textContent = GLOSSARY.length;
+
+      // Pitfalls grid
+      const pitfallGrid = document.getElementById("pitfallGrid");
+      PITFALLS.forEach(p => {
+        const div = document.createElement("div");
+        div.className = "mini-card";
+        div.style.borderLeft = "3px solid var(--warn-border)";
+        div.innerHTML = `<p style="color:var(--text);font-size:13px;">${p}</p>`;
+        pitfallGrid.appendChild(div);
+      });
+
+      // Code Assets Overview
+      const assetList = document.getElementById("assetList");
+      const allCodeCards = Array.from(document.querySelectorAll("#mainContent .code-card"));
+      document.getElementById("statCodeCount").textContent = allCodeCards.length;
+      allCodeCards.forEach((card, idx) => {
+        const path = card.querySelector(".code-path")?.textContent || "code";
+        const title = card.dataset.codeTitle || path;
+        const chapter = card.dataset.chapter || "";
+        const parentSec = card.closest(".card") || card.closest(".chapter-section");
+        const targetId = parentSec?.id || "sec-overview";
+        const item = document.createElement("div");
+        item.className = "mini-card asset-item";
+        item.style.marginBottom = "10px";
+        item.dataset.search = (title + " " + path + " " + chapter + " " + card.innerText).toLowerCase();
+        item.innerHTML = `
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+            <div>
+              <span class="badge blue">${chapter}</span>
+              <strong style="margin-left:6px;font-size:13.5px;">${title}</strong>
+              <code style="margin-left:6px;font-size:12px;color:var(--text-muted);">${path}</code>
+            </div>
+            <div style="display:flex;gap:6px;">
+              <a href="#${targetId}" class="icon-btn" style="text-decoration:none;">定位章节</a>
+              <button class="icon-btn asset-copy-btn" data-idx="${idx}">复制代码</button>
+            </div>
+          </div>
+        `;
+        assetList.appendChild(item);
+      });
+
+      document.getElementById("assetSearch").addEventListener("input", e => {
+        const q = e.target.value.trim().toLowerCase();
+        document.querySelectorAll(".asset-item").forEach(el => {
+          el.style.display = !q || el.dataset.search.includes(q) ? "" : "none";
+        });
+      });
+
+      /* -----------------------------
+         6. Copy & Fold Actions
+         ----------------------------- */
+      const toast = document.getElementById("toast");
+      function showToast(msg) {
+        toast.textContent = msg;
+        toast.classList.add("show");
+        setTimeout(() => toast.classList.remove("show"), 1600);
+      }
+      function copyText(text, btn) {
+        const ta = document.createElement("textarea");
+        ta.value = text;
+        ta.style.position = "fixed";
+        ta.style.left = "-9999px";
+        document.body.appendChild(ta);
+        ta.select();
+        try {
+          document.execCommand("copy");
+          if (btn) {
+            const old = btn.textContent;
+            btn.textContent = "已复制";
+            btn.classList.add("copied");
+            setTimeout(() => { btn.textContent = old; btn.classList.remove("copied"); }, 1400);
+          }
+          showToast("已复制到剪贴板");
+        } catch (err) {
+          showToast("复制失败，请手动选择");
+        }
+        document.body.removeChild(ta);
+      }
+
+      document.addEventListener("click", e => {
+        if (e.target.classList.contains("copy-btn")) {
+          const card = e.target.closest(".code-card");
+          const code = card?.querySelector("code")?.textContent || "";
+          copyText(code, e.target);
+        } else if (e.target.classList.contains("fold-btn")) {
+          const card = e.target.closest(".code-card");
+          card.classList.toggle("collapsed");
+          e.target.textContent = card.classList.contains("collapsed") ? "展开" : "折叠";
+        } else if (e.target.classList.contains("asset-copy-btn")) {
+          const idx = Number(e.target.dataset.idx);
+          const code = allCodeCards[idx]?.querySelector("code")?.textContent || "";
+          copyText(code, e.target);
+        }
+      });
+
+      // Expand / Collapse all code blocks
+      let allCollapsed = false;
+      const toggleAllCodeBtn = document.getElementById("toggleAllCodeBtn");
+      toggleAllCodeBtn.addEventListener("click", () => {
+        allCollapsed = !allCollapsed;
+        document.querySelectorAll(".code-card").forEach(card => {
+          card.classList.toggle("collapsed", allCollapsed);
+          const fb = card.querySelector(".fold-btn");
+          if (fb) fb.textContent = allCollapsed ? "展开" : "折叠";
+        });
+        toggleAllCodeBtn.textContent = allCollapsed ? "展开全部代码" : "折叠全部代码";
+      });
+
+      /* -----------------------------
+         7. Build Sidebar & Scroll Spy
+         ----------------------------- */
+      const sidebar = document.getElementById("sidebar");
+      const sections = Array.from(document.querySelectorAll(".chapter-section"));
+      sections.forEach(sec => {
+        const group = document.createElement("div");
+        group.className = "nav-group";
+        const btn = document.createElement("button");
+        btn.className = "nav-group-btn";
+        btn.innerHTML = `<span>${sec.dataset.title}</span><span style="font-size:11px;color:var(--text-faint);">▾</span>`;
+        btn.addEventListener("click", () => {
+          group.classList.toggle("collapsed");
+          sec.scrollIntoView({ behavior: "smooth" });
+        });
+        const sub = document.createElement("div");
+        sub.className = "nav-sub";
+        sec.querySelectorAll(".card[id]").forEach(card => {
+          const h3 = card.querySelector("h3");
+          if (!h3) return;
+          const a = document.createElement("a");
+          a.className = "nav-link";
+          a.href = "#" + card.id;
+          a.textContent = h3.textContent.replace(/\s+/g, " ").trim().slice(0, 26);
+          a.addEventListener("click", () => {
+            if (window.innerWidth <= 960) sidebar.classList.remove("open");
+          });
+          sub.appendChild(a);
+        });
+        group.appendChild(btn);
+        group.appendChild(sub);
+        sidebar.appendChild(group);
+      });
+
+      // Scroll Spy
+      const navLinks = Array.from(document.querySelectorAll(".nav-link"));
+      const spy = new IntersectionObserver(entries => {
+        entries.forEach(entry => {
+          if (entry.isIntersecting) {
+            navLinks.forEach(a => a.classList.toggle("active", a.getAttribute("href") === "#" + entry.target.id));
+          }
+        });
+      }, { rootMargin: "-25% 0px -65% 0px" });
+      document.querySelectorAll(".card[id]").forEach(c => spy.observe(c));
+
+      /* -----------------------------
+         8. Theme Toggle & Mobile Menu
+         ----------------------------- */
+      const themeBtn = document.getElementById("themeBtn");
+      themeBtn.addEventListener("click", () => {
+        const html = document.documentElement;
+        const isDark = html.getAttribute("data-theme") === "dark";
+        html.setAttribute("data-theme", isDark ? "light" : "dark");
+        themeBtn.textContent = isDark ? "🌙 深色" : "☀️ 浅色";
+      });
+      document.getElementById("menuBtn").addEventListener("click", () => sidebar.classList.toggle("open"));
+
+      /* -----------------------------
+         9. Table Search Inputs
+         ----------------------------- */
+      document.querySelectorAll(".table-search[data-target]").forEach(input => {
+        input.addEventListener("input", () => {
+          const q = input.value.trim().toLowerCase();
+          const rows = document.querySelectorAll(`#${input.dataset.target} tbody tr`);
+          rows.forEach(tr => {
+            tr.style.display = !q || tr.innerText.toLowerCase().includes(q) ? "" : "none";
+          });
+        });
+      });
+
+      /* -----------------------------
+         10. Global Search & Filter Pills
+         ----------------------------- */
+      const globalSearch = document.getElementById("globalSearch");
+      const searchClear = document.getElementById("searchClear");
+      const searchStatus = document.getElementById("searchStatus");
+      let activeFilter = "all";
+
+      function applyFilterAndSearch() {
+        const q = globalSearch.value.trim().toLowerCase();
+        searchClear.style.display = q ? "block" : "none";
+        let visibleCards = 0;
+
+        sections.forEach(sec => {
+          let secHasVisible = false;
+          sec.querySelectorAll("[data-tags]").forEach(el => {
+            const tags = (el.dataset.tags || "").split(/\s+/);
+            const passFilter = activeFilter === "all" || tags.includes(activeFilter);
+            const passSearch = !q || el.innerText.toLowerCase().includes(q);
+            const show = passFilter && passSearch;
+            el.classList.toggle("hidden-by-filter", !show);
+            if (show) { secHasVisible = true; visibleCards++; }
+          });
+          sec.classList.toggle("hidden-by-search", !secHasVisible);
+        });
+
+        searchStatus.textContent = q
+          ? `搜索 "${globalSearch.value.trim()}" · 匹配 ${visibleCards} 个模块卡片`
+          : `筛选：${document.querySelector(".pill.active")?.textContent} · 显示 ${visibleCards} 个卡片`;
+      }
+
+      globalSearch.addEventListener("input", applyFilterAndSearch);
+      searchClear.addEventListener("click", () => {
+        globalSearch.value = "";
+        applyFilterAndSearch();
+      });
+
+      document.querySelectorAll(".pill").forEach(pill => {
+        pill.addEventListener("click", () => {
+          document.querySelectorAll(".pill").forEach(p => p.classList.remove("active"));
+          pill.classList.add("active");
+          activeFilter = pill.dataset.filter;
+          applyFilterAndSearch();
+        });
+      });
+
+      applyFilterAndSearch();
+    })();
+  </script>
+</body>
+</html>

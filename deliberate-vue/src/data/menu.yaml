@@ -190,6 +190,15 @@ groups:
         count: 6
         desc: '生态包分栏浏览器 · 类/方法/参数 · 全景矩阵'
         ready: true
+      - id: 'langchain-course'
+        name: 'LangChain 实战全景'
+        en: 'COURSE ATLAS 20-28'
+        icon: '◉'
+        color: '#f472b6'
+        path: '/langchain-course'
+        count: 32
+        desc: '20–28 章代码精读 · 讲义重点 · 一条请求之旅'
+        ready: true
       - id: 'spring'
         name: 'Spring'
         en: 'SPRING'

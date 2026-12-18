@@ -23,10 +23,16 @@ const LANGCHAIN_API_SOURCE = fileURLToPath(
   new URL('./html/langchain_miller_columns (1).html', import.meta.url),
 )
 
+/** 自包含的 LangChain 课程实战全景（20–28 章，代码 + 讲义重点，无外部依赖） */
+const LANGCHAIN_COURSE_SOURCE = fileURLToPath(
+  new URL('./html/langchain-course-atlas.html', import.meta.url),
+)
+
 const SANDBOX_ROUTE = '/k8s-sandbox.html'
 const KAFKA_ROUTE = '/kafka-sandbox.html'
 const LANGCHAIN_ROUTE = '/langchain-sandbox.html'
 const LANGCHAIN_API_ROUTE = '/langchain-api.html'
+const LANGCHAIN_COURSE_ROUTE = '/langchain-course.html'
 
 /**
  * 读取沙盘 HTML，并在不改动磁盘源文件的前提下注入通信脚本：
@@ -315,6 +321,55 @@ function langchainApiPlugin(): Plugin {
   }
 }
 
+/**
+ * Vite 插件：把自包含的 LangChain 课程实战全景挂载到知识库。
+ * 该文件无外部依赖、无需注入，只是原样提供。
+ */
+function langchainCoursePlugin(): Plugin {
+  return {
+    name: 'langchain-course',
+    configureServer(server) {
+      server.middlewares.use((req, res, next) => {
+        if ((req.url || '').split('?')[0] !== LANGCHAIN_COURSE_ROUTE) return next()
+        try {
+          res.statusCode = 200
+          res.setHeader('Content-Type', 'text/html; charset=utf-8')
+          res.setHeader('Cache-Control', 'no-store')
+          res.end(fs.readFileSync(LANGCHAIN_COURSE_SOURCE))
+        } catch {
+          res.statusCode = 500
+          res.setHeader('Content-Type', 'text/plain; charset=utf-8')
+          res.end('[langchain-course] 无法读取源文件：' + LANGCHAIN_COURSE_SOURCE)
+        }
+      })
+    },
+    configurePreviewServer(server) {
+      server.middlewares.use((req, res, next) => {
+        if ((req.url || '').split('?')[0] !== LANGCHAIN_COURSE_ROUTE) return next()
+        try {
+          res.statusCode = 200
+          res.setHeader('Content-Type', 'text/html; charset=utf-8')
+          res.end(fs.readFileSync(LANGCHAIN_COURSE_SOURCE))
+        } catch {
+          res.statusCode = 500
+          res.end('[langchain-course] 无法读取源文件')
+        }
+      })
+    },
+    generateBundle() {
+      try {
+        this.emitFile({
+          type: 'asset',
+          fileName: 'langchain-course.html',
+          source: fs.readFileSync(LANGCHAIN_COURSE_SOURCE),
+        })
+      } catch {
+        console.warn('[langchain-course] 构建时未找到源文件，已跳过。')
+      }
+    },
+  }
+}
+
 // https://vite.dev/config/
 export default defineConfig({
   plugins: [
@@ -325,6 +380,7 @@ export default defineConfig({
     kafkaSandboxPlugin(),
     langchainSandboxPlugin(),
     langchainApiPlugin(),
+    langchainCoursePlugin(),
   ],
   resolve: {
     alias: {

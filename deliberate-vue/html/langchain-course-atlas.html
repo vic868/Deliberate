@@ -590,7 +590,496 @@ def to_llm_usage(ai_message: AIMessage) -> LLMUsage:
        notes:['这样数据库 messages 表不用改，业务层仍用 TokenUsage / LLMResponse，底层是原生还是 LangChain 都无所谓。']}
     ]
   },
-  /*__REST2__*/
+  /* ================= 第 23 章 ================= */
+  {
+    n:23, short:'Prompt', title:'LangChain Prompt', en:'PROMPT TEMPLATE', color:'#fbbf24',
+    hook:'Prompt 是 Prompt，Model 是 Model，Parser 是 Parser——每个组件职责要分清楚。模板只负责把变量渲染成 messages。',
+    overview:['ChatPromptTemplate.from_messages','MessagesPlaceholder 留坑','partial 预填变量','metadata / tags 打标','Prompt Registry 场景化'],
+    tags:['ChatPromptTemplate','MessagesPlaceholder','partial()','input_variables','metadata'],
+    nodes:[
+      {t:'ChatPromptTemplate 基础：变量渲染成 messages',tag:'CODE',file:'demo_chat_prompt_template.py',src:'第23章 · 示例一',
+       why:'PromptTemplate 对应第 15 章的 PromptService。变量替换由 LangChain 处理，渲染结果 messages 可以继续传给 model。',
+       code:`from langchain_core.prompts import ChatPromptTemplate
+
+def main():
+    prompt = ChatPromptTemplate.from_messages([
+        ("system", "你是一个专业的 AI Agent 课程助教。"),
+        ("human", "请用三句话解释：{topic}"),
+    ])
+    prompt_value = prompt.invoke({"topic": "LangChain Prompt"})
+    print("prompt_value type:", type(prompt_value))  # ChatPromptValue
+    for message in prompt_value.messages:
+        print(message.type, ":", message.content)`,
+       notes:['invoke 返回的是 <b>ChatPromptValue</b>，不是 list 也不是 str，用 <b>.messages</b> 取消息。','input_variables 会被模板自动识别；metadata / tags 可作为构造参数传入，给 tracing 打标记。'],
+       pitfall:'少传模板变量会报 KeyError / missing variables——补齐所有 input_variables，或用 .partial() 预填。'},
+      {t:'MessagesPlaceholder：给历史消息留个座位',tag:'CODE',file:'demo_messages_placeholder.py',src:'第23章 · 示例二',
+       why:'它就像在模板里留了个空座位，运行时把一堆历史消息对象整队塞进去。它不负责查历史，只负责占位。',
+       code:`from langchain_core.messages import AIMessage, HumanMessage
+from langchain_core.prompts import ChatPromptTemplate, MessagesPlaceholder
+
+def main():
+    prompt = ChatPromptTemplate.from_messages([
+        ("system", "你是一个专业 AI Agent 课程助教。"),
+        MessagesPlaceholder(variable_name="history", optional=True, n_messages=6),
+        ("human", "{user_question}"),
+    ])
+    history = [
+        HumanMessage(content="什么是 AI Agent？"),
+        AIMessage(content="AI Agent 是可以理解目标、规划步骤并调用工具的智能体。"),
+    ]
+    prompt_value = prompt.invoke({
+        "history": history,
+        "user_question": "那 LangChain 和 AI Agent 有什么关系？",
+    })
+    for message in prompt_value.messages:
+        print(message.type, ":", message.content)`,
+       notes:['<b>optional=True</b>：没传 history 也不报错，返回空列表（新会话必备）。','<b>n_messages</b>：最多插入几条历史消息，防止上下文爆掉。'],
+       pitfall:'history 必须是 list[BaseMessage] 或 tuple 消息格式，传字符串会渲染异常。历史消息从哪来由业务系统决定，Placeholder 不查历史。'},
+      {t:'partial()：预填固定变量',tag:'CODE',file:'demo_partial_variables.py',src:'第23章 · 示例三',
+       why:'把系统时间、租户、格式说明这些固定变量提前填好，invoke 时只需要传动态变量。',
+       code:`from datetime import datetime
+from langchain_core.prompts import ChatPromptTemplate
+
+def main():
+    prompt = ChatPromptTemplate.from_messages([
+        ("system", "你是专业的 {role_name}。\\n当前日期：{current_date}\\n回答要求：{answer_style}"),
+        ("human", "{user_question}"),
+    ])
+    prompt = prompt.partial(
+        role_name="AI Agent 课程助教",
+        current_date=datetime.now().strftime("%Y-%m-%d"),
+        answer_style="口语化、结构清晰、不要编造。",
+    )
+    print("input_variables:", prompt.input_variables)      # 只剩 user_question
+    print("partial_variables:", prompt.partial_variables)
+    prompt_value = prompt.invoke({"user_question": "为什么 Prompt 需要版本管理？"})`,
+       notes:['partial 后 input_variables 变少——原本 4 个变量，预填 3 个，只剩 user_question。','PydanticOutputParser 的 format_instructions 就是用 .partial() 固定进模板的。']},
+      {t:'场景化 Prompt Registry',tag:'CODE',file:'prompt_registry.py',src:'第23章 · 十九',
+       why:'把不同场景的 Prompt 集中注册、按 prompt_id / 场景取用，配合 metadata / tags 做版本管理和 tracing。',
+       code:`from langchain_core.prompts import ChatPromptTemplate, MessagesPlaceholder
+
+GENERAL_CHAT_PROMPT = ChatPromptTemplate.from_messages(
+    [
+        ("system", "你是一个专业、耐心、表达清晰的 AI 助手。\\n回答要求：\\n1. 使用中文。\\n2. 先给结论再解释。\\n3. 不要编造事实。"),
+        MessagesPlaceholder(variable_name="history", optional=True, n_messages=10),
+        ("human", "{user_question}"),
+    ],
+    metadata={"prompt_id": "general_chat", "version": "v1", "scenario": "general_chat"},
+    tags=["general_chat", "v1"],
+)
+
+ECOMMERCE_CUSTOMER_SERVICE_PROMPT = ChatPromptTemplate.from_messages(
+    [
+        ("system", "你是跨境电商智能客服。\\n1. 询问订单/物流时不要编造状态。\\n2. 需要真实信息应通过工具查询。\\n3. 未提供订单号先引导用户。\\n4. 超出范围建议转人工。"),
+        MessagesPlaceholder(variable_name="history", optional=True, n_messages=10),
+        ("human", "{user_question}"),
+    ],
+    metadata={"prompt_id": "ecommerce_customer_service", "version": "v1"},
+    tags=["ecommerce", "v1"],
+)`,
+       notes:['metadata / tags 会随调用进入 callback / LangSmith，方便按 prompt_id、版本过滤和追踪。'],
+       pitfall:'Prompt 里写 JSON 字面量大括号要转义成 {{...}}，否则会被当成模板变量导致 KeyError。'}
+    ]
+  },
+  /* ================= 第 24 章 ================= */
+  {
+    n:24, short:'结构化输出', title:'Structured Output', en:'STRUCTURED OUTPUT', color:'#f472b6',
+    hook:'模型默认吐 AIMessage，Parser 是翻译官：要文本给 Str，要字典给 Json，要带校验的对象给 Pydantic。',
+    overview:['两条路线：Parser vs with_structured_output','Str / Json / Pydantic 三种粒度','format_instructions 写进 Prompt','parse_with_repair 失败重试','后端校验不能省'],
+    tags:['StrOutputParser','JsonOutputParser','PydanticOutputParser','with_structured_output','parse_with_repair'],
+    nodes:[
+      {t:'两条路线总览',tag:'FLOW',src:'第24章 · 六 / 本章重点',
+       why:'路线一：用 OutputParser 拼链，兼容性好；路线二：with_structured_output 让模型原生绑定 Schema，更省事但需要 provider 支持。',
+       flow:[['路线一 · OutputParser','StrOutputParser → str；JsonOutputParser → dict；PydanticOutputParser → 校验对象'],['生成格式说明','parser.get_format_instructions() 告诉模型按什么格式输出'],['写进 Prompt','.partial(format_instructions=...) 固定进 system 模板'],['拼链','chain = prompt | model | parser'],['路线二 · with_structured_output','structured_model = model.with_structured_output(Schema)，直接返回对象'],['兜底','provider 不支持原生结构化时，回退到 PydanticOutputParser；解析失败用 parse_with_repair 重试']],
+       notes:['<b>Parser 方案兼容性更好</b>——老模型或小厂商不支持原生结构化时用它兜底。','<b>仍然需要 Prompt 约束</b>——框架不能保证模型永远守格式，后端校验不能省。']},
+      {t:'Str / Json OutputParser',tag:'CODE',file:'demo_json_output_parser.py',src:'第24章 · 示例一、二',
+       why:'StrOutputParser 把 AIMessage 转成普通字符串；JsonOutputParser 转成 Python dict。',
+       code:`from langchain_core.output_parsers import StrOutputParser, JsonOutputParser
+from langchain_core.prompts import ChatPromptTemplate
+
+# StrOutputParser：最常见，作为链的最后一环
+chain = prompt | model | StrOutputParser()
+result = chain.invoke({"question": "什么是 LangChain？"})
+print(type(result))  # str
+
+# JsonOutputParser：拿到 dict
+json_prompt = ChatPromptTemplate.from_messages([
+    ("system", "请用 JSON 回答，格式：{{\\"name\\": \\"xxx\\", \\"reason\\": \\"xxx\\"}}"),
+    ("human", "{question}"),
+])
+chain = json_prompt | model | JsonOutputParser()
+result = chain.invoke({"question": "介绍 DeepSeek"})
+print(result["name"], result["reason"])`,
+       notes:['StrOutputParser 空构造即可，作为链一环，上游给它 AIMessage。','JSON 格式的 Prompt 里大括号要写 {{ }} 转义。']},
+      {t:'PydanticOutputParser：本章最重要的 Parser',tag:'CODE',file:'demo_pydantic_output_parser.py',src:'第24章 · 示例三',
+       why:'它做两件事：生成格式说明写进 Prompt；把模型输出解析成经过校验的 Pydantic 对象。',
+       code:`from langchain_core.output_parsers import PydanticOutputParser
+from langchain_core.prompts import ChatPromptTemplate
+from app.langchain_structured_outputs.schemas import IntentClassificationResult
+
+def main():
+    parser = PydanticOutputParser(pydantic_object=IntentClassificationResult)
+    prompt = ChatPromptTemplate.from_messages([
+        (
+            "system",
+            (
+                "你是一个电商客服意图识别器。\\n"
+                "你必须根据格式要求输出结构化结果。\\n"
+                "不要输出 Markdown，不要输出解释。\\n"
+                "{format_instructions}"
+            ),
+        ),
+        ("human", "用户问题：{user_question}"),
+    ]).partial(format_instructions=parser.get_format_instructions())
+    model = LangChainModelFactory.create(provider="deepseek", temperature=0)
+    chain = prompt | model | parser
+    result = chain.invoke({"user_question": "我的订单怎么还没发货？"})
+    print("result type:", type(result))  # IntentClassificationResult
+    print(result.model_dump())`,
+       notes:['<b>get_format_instructions()</b> 生成 JSON 格式说明，通过 .partial() 固定进模板。','Schema 用 BaseModel / Field / Literal 定义字段、约束、枚举。','最终拿到的是 Pydantic 对象，有类型校验，不是字符串。'],
+       pitfall:'忘记 format_instructions → 模型不知道按什么格式输出 → 解析失败。模型常会包一层 Markdown 代码块，Prompt 里要明确"不要输出 Markdown"。'},
+      {t:'with_structured_output：更省事的路',tag:'CODE',file:'demo_with_structured_output.py',src:'第24章 · 示例四',
+       why:'不用 Parser 拼链也能拿结构化对象：给模型套一层壳，调用后直接返回指定 Schema 的对象。',
+       code:`from app.langchain_structured_outputs.schemas import IntentClassificationResult
+
+structured_model = model.with_structured_output(IntentClassificationResult)
+result = structured_model.invoke([
+    ("system", "你是电商客服意图识别器。"),
+    ("human", "用户问题：我的订单怎么还没发货？"),
+])
+print(type(result))        # IntentClassificationResult
+print(result.model_dump())`,
+       notes:['schema 可传 Pydantic 类、TypedDict、JSON Schema、OpenAI function schema。','包装后仍按消息数组调用；返回 Pydantic 对象，用 model_dump() 查看。'],
+       pitfall:'不同 provider 支持程度不同，失败时 fallback 到 PydanticOutputParser；结构化输出别盲目流式，JSON 没生成完没法解析。'},
+      {t:'parse_with_repair：解析失败自动重试',tag:'CODE',file:'demo_parse_with_repair.py',src:'第24章 · 十六',
+       why:'解析失败时，把错误信息一起发给模型让它改一次——这是结构化输出的容错兜底手段。',
+       code:`from langchain_core.output_parsers import PydanticOutputParser
+from langchain_core.exceptions import OutputParserException
+
+parser = PydanticOutputParser(pydantic_object=IntentClassificationResult)
+
+def parse_with_repair(raw_text: str, model, max_retry: int = 2):
+    for attempt in range(max_retry):
+        try:
+            return parser.parse(raw_text)
+        except OutputParserException as exc:
+            repair_prompt = (
+                "上一次输出解析失败：\\n{error}\\n"
+                "请严格按格式重新输出，不要解释。\\n"
+                "{format_instructions}"
+            ).format(error=str(exc),
+                     format_instructions=parser.get_format_instructions())
+            raw_text = model.invoke(repair_prompt).content
+    raise OutputParserException("多次修复后仍无法解析")`,
+       notes:['解析失败抛 OutputParserException，这是修复重试的触发信号。','生产环境解析次数、超时、兜底策略都要设边界，别无限重试。']}
+    ]
+  },
+  /* ================= 第 25 章 ================= */
+  {
+    n:25, short:'Tool', title:'LangChain Tool', en:'TOOL', color:'#fb923c',
+    hook:'bind_tools 只是把工具说明书递给模型，真正决定调用循环的是 Agent。工具描述写清楚，模型才选得对。',
+    overview:['@tool 装饰器最快','StructuredTool 精细控制','bind_tools 只是绑定','tool_calls 闭环','Registry/Executor 保留'],
+    tags:['@tool','StructuredTool','args_schema','bind_tools','ToolMessage'],
+    nodes:[
+      {t:'两种定义方式：@tool vs StructuredTool',tag:'CODE',file:'tools.py',src:'第25章 · 示例一、二',
+       why:'@tool 一个函数加一行最快；StructuredTool 适合更精细的控制——参数 Schema、描述、异步实现都能显式指定。',
+       code:`from langchain_core.tools import tool, StructuredTool
+from pydantic import BaseModel, Field
+
+# 方式一：@tool 装饰器（最快）
+@tool
+def query_order(order_id: str) -> str:
+    """根据订单号查询订单状态和物流信息。"""
+    return "订单 10001 已发货。"
+
+# 方式二：StructuredTool（精细控制）
+class QueryOrderArgs(BaseModel):
+    order_id: str = Field(..., description="订单号，如 10001")
+
+def query_order_impl(order_id: str) -> str:
+    return "订单 %s 已发货。" % order_id
+
+query_order_st = StructuredTool.from_function(
+    func=query_order_impl,
+    name="query_order",
+    description="根据订单号查询订单状态和物流信息",
+    args_schema=QueryOrderArgs,
+)
+print(query_order.name, query_order.args)
+print(query_order.invoke({"order_id": "10001"}))`,
+       notes:['@tool：函数名=工具名，docstring=描述，函数签名=参数 schema。','StructuredTool.from_function：coroutine= 传异步函数，args_schema= 用 Pydantic 明确定义参数。'],
+       pitfall:'别把工具参数写成 data: dict 这种万能类型——模型会乱猜参数，用 Pydantic args_schema 明确字段。'},
+      {t:'bind_tools + tool_calls 闭环',tag:'CODE',file:'service.py',src:'第25章 · 二十',
+       why:'模型返回 tool_calls 只是"请求调用"，后端要执行工具、用 ToolMessage 回灌结果，再让模型生成最终回答。',
+       code:`from langchain_core.messages import AIMessage, ToolMessage
+
+model_with_tools = model.bind_tools([query_order])
+first_response = model_with_tools.invoke(messages)   # AIMessage(tool_calls=[...])
+
+# 1) 保留模型第一次的 tool_calls 消息
+messages.append(first_response)
+
+# 2) 执行工具 + 用 ToolMessage 回灌
+for tool_call in first_response.tool_calls:
+    tool_name = tool_call["name"]
+    args = tool_call["args"]
+    result = registry.get(tool_name).invoke(args)
+    messages.append(ToolMessage(
+        content=str(result),
+        tool_call_id=tool_call["id"],
+    ))
+
+# 3) 再次调用模型，生成最终回答
+final_response = model_with_tools.invoke(messages)
+print(final_response.content)`,
+       notes:['完整消息顺序：SystemMessage → HumanMessage → AIMessage(tool_calls) → ToolMessage → AIMessage(final)。','AIMessage(tool_calls) 和 ToolMessage(tool_call_id) 必须成对出现，否则模型不知道结果对应哪次调用。'],
+       pitfall:'闭环最容易漏掉第一次的 AIMessage(tool_calls)——必须先 append(first_response) 再 extend(tool_messages)。'},
+      {t:'LangChainToolRegistry：保留企业控制',tag:'CODE',file:'registry.py',src:'第25章 · 十三',
+       why:'虽然 LangChain 可以直接传 tools list，但仍保留 Registry——和企业项目的权限、日志、审计挂钩。',
+       code:`from langchain_core.tools import BaseTool
+from app.langchain_tools.tools import ECOMMERCE_LANGCHAIN_TOOLS
+
+class LangChainToolRegistry:
+    def __init__(self):
+        self._tools: dict[str, BaseTool] = {}
+
+    def register(self, tool: BaseTool):
+        self._tools[tool.name] = tool
+
+    def get(self, name: str) -> BaseTool:
+        if name not in self._tools:
+            raise KeyError(f"工具不存在：{name}")
+        return self._tools[name]
+
+    def list(self) -> list[BaseTool]:
+        return list(self._tools.values())
+
+    def get_many(self, names: list[str] | None = None) -> list[BaseTool]:
+        return self.list() if not names else [self.get(n) for n in names]
+
+langchain_tool_registry = LangChainToolRegistry()
+for item in ECOMMERCE_LANGCHAIN_TOOLS:
+    langchain_tool_registry.register(item)`,
+       notes:['LangChain Tool 负责工具描述和调用抽象；业务安全（权限判断、结果脱敏、高风险确认）仍然自己控制。']}
+    ]
+  },
+  /* ================= 第 26 章 ================= */
+  {
+    n:26, short:'Agent', title:'LangChain Agent', en:'AGENT', color:'#60a5fa',
+    hook:'Agent 会自己循环「想 → 调工具 → 看结果 → 再想」，普通 Chat 只走一轮。它是流程，不是一个固定函数。',
+    overview:['Agent vs Chat vs Tool Calling','create_agent 开箱即用','输出 messages 看每一步','stream_mode=updates','步数/工具/超时设边界'],
+    tags:['create_agent','system_prompt','stream_mode','tool_calls','messages'],
+    nodes:[
+      {t:'最小 create_agent',tag:'CODE',file:'demo_create_agent_basic.py',src:'第26章 · 示例一',
+       why:'create_agent 是 LangChain v1 创建 Agent 的标准入口，返回的是会自动循环调工具的图对象。',
+       code:`from langchain.agents import create_agent
+from langchain_core.tools import tool
+from app.langchain_models.model_factory import LangChainModelFactory
+
+@tool
+def get_course_progress(chapter: int) -> str:
+    """查询 AI Agent 课程指定章节的学习阶段。"""
+    if chapter <= 19:
+        return "前 19 章属于原生 AI 应用开发和项目一阶段。"
+    if 20 <= chapter <= 28:
+        return "第 20 到 28 章属于 LangChain 阶段。"
+    if 29 <= chapter <= 38:
+        return "第 29 到 38 章属于 LangGraph 阶段。"
+    return "该章节属于后续高级项目阶段。"
+
+def main():
+    model = LangChainModelFactory.create(provider="deepseek", temperature=0)
+    agent = create_agent(
+        model=model,
+        tools=[get_course_progress],
+        system_prompt="你是一个 AI Agent 课程助教。当用户询问课程章节、阶段、进度时，可以调用工具查询。",
+    )
+    result = agent.invoke({
+        "messages": [{"role": "user", "content": "第 26 章属于哪个阶段？"}]
+    })
+    for message in result["messages"]:
+        print(message.type, ":", message.content)
+        print("tool_calls:", getattr(message, "tool_calls", None))
+        print("=" * 80)`,
+       notes:['create_agent 参数：model（ChatModel 实例）、tools（list[BaseTool]）、system_prompt（Agent 行为规则）。','invoke 传 dict：{"messages": [...]}；返回 dict，用 result["messages"] 取全过程消息。'],
+       pitfall:'Agent 的 system_prompt 要写整个 Agent 的行为规则，不能只写工具描述；不是越自主越好，步数、工具范围、超时都要设边界。'},
+      {t:'Agent Streaming：看每一步怎么想',tag:'CODE',file:'demo_agent_streaming.py',src:'第26章 · 示例三',
+       why:'stream_mode="updates" 会暴露模型的中间步骤——模型步骤、工具调用、工具结果，方便观察 Agent 循环。',
+       code:`agent = create_agent(model=model, tools=tools, system_prompt=system_prompt)
+
+for step in agent.stream(
+    {"messages": [{"role": "user", "content": "第 26 章属于哪个阶段？"}]},
+    stream_mode="updates",
+):
+    for node_name, update in step.items():
+        print("节点:", node_name)
+        msgs = update.get("messages", [])
+        for message in msgs:
+            print("  ", message.type, ":", message.content)
+            if getattr(message, "tool_calls", None):
+                print("   请求调工具:", message.tool_calls)`,
+       notes:['一次 agent.invoke 内部会跑 3~N 次 invoke，还会循环——所以比 retriever.invoke 慢很多。','顺着 messages 列表看 model → tool → ToolMessage → model 的完整链路，是排查 Agent 问题的基本功。']},
+      {t:'解析 Agent 全过程消息',tag:'FLOW',src:'第26章 · 二十三 / 本章重点',
+       why:'Agent 返回的 messages 里能看到每一步。理解这条消息链，就理解了 Tool Calling 和 Agent 的关系。',
+       flow:[['① SystemMessage','Agent 的行为规则、边界、输出要求'],['② HumanMessage','用户的原始问题'],['③ AIMessage(tool_calls)','模型决定调工具，发出调用请求'],['④ ToolMessage','后端执行工具，带 tool_call_id 回灌结果'],['⑤ AIMessage(tool_calls)','可能需要第二轮工具调用'],['⑥ AIMessage(final)','模型基于所有结果给出最终回答']],
+       notes:['<b>Tool Calling 是能力，Agent 是决策循环</b>：前者提供工具，后者决定何时用、用几次。','LangChain v1 的 Agent 构建在 LangGraph 之上，从而获得持久化、流式、人类介入等能力；复杂流程仍要 LangGraph。']}
+    ]
+  },
+  /* ================= 第 27 章 ================= */
+  {
+    n:27, short:'RAG', title:'LangChain RAG', en:'RETRIEVAL AUGMENTED', color:'#2dd4bf',
+    hook:'RAG = 开卷考试：先翻资料，再组织答案。不改模型参数，也能回答私有知识。',
+    overview:['Document = 正文 + metadata','Chunk 切分质量决定检索质量','Embeddings → VectorStore','Retriever 包装成标准组件','引用来源靠 metadata'],
+    tags:['Document','RecursiveCharacterTextSplitter','Chroma','as_retriever','similarity_search'],
+    nodes:[
+      {t:'RAG 全链路拆解',tag:'FLOW',src:'第27章 · 本章重点',
+       why:'切分 → 变向量 → 存 → 查 → 拼进 Prompt → 生成答案。VectorStore 管"怎么存怎么搜"，Retriever 只管"给个问题还我几篇文档"。',
+       flow:[['① 加载 Document','正文 page_content + 元数据 metadata（来源/页码/权限）'],['② 切分 Chunk','RecursiveCharacterTextSplitter，chunk_size=500 / overlap=80'],['③ Embedding','embed_documents(texts) / embed_query(text)'],['④ 存 VectorStore','Chroma(collection_name, embedding_function, persist_directory) + add_documents'],['⑤ 检索 Retriever','similarity_search / as_retriever，Top K 取最相关几段'],['⑥ 拼 Prompt 生成','把 context 拼进模板，模型照着答，从 metadata 取引用来源']],
+       notes:['Chunk 太大塞不下、太小丢语义——切分质量直接决定检索质量。','没有 metadata 就不知道引用来源，企业 RAG 一定要保留 document_id / source / page / permission。']},
+      {t:'RecursiveCharacterTextSplitter：递归字符切分器',tag:'CODE',file:'splitters.py',src:'第27章 · 示例 + 补充章',
+       why:'按「段落 → 换行 → 空格 → 字符」逐级切，尽量不切断语义。它是文本切分的默认首选。',
+       code:`from langchain_core.documents import Document
+from langchain_text_splitters import RecursiveCharacterTextSplitter
+
+def create_default_text_splitter() -> RecursiveCharacterTextSplitter:
+    return RecursiveCharacterTextSplitter(
+        chunk_size=500,
+        chunk_overlap=80,
+        separators=["\\n## ", "\\n# ", "\\n\\n", "\\n", "。", "，", " ", ""],
+    )
+
+splitter = create_default_text_splitter()
+# split_text: 切字符串 → list[str]
+chunks = splitter.split_text(long_text)
+# create_documents: 造 Document（带 metadata）
+docs = splitter.create_documents([long_text])
+# split_documents: 切已有 Document → list[Document]
+docs2 = splitter.split_documents(documents)`,
+       notes:['<b>split_text</b> 出字符串，<b>create_documents</b> 出 Document（带 metadata），<b>split_documents</b> 切已有文档。','separators 是递归切分的分隔符列表，优先保留标题/段落结构。']},
+      {t:'Chroma 向量库 + similarity_search',tag:'CODE',file:'demo_vector_store.py',src:'第27章 · 示例 + 十八',
+       why:'Chroma 是 langchain-chroma 里的核心 VectorStore 实现，存"文本 + 向量"，提供增删查。',
+       code:`from langchain_chroma import Chroma
+from langchain_openai import OpenAIEmbeddings
+
+def rebuild_vector_store(chunks):
+    vectordb = Chroma(
+        collection_name="ai_agent_course_kb",
+        embedding_function=OpenAIEmbeddings(),
+        persist_directory="./chroma_db",
+    )
+    vectordb.add_documents(documents=chunks)
+    return vectordb
+
+vector_store = rebuild_vector_store(chunks)
+results = vector_store.similarity_search(
+    query="员工年假有几天？",
+    k=3,
+)
+for doc in results:
+    print("metadata:", doc.metadata)   # 引用来源
+    print("content:", doc.page_content)`,
+       notes:['构造三参数：collection_name（知识库名）、embedding_function（嵌入模型）、persist_directory（本地持久化目录）。','add_documents 写入；similarity_search(query, k) 按向量距离找最相似的 k 段。'],
+       pitfall:'第一步要先建好索引（ensure_rag_index），知识库没建好，检索只会返回空。'},
+      {t:'as_retriever：包装成标准检索器',tag:'CODE',file:'retriever.py',src:'第27章 · 十九~二十一',
+       why:'VectorStore 管存储和搜索，Retriever 是给 Chain / Agent 用的统一检索接口：输入字符串 query，输出 list[Document]。',
+       code:`retriever = vector_store.as_retriever(
+    search_kwargs={"k": 4},
+)
+# Retriever 契约：str → list[Document]
+docs = retriever.invoke("员工年假有几天？")
+
+# 带权限过滤
+retriever_scoped = vector_store.as_retriever(
+    search_kwargs={"k": 4, "filter": {"owner": "dept_a"}},
+)
+
+# RAG Prompt：把检索结果拼进 context
+from langchain_core.prompts import ChatPromptTemplate
+rag_prompt = ChatPromptTemplate.from_messages([
+    ("system", "根据以下资料回答问题，不要编造：\\n{context}"),
+    ("human", "{question}"),
+])`,
+       notes:['search_kwargs 常传 {"k": 4}，权限场景可加 filter。','它不关心底层是向量库 / BM25 / 搜索引擎 / Graph RAG，只认"query 进、Document 列表出"。']},
+      {t:'三层依赖：text-splitters / chromadb / langchain-chroma',tag:'MAP',src:'第27章补充',
+       why:'三个包分三层：切分、向量库存储、框架适配。搞清谁干什么，就不会导入错包。',
+       map:[['langchain-text-splitters','切文本成 chunk'],['chromadb','原生 SDK，真正存取向量'],['langchain-chroma','把 Chroma 包装成标准 VectorStore'],['RecursiveCharacterTextSplitter','默认首选切分器'],['Chroma.from_documents','一步到位：文档+嵌入→向量库']],
+       notes:['旧导入路径 <code>from langchain.vectorstores import Chroma</code> 已过时，新写法是 <code>from langchain_chroma import Chroma</code>。','向量数据库按"意思相近"而不是"关键词相同"来查。']}
+    ]
+  },
+  /* ================= 第 28 章 ================= */
+  {
+    n:28, short:'Agent + RAG', title:'Agent + RAG', en:'AGENT + RAG', color:'#c084fc',
+    hook:'把 RAG 做成 Agent 的一个工具——由模型自己判断这题要不要查资料。简单问候不查库，涉及规则才翻资料。',
+    overview:['检索做成工具','按需检索 vs 全量检索','先建索引再检索','Prompt 设计是重点','从 metadata 取引用来源'],
+    tags:['search_knowledge_base_tool','ensure_rag_index','create_agent','sources','stream_mode'],
+    nodes:[
+      {t:'架构：检索即工具',tag:'FLOW',src:'第28章 · 本章重点 + 十',
+       why:'普通 RAG 每轮都检索；Agent + RAG 由模型决定查不查、查几次。核心是把检索封装成一个 BaseTool 交给 Agent。',
+       flow:[['① ensure_rag_index','先用知识库文档构建 Chroma 索引，否则工具返回空'],['② 定义检索工具','search_knowledge_base(query) → 返回 Top K 文档片段'],['③ 定义订单工具','query_order(order_id) → 查业务数据'],['④ create_agent','把两个工具都交给 Agent，system_prompt 写清各自调用条件'],['⑤ 模型决策','简单问候直接答；涉及规则/知识查库；涉及订单查业务'],['⑥ 解析结果','从 messages 取回答和 sources 引用来源']],
+       notes:['Prompt 设计是本章重点——工具职责、调用条件、输出格式都要写明白。','模型可能不按预期调用两个工具，要在 Prompt 里写清何时用哪个，并做兜底。']},
+      {t:'检索工具 + Agent 工厂',tag:'CODE',file:'factory.py',src:'第28章 · 九',
+       why:'把检索做成 @tool，和订单工具一起交给 create_agent。system_prompt 明确分工：职责、调用条件、输出格式。',
+       code:`from langchain_core.tools import tool
+from langchain.agents import create_agent
+
+@tool
+def search_knowledge_base(query: str) -> str:
+    """在企业知识库中检索相关资料。涉及制度、规则、政策、产品知识时必须调用。"""
+    docs = retriever.invoke(query)
+    return "\\n\\n".join(
+        f"[来源: {d.metadata.get('source')}] {d.page_content}"
+        for d in docs
+    )
+
+@tool
+def query_order(order_id: str) -> str:
+    """根据订单号查询订单真实状态。涉及具体订单时必须调用。"""
+    return "订单 10001 已发货。"
+
+SYSTEM_PROMPT = (
+    "你是电商客服助手。\\n"
+    "职责分工：\\n"
+    "1. 涉及制度/规则/政策 → 调用 search_knowledge_base；\\n"
+    "2. 涉及具体订单状态 → 调用 query_order；\\n"
+    "3. 简单问候可直接回答，无需调用工具；\\n"
+    "4. 回答要基于工具返回的真实信息，不要编造，并标注来源。"
+)
+
+def build_ecommerce_agent_with_rag(provider, model_name):
+    model = LangChainModelFactory.create(provider=provider, model=model_name, temperature=0)
+    return create_agent(
+        model=model,
+        tools=[search_knowledge_base, query_order],
+        system_prompt=SYSTEM_PROMPT,
+    )`,
+       notes:['@tool 的 docstring 是写给模型看的说明书——决定它选不选这个工具，务必写清调用条件。','检索结果里拼上 [来源: xxx]，模型回答时就能带上引用。']},
+      {t:'最小 Agent + RAG 运行',tag:'CODE',file:'demo_agent_rag_basic.py',src:'第28章 · 示例一',
+       why:'先 ensure_rag_index 建索引，再建 Agent，invoke 提综合问题，最后解析出回答和 sources。',
+       code:`import json
+from app.langchain_agent_rag.factory import (
+    build_ecommerce_agent_with_rag,
+    parse_agent_rag_result,
+)
+from app.langchain_agent_rag.index import ensure_rag_index
+
+def main():
+    ensure_rag_index()
+    agent = build_ecommerce_agent_with_rag(
+        provider="deepseek",
+        model_name="deepseek-chat",
+    )
+    result = agent.invoke({
+        "messages": [{"role": "user", "content": "订单未发货时可以退款吗？"}]
+    })
+    parsed = parse_agent_rag_result(result)
+    print(json.dumps(parsed.model_dump(), ensure_ascii=False, indent=2))
+
+if __name__ == "__main__":
+    main()`,
+       notes:['"订单未发货时可以退款吗？" 这题需要查退款规则 → 模型会调用 search_knowledge_base。','综合场景（"查订单 10001 并按规则能退吗"）会触发两个工具，考验 Prompt 的分工描述。'],
+       pitfall:'引用来源要从 metadata 取，不该让模型自己编；解析结果时把 ToolMessage / metadata 里的 source 提取成 sources。'}
+    ]
+  }
 ];
 
 /* ============================================================
@@ -700,7 +1189,6 @@ function renderDetail(){
 
   if(n.code){
     html += `<div class="sec-t">示例代码 · CODE</div>`+codeHtml(n);
-    n.code.forEach?.(()=>{});
     // 复制按钮事件
     setTimeout(()=>{
       const btn=$('#detail .copybtn');
