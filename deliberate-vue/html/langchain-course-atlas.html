@@ -1250,51 +1250,51 @@ function renderTimeline(){
 
 const MATRIX = [
   {group:'① 对话底座 · Message / Model', color:'#34d399', items:[
-    ['ChatModel / ChatOpenAI','统一模型调用接口 · 22章','21'],
-    ['SystemMessage','系统规则与边界 · 22章','21'],
-    ['HumanMessage / AIMessage','用户输入 / 模型回复 · 22章','21'],
-    ['ToolMessage','工具结果回灌（带 tool_call_id）· 22章','21'],
-    ['invoke / stream / batch','同步 · 流式 · 批量五种调用 · 22章','21'],
-    ['LangChainModelFactory','多 provider 统一工厂 · 22章','21'],
+    ['ChatModel / ChatOpenAI','统一模型调用接口 · 22章','22'],
+    ['SystemMessage','系统规则与边界 · 22章','22'],
+    ['HumanMessage / AIMessage','用户输入 / 模型回复 · 22章','22'],
+    ['ToolMessage','工具结果回灌（带 tool_call_id）· 22章','22'],
+    ['invoke / stream / batch','同步 · 流式 · 批量五种调用 · 22章','22'],
+    ['LangChainModelFactory','多 provider 统一工厂 · 22章','22'],
   ]},
   {group:'② 提示词 · Prompt', color:'#fbbf24', items:[
-    ['ChatPromptTemplate','变量渲染成 messages · 23章','22'],
-    ['MessagesPlaceholder','历史消息占位（不查历史）· 23章','22'],
-    ['partial()','预填固定变量 · 23章','22'],
-    ['metadata / tags','给 tracing 打标记 · 23章','22'],
+    ['ChatPromptTemplate','变量渲染成 messages · 23章','23'],
+    ['MessagesPlaceholder','历史消息占位（不查历史）· 23章','23'],
+    ['partial()','预填固定变量 · 23章','23'],
+    ['metadata / tags','给 tracing 打标记 · 23章','23'],
   ]},
   {group:'③ 结构化输出 · Parser', color:'#f472b6', items:[
-    ['StrOutputParser','AIMessage → str · 24章','23'],
-    ['JsonOutputParser','→ Python dict · 24章','23'],
-    ['PydanticOutputParser','→ 校验对象 + 格式说明 · 24章','23'],
-    ['with_structured_output','模型原生绑定 Schema · 24章','23'],
-    ['parse_with_repair','解析失败带错误重试 · 24章','23'],
+    ['StrOutputParser','AIMessage → str · 24章','24'],
+    ['JsonOutputParser','→ Python dict · 24章','24'],
+    ['PydanticOutputParser','→ 校验对象 + 格式说明 · 24章','24'],
+    ['with_structured_output','模型原生绑定 Schema · 24章','24'],
+    ['parse_with_repair','解析失败带错误重试 · 24章','24'],
   ]},
   {group:'④ 工具 · Tool', color:'#fb923c', items:[
-    ['@tool','函数一键变工具 · 25章','24'],
-    ['StructuredTool','显式 args_schema · 25章','24'],
-    ['bind_tools','把工具说明书递给模型 · 25章','24'],
-    ['tool_calls / ToolMessage','工具调用闭环 · 25章','24'],
-    ['ToolRegistry','保留企业权限/日志 · 25章','24'],
+    ['@tool','函数一键变工具 · 25章','25'],
+    ['StructuredTool','显式 args_schema · 25章','25'],
+    ['bind_tools','把工具说明书递给模型 · 25章','25'],
+    ['tool_calls / ToolMessage','工具调用闭环 · 25章','25'],
+    ['ToolRegistry','保留企业权限/日志 · 25章','25'],
   ]},
   {group:'⑤ 智能体 · Agent', color:'#60a5fa', items:[
-    ['create_agent','v1 创建 Agent 标准入口 · 26章','25'],
-    ['system_prompt','Agent 行为规则 · 26章','25'],
-    ['stream_mode="updates"','暴露中间步骤 · 26章','25'],
-    ['{"messages": [...]}','Agent 的状态输入 · 26章','25'],
+    ['create_agent','v1 创建 Agent 标准入口 · 26章','26'],
+    ['system_prompt','Agent 行为规则 · 26章','26'],
+    ['stream_mode="updates"','暴露中间步骤 · 26章','26'],
+    ['{"messages": [...]}','Agent 的状态输入 · 26章','26'],
   ]},
   {group:'⑥ 知识检索 · RAG', color:'#2dd4bf', items:[
-    ['Document','正文 + metadata · 27章','26'],
-    ['RecursiveCharacterTextSplitter','递归字符切分器 · 27章','26'],
-    ['Chroma / VectorStore','存向量 + similarity_search · 27章','26'],
-    ['as_retriever','向量库包装成检索器 · 27章','26'],
-    ['chromadb / langchain-chroma','底层存储 / 框架适配 · 27补充','26'],
+    ['Document','正文 + metadata · 27章','27'],
+    ['RecursiveCharacterTextSplitter','递归字符切分器 · 27章','27'],
+    ['Chroma / VectorStore','存向量 + similarity_search · 27章','27'],
+    ['as_retriever','向量库包装成检索器 · 27章','27'],
+    ['chromadb / langchain-chroma','底层存储 / 框架适配 · 27补充','27'],
   ]},
   {group:'⑦ 融合 · Agent + RAG', color:'#c084fc', items:[
-    ['检索即工具','模型按需决定是否查库 · 28章','27'],
-    ['ensure_rag_index','先建索引再检索 · 28章','27'],
-    ['sources / citations','从 metadata 取引用来源 · 28章','27'],
-    ['LangGraph','复杂状态图 / 人工介入 · 21、26章','20'],
+    ['检索即工具','模型按需决定是否查库 · 28章','28'],
+    ['ensure_rag_index','先建索引再检索 · 28章','28'],
+    ['sources / citations','从 metadata 取引用来源 · 28章','28'],
+    ['LangGraph','复杂状态图 / 人工介入 · 21、26章','21'],
   ]},
 ];
 function renderMatrix(){
@@ -1306,7 +1306,7 @@ function renderMatrix(){
         <div class="mx-cn">${it[1]}</div><div class="mx-ch">第 ${it[2]} 章 →</div></div>`).join('')}</div>
     </div>`).join('');
   $('#matrix').querySelectorAll('.mx-card').forEach(el=>el.onclick=()=>{
-    // MATRIX 里存的是数组下标 +1 → 章节 index
+    // MATRIX 里 it[2] 存的是真实章节号（20–28），减 20 得数组下标
     const ch = Math.max(0,Math.min(CHAPTERS.length-1, (+el.dataset.ch)-20));
     state.chapter=ch; state.node=0; setView('cols'); renderAll();
   });
