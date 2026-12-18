@@ -110,8 +110,7 @@
       }
     ],
     "direction": "horizontal",
-    "width": 341.1171875,
-    "collapsed": true
+    "width": 341.1171875
   },
   "right": {
     "id": "a9504c882bd2a911",
@@ -367,6 +366,7 @@
   },
   "active": "cbd20d16adbf3456",
   "lastOpenFiles": [
+    "18-LangChain/langchain4j-multi-agent-3d-sandbox.html",
     "Pasted image 20261218104644.png",
     "18-LangChain/7分钟搞懂 LangChain4j 多 Agent 编排：Sequence_Loop_Parallel_Supervisor 一次讲透.md",
     "deliberate-vue/src/views/LangChainSceneView.vue",
@@ -412,7 +412,6 @@
     "Pasted image 20261217104853.png",
     "Pasted image 20261216233249.png",
     "2-redis/Redis-架构与面试-总览.png",
-    "6-ai/LLM大模型Agent应用开发实战课程/03-第20-28章 LangChain/StateGraph数据结构-P1构建期.drawio.svg",
     "8-spring/spring-logback/未命名.canvas",
     "未命名.canvas"
   ]

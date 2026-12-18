@@ -1,0 +1,1449 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>庖丁解牛：LangChain4j 多 Agent 编排 3D 架构沙盘</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Three.js r128 & OrbitControls -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; user-select: none; }
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
+      background: radial-gradient(circle at 50% 42%, #13223d 0%, #09101f 68%, #04070f 100%);
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+      color: #e2e8f0;
+    }
+    #canvas-container { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 1; }
+    .glass-panel {
+      background: rgba(10, 17, 32, 0.8);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(148, 163, 184, 0.22);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.54), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+    }
+    .nav-tab {
+      position: relative; color: #94a3b8; transition: color 0.2s; white-space: nowrap;
+    }
+    .nav-tab:hover { color: #f8fafc; }
+    .nav-tab.active { color: #38bdf8; font-weight: 600; }
+    .nav-tab.active::after {
+      content: ""; position: absolute; left: 0; right: 0; bottom: -7px; height: 2px;
+      background: linear-gradient(90deg, #38bdf8, #10b981, #a855f7);
+      box-shadow: 0 0 8px rgba(56, 189, 248, 0.85); border-radius: 2px;
+    }
+    .pill-btn {
+      border: 1px solid rgba(148, 163, 184, 0.28);
+      background: rgba(30, 41, 59, 0.78);
+      color: #cbd5e1;
+      transition: all 0.2s;
+    }
+    .pill-btn:hover { background: rgba(51, 65, 85, 0.9); color: #fff; }
+    .pill-btn.active {
+      background: rgba(56, 189, 248, 0.22);
+      border-color: rgba(56, 189, 248, 0.65);
+      color: #ffffff;
+    }
+    .right-tab.active {
+      background: linear-gradient(90deg, #0284c7, #6366f1);
+      color: #ffffff;
+      border-color: transparent;
+    }
+    .wave-bar {
+      display: inline-block; width: 2.5px; height: 9px; margin: 0 1px;
+      background: #38bdf8; border-radius: 2px;
+      animation: wavePulse 0.8s infinite ease-in-out;
+    }
+    .wave-bar:nth-child(2) { animation-delay: 0.15s; }
+    .wave-bar:nth-child(3) { animation-delay: 0.3s; }
+    .wave-bar:nth-child(4) { animation-delay: 0.45s; }
+    .wave-paused .wave-bar { animation: none; height: 3px; background: #64748b; }
+    @keyframes wavePulse { 0%, 100% { height: 3px; } 50% { height: 13px; } }
+    input[type="range"].cyber-slider {
+      -webkit-appearance: none; appearance: none; height: 5px; border-radius: 999px;
+      background: linear-gradient(90deg, #38bdf8 0%, #10b981 52%, #a855f7 100%);
+      outline: none;
+    }
+    input[type="range"].cyber-slider::-webkit-slider-thumb {
+      -webkit-appearance: none; appearance: none; width: 14px; height: 14px; border-radius: 50%;
+      background: #38bdf8; border: 2px solid #e0f2fe;
+      box-shadow: 0 0 10px rgba(56, 189, 248, 0.9); cursor: pointer;
+    }
+    .cinema-hidden { opacity: 0 !important; pointer-events: none !important; transform: translateY(-8px); }
+    .hud-transition { transition: opacity 0.25s ease, transform 0.25s ease; }
+    pre, code { user-select: text; }
+    ::-webkit-scrollbar { width: 4px; height: 4px; }
+    ::-webkit-scrollbar-track { background: rgba(15, 23, 42, 0.3); }
+    ::-webkit-scrollbar-thumb { background: rgba(100, 116, 139, 0.5); border-radius: 3px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(148, 163, 184, 0.85); }
+  </style>
+</head>
+<body>
+  <!-- 3D 渲染画布容器 -->
+  <div id="canvas-container"></div>
+
+  <!-- 非阻塞 Toast 提示 -->
+  <div id="toast-box" class="hidden fixed top-24 left-1/2 -translate-x-1/2 z-50 glass-panel rounded-xl px-4 py-2 text-xs font-medium text-emerald-200 border border-emerald-500/45"></div>
+
+  <!-- 顶部双层磨砂导航栏 -->
+  <header id="top-header" class="fixed top-0 left-0 right-0 z-30 glass-panel border-t-0 border-x-0 hud-transition">
+    <div class="px-4 py-2 flex flex-wrap items-center justify-between gap-2 border-b border-slate-700/50">
+      <div class="flex items-center gap-2.5">
+        <div class="w-7 h-7 rounded-lg bg-gradient-to-br from-sky-500 via-emerald-500 to-purple-600 flex items-center justify-center shadow-[0_0_14px_rgba(16,185,129,0.5)]">
+          <svg class="w-4 h-4 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z" />
+          </svg>
+        </div>
+        <div class="flex items-baseline gap-2 flex-wrap">
+          <span class="text-xs font-bold tracking-wide text-emerald-400">LangChain4j 3D</span>
+          <span class="text-slate-600 text-xs">|</span>
+          <h1 id="main-title" class="text-xs sm:text-sm font-semibold text-slate-100 tracking-tight">庖丁解牛：LangChain4j 多 Agent 编排 3D 架构沙盘</h1>
+          <span id="main-subtitle" class="hidden xl:inline text-[10.5px] text-slate-400"></span>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-1.5">
+        <button id="btn-submodule-mode" type="button" class="pill-btn active px-2.5 py-1 rounded-lg text-[11px] font-medium cursor-pointer">
+          子模块: 点击展开
+        </button>
+
+        <div class="flex items-center gap-1.5 px-2 py-1 rounded-lg bg-slate-900/85 border border-slate-700/80">
+          <button id="btn-voice-toggle" type="button" class="flex items-center gap-1.5 text-[11px] font-medium text-sky-300 hover:text-sky-200 cursor-pointer">
+            <span id="top-wave" class="wave-paused inline-flex items-center h-3.5">
+              <span class="wave-bar"></span><span class="wave-bar"></span><span class="wave-bar"></span><span class="wave-bar"></span>
+            </span>
+            <span id="voice-label">语音: 关</span>
+          </button>
+          <span class="text-slate-700">|</span>
+          <select id="voice-speed" class="bg-transparent text-[10.5px] text-slate-300 focus:outline-none cursor-pointer" title="朗读语速">
+            <option value="0.8" class="bg-slate-900">0.8x</option>
+            <option value="1.0" class="bg-slate-900" selected>1.0x</option>
+            <option value="1.2" class="bg-slate-900">1.2x</option>
+            <option value="1.5" class="bg-slate-900">1.5x</option>
+          </select>
+        </div>
+
+        <button id="btn-fullscreen" type="button" class="pill-btn px-2.5 py-1 rounded-lg text-[11px] font-medium text-amber-300 border-amber-500/35 cursor-pointer" title="全屏 / 影院纯净模式 (快捷键 F)">
+          ⛶ 全屏 (F)
+        </button>
+      </div>
+    </div>
+
+    <!-- 第二层：6 大动态演示场景 Tabs -->
+    <nav id="scenario-tabs" class="px-4 py-1.5 flex items-center gap-5 overflow-x-auto bg-slate-950/40 text-xs"></nav>
+  </header>
+
+  <!-- 左侧悬浮毛玻璃面板：AI 架构师实时解说 + 5 大分区组件列表 -->
+  <aside id="left-panel" class="fixed top-[88px] left-3 bottom-[72px] z-20 w-64 glass-panel rounded-xl overflow-hidden flex flex-col hud-transition">
+    <div class="px-3 py-2 border-b border-slate-700/60 flex items-center justify-between bg-slate-900/45">
+      <span class="text-[11px] font-semibold text-slate-200">AI 架构师解说 &amp; 13 组件定位</span>
+      <button id="btn-collapse-left" type="button" class="text-slate-400 hover:text-white text-xs px-1 cursor-pointer" title="折叠面板">◀</button>
+    </div>
+
+    <div class="p-2.5 overflow-y-auto flex-1 space-y-2.5">
+      <div class="rounded-lg bg-slate-900/80 border border-sky-500/30 p-2.5 space-y-1.5">
+        <div class="flex items-center justify-between">
+          <span class="text-[11px] font-bold text-sky-300 flex items-center gap-1.5">
+            <span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
+            AI 架构师解说
+          </span>
+          <span id="ai-status-badge" class="text-[9.5px] px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">ACTIVE</span>
+        </div>
+        <p id="ai-summary-text" class="text-[10.5px] text-slate-300 leading-relaxed"></p>
+      </div>
+
+      <div id="health-list" class="space-y-2.5"></div>
+    </div>
+  </aside>
+  <button id="btn-expand-left" type="button" class="hidden fixed top-[88px] left-3 z-20 glass-panel rounded-xl px-2.5 py-2 text-[11px] font-semibold text-sky-300 cursor-pointer">
+    组件导航 ▶
+  </button>
+
+  <!-- 右侧悬浮毛玻璃面板：4 个 Tabs -->
+  <aside id="right-panel" class="fixed top-[88px] right-3 bottom-[72px] z-20 w-80 sm:w-[368px] glass-panel rounded-xl overflow-hidden flex flex-col hud-transition">
+    <div class="px-2.5 py-2 border-b border-slate-700/60 flex items-center justify-between gap-1 bg-slate-900/45">
+      <div class="flex flex-1 gap-1">
+        <button data-rtab="detail" type="button" class="right-tab active flex-1 py-1 rounded-lg text-[10.5px] font-semibold border border-transparent text-slate-300 cursor-pointer">庖丁解牛</button>
+        <button data-rtab="cheat" type="button" class="right-tab flex-1 py-1 rounded-lg text-[10.5px] font-semibold border border-transparent text-slate-400 hover:text-white cursor-pointer">知识图谱</button>
+        <button data-rtab="quiz" type="button" class="right-tab flex-1 py-1 rounded-lg text-[10.5px] font-semibold border border-transparent text-slate-400 hover:text-white cursor-pointer">实战闯关</button>
+        <button data-rtab="json" type="button" class="right-tab flex-1 py-1 rounded-lg text-[10.5px] font-semibold border border-transparent text-slate-400 hover:text-white cursor-pointer">JSON 源码</button>
+      </div>
+      <button id="btn-collapse-right" type="button" class="text-slate-400 hover:text-white text-xs px-1 cursor-pointer" title="折叠面板">▶</button>
+    </div>
+
+    <div class="p-3 overflow-y-auto flex-1 text-xs space-y-3">
+      <div id="rpanel-detail" class="space-y-3"></div>
+      <div id="rpanel-cheat" class="hidden space-y-3"></div>
+      <div id="rpanel-quiz" class="hidden space-y-3"></div>
+      <div id="rpanel-json" class="hidden space-y-2.5">
+        <button id="btn-copy-json" type="button" class="w-full py-1.5 rounded-lg bg-gradient-to-r from-sky-600 to-indigo-600 hover:from-sky-500 hover:to-indigo-500 text-white text-[11px] font-semibold cursor-pointer">
+          一键复制完整 SCENE_DATA JSON
+        </button>
+        <pre id="json-view" class="bg-slate-950/90 border border-slate-800 rounded-lg p-2.5 text-[10.5px] font-mono text-emerald-300 whitespace-pre-wrap leading-relaxed overflow-x-auto"></pre>
+      </div>
+    </div>
+  </aside>
+  <button id="btn-expand-right" type="button" class="hidden fixed top-[88px] right-3 z-20 glass-panel rounded-xl px-2.5 py-2 text-[11px] font-semibold text-sky-300 cursor-pointer">
+    ◀ 知识面板
+  </button>
+
+  <!-- 底部居中播放控制条 -->
+  <footer class="fixed bottom-3 left-1/2 -translate-x-1/2 z-20 flex flex-col items-center w-[94vw] max-w-2xl pointer-events-none">
+    <div class="glass-panel rounded-xl px-3.5 py-1.5 flex items-center gap-2.5 w-full pointer-events-auto">
+      <button id="btn-play" type="button" title="播放/暂停" class="w-7 h-7 rounded-lg bg-sky-600 hover:bg-sky-500 text-white flex items-center justify-center text-xs cursor-pointer shrink-0">
+        <span id="play-icon">⏸</span>
+      </button>
+      <button id="btn-next" type="button" title="下一步" class="w-7 h-7 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 flex items-center justify-center text-xs cursor-pointer shrink-0">
+        ⏭
+      </button>
+      <input id="step-slider" type="range" min="0" max="4" value="0" class="cyber-slider flex-1 min-w-[80px] cursor-pointer" />
+      <span id="step-label" class="text-[11px] font-medium text-slate-200 truncate max-w-[210px] sm:max-w-[270px]">Step 1</span>
+      <button id="btn-reset-cam" type="button" title="重置等轴测视角" class="w-7 h-7 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 flex items-center justify-center text-xs cursor-pointer shrink-0">
+        ↺
+      </button>
+    </div>
+  </footer>
+
+  <!-- 右下角操作提示 -->
+  <div class="hidden xl:flex fixed bottom-3.5 right-3 z-20 glass-panel rounded-lg px-3 py-1.5 text-[10px] text-slate-400 items-center gap-2">
+    <span>拖拽旋转</span><span>·</span>
+    <span>滚轮缩放</span><span>·</span>
+    <span>点击展开子模块</span><span>·</span>
+    <span class="text-amber-300">按 F 全屏</span>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. SCENE_DATA — 完整提取并勘误自《7分钟搞懂 LangChain4j 多 Agent 编排》
+    // =========================================================================
+    const SCENE_DATA = {
+      meta: {
+        id: "langchain4j-multi-agent-v1",
+        title: "庖丁解牛：LangChain4j 多 Agent 编排 3D 架构沙盘",
+        subtitle: "Sequence · Loop · Parallel · Routing · Supervisor · AgenticScope"
+      },
+      zones: [
+        { id: "foundation", name: "1. 地基 · 四层正交抽象 (Foundation)", x: -16.8, z: -2.2, w: 5.6, d: 10.0, color: "#38bdf8" },
+        { id: "scope", name: "2. 中枢 · 公共白板与挂牌 (AgenticScope)", x: -8.0, z: -2.2, w: 7.4, d: 10.0, color: "#f59e0b" },
+        { id: "orchestration", name: "3. 核心 · 五大编排编曲法 (Orchestration)", x: 3.4, z: -2.4, w: 12.0, d: 10.8, color: "#10b981" },
+        { id: "guardrails", name: "4. 护栏 · 生产兜底与防爆网 (Guardrails)", x: -7.4, z: 7.2, w: 11.4, d: 5.8, color: "#f43f5e" },
+        { id: "evolution", name: "5. 演进 · 三路高阶扩展 (Evolution)", x: 6.4, z: 7.2, w: 11.0, d: 5.8, color: "#a855f7" }
+      ],
+      nodes: [
+        // Zone 1: 地基
+        {
+          id: "four_layers", zone: "foundation", name: "四层正交抽象地基", modelType: "disk_stack",
+          pos: [-16.8, 0.42, -4.6], color: "#38bdf8",
+          metaphor: "盖高楼的四层承重地基（先稳地基再起多 Agent）",
+          role: "LangChain4j 的能力由四层正交抽象搭出来：@Tool 工具原子 → 记忆管理 → 链式编排 → 顶层多 Agent 协作。",
+          code: "// 四层正交抽象栈\n1. @Tool 工具原子\n2. ChatMemory 记忆管理\n3. Chain / AiServices 链式编排\n4. Multi-Agent 多智能体协作",
+          pitfall: "不要一上来就写多 Agent！地基不稳跑起来全是丢参数、死循环的坑。",
+          voice: "动手前先看地图，LangChain4j 由工具原子、记忆管理、链式编排和多 Agent 协作四层正交抽象搭成，地基不稳跑起来全是坑。",
+          subModules: [
+            { id: "fl-1", name: "@Tool 工具原子", role: "最底层原子能力，负责与外部系统交互" },
+            { id: "fl-2", name: "Memory 记忆管理", role: "维护上下文窗口与会话状态" },
+            { id: "fl-3", name: "Chain 链式编排", role: "串联 Prompt、模型与结构化输出" },
+            { id: "fl-4", name: "Multi-Agent 协作", role: "顶层多角色分工与编曲" }
+          ]
+        },
+        {
+          id: "tool_atom", zone: "foundation", name: "@Tool 工具原子 (≤5铁律)", modelType: "chip_router",
+          pos: [-16.8, 0.55, 0.4], color: "#0ea5e9",
+          metaphor: "给工人的精简工具箱（绝不塞满几十把扳手）",
+          role: "使用 @Tool 注解向模型暴露外部函数能力，供单个专家 Agent 按需调用。",
+          code: "@Tool(\"查询用户账户余额\")\npublic BigDecimal getBalance(String userId) {\n  return accountService.query(userId);\n}",
+          pitfall: "工具别贪多！单个 Agent 挂载超过 5 个工具就按场景分组挂载，否则模型必选错工具。",
+          voice: "工具原子使用 @Tool 标注。切记工具别贪多，超过五个就必须按场景分组挂载，不然模型必选错。",
+          subModules: [
+            { id: "ta-1", name: "≤5 工具红线", role: "控制单 Agent 工具数量防止选择退化" },
+            { id: "ta-2", name: "按场景分组挂载", role: "将工具拆给不同职责的专家 Agent" }
+          ]
+        },
+
+        // Zone 2: 中枢
+        {
+          id: "agent_badge", zone: "scope", name: "@Agent 挂牌与简历", modelType: "glass_pod",
+          pos: [-8.0, 0.58, -4.6], color: "#fbbf24",
+          metaphor: "员工工牌与个人简历（专门给调度者看的）",
+          role: "每个 Agent 上岗前必须用 @Agent 挂牌，写清楚叫什么、能干什么、输入输出与边界硬约束。",
+          code: "@Agent(description = \"Withdraws USD from a user account and returns new balance. Do NOT handle refunds.\")\nString withdraw(@V(\"amount\") BigDecimal amount);",
+          pitfall: "最怕写「帮我处理一下」或「银行家」这种模糊描述，以及两个 Agent 职责边界模糊抢活干。",
+          voice: "每个 Agent 上岗前得先用 @Agent 挂牌，description 就是给调度者看的简历，必须写清输入输出、能干什么和不能干什么。",
+          subModules: [
+            { id: "ab-1", name: "清晰 Description", role: "写明输入、输出、能干与不能干什么" },
+            { id: "ab-2", name: "职责边界硬约束", role: "如大纲 Agent 只出标题层级不许写正文" },
+            { id: "ab-3", name: "拆活分工", role: "读资料→摘要→写正文→校验，一步一角色" }
+          ]
+        },
+        {
+          id: "agentic_scope", zone: "scope", name: "AgenticScope 公共白板", modelType: "crystal_core",
+          pos: [-8.0, 0.85, 0.4], color: "#f59e0b",
+          metaphor: "团队共享的公共白板（Agent 之间不直接对话）",
+          role: "LangChain4j 中 Agent 间通信中枢：上游通过 outputKey 写槽位（如 story），下游通过 @V(\"story\") 精准读取。",
+          code: "@Agent(outputKey = \"story\")\nString writeStory(@V(\"topic\") String topic);\n\n@Agent(outputKey = \"story\")\nString editStory(@V(\"story\") String draft);",
+          pitfall: "多轮跑下来上游结果全堆在白板上会导致 Token 爆炸，切忌无脑全量传递！",
+          voice: "Agent 之间不直接对话，而是靠 AgenticScope 公共白板传数据。上游用 outputKey 写槽位，下游用 @V 读取。",
+          subModules: [
+            { id: "as-1", name: "outputKey 写入槽位", role: "将产出定向写入白板指定命名槽位" },
+            { id: "as-2", name: "@V(\"story\") 读取", role: "下游按槽位名精准拉取上游产出" },
+            { id: "as-3", name: "解耦通信", role: "彻底避免 Agent 两两直接对话的网状耦合" }
+          ]
+        },
+
+        // Zone 3: 五大编排编曲法
+        {
+          id: "seq_agent", zone: "orchestration", name: "Sequence 顺序流水线", modelType: "chip_router",
+          pos: [-0.2, 0.55, -5.2], color: "#10b981",
+          metaphor: "一棒接一棒的装配流水线",
+          role: "固定顺序依次执行：Writer 写初稿 → Editor 改稿 → StyleEditor 润色，框架保证前一个写完后一个才读。",
+          code: "// 声明式 @SequenceAgent 或编程式\nAgenticServices.sequenceBuilder()\n  .subAgents(writer, editor, styleEditor)\n  .outputKey(\"story\").build();",
+          pitfall: "三个 Agent 读写同一个 story 槽位不会打架，但顺序能解决的千万别盲目上 Supervisor。",
+          voice: "Sequence 顺序流水线使用 @SequenceAgent 或 sequenceBuilder，框架保证前一个写完后一个才读，绝不打架。",
+          subModules: [
+            { id: "sq-1", name: "@SequenceAgent", role: "声明式定义固定串联顺序" },
+            { id: "sq-2", name: "同槽位接力", role: "Writer→Editor→StyleEditor 串行覆盖 story" },
+            { id: "sq-3", name: "严格写后读", role: "框架保障前驱写毕后继才启动" }
+          ]
+        },
+        {
+          id: "loop_agent", zone: "orchestration", name: "Loop 循环打磨", modelType: "turbine_ring",
+          pos: [3.6, 0.58, -5.2], color: "#34d399",
+          metaphor: "不达标就打回重写的质检返工环",
+          role: "配置 exitCondition（如 styleScore >= 0.8）持续迭代润色，直到评分达标才退出循环。",
+          code: "AgenticServices.loopBuilder()\n  .subAgents(styleScorer, styleEditor)\n  .exitCondition(scope -> (double) scope.read(\"score\") >= 0.8)\n  .maxIterations(5).build();",
+          pitfall: "不设 maxIterations 极易陷入死循环烧光 Token！生产环境必须设最大迭代次数或动态调整阈值。",
+          voice: "Loop 循环打磨配合 exitCondition 自动迭代，比如风格评分大于等于 0.8 才停；生产环境必须设 maxIterations 兜底。",
+          subModules: [
+            { id: "lp-1", name: "exitCondition", role: "如 StyleScore >= 0.8 时跳出循环" },
+            { id: "lp-2", name: "maxIterations 兜底", role: "生产必填，防止永远无法达标死循环" },
+            { id: "lp-3", name: "动态阈值调整", role: "随迭代次数适度放宽退出标准" }
+          ]
+        },
+        {
+          id: "parallel_agent", zone: "orchestration", name: "Parallel 并行提速", modelType: "chip_router",
+          pos: [7.4, 0.55, -5.2], color: "#059669",
+          metaphor: "三路同时开工再汇总的并行车道",
+          role: "互不依赖的任务（如查电影、查餐厅、查活动）同时开工，各自写不同 outputKey，最后由 output 函数聚合。",
+          code: "AgenticServices.parallelBuilder()\n  .subAgents(movieAgent, foodAgent, eventAgent)\n  .output(scope -> merge(scope))\n  .build();",
+          pitfall: "小心死锁！两个并行任务互相等待对方输出会永久卡死。铁律：输入必须独立 + 编排层设超时兜底。",
+          voice: "Parallel 并行模式让互不依赖的任务同时开工，各写不同 outputKey 最后聚合。铁律是输入必须独立，并加超时兜底防死锁。",
+          subModules: [
+            { id: "pa-1", name: "独立 outputKey", role: "各占各的槽位，写入互不冲突" },
+            { id: "pa-2", name: "output 聚合函数", role: "三路完成后统一拼接最终结果" },
+            { id: "pa-3", name: "输入独立防死锁", role: "禁止互等输出 + 编排层超时熔断" }
+          ]
+        },
+        {
+          id: "route_agent", zone: "orchestration", name: "Routing 条件路由", modelType: "glass_pod", isLogical: true,
+          pos: [0.6, 0.58, 0.4], color: "#2dd4bf",
+          metaphor: "先问清楚来意再叫对应专家的前台",
+          role: "先由路由 Agent 做文档/意图分类，再用 @ActivationCondition 守卫每个专家，仅条件为 true 时触发。",
+          code: "@ActivationCondition(LegalAgent.class)\nstatic boolean isContract(@V(\"docType\") String type) {\n  return \"CONTRACT\".equals(type);\n}",
+          pitfall: "产品手册和合同不能共用同一套 Prompt；但分支过多、高度动态时硬编码路由会很累。",
+          voice: "Routing 条件路由像公司前台，先做分类，再用 @ActivationCondition 守卫每个专家，只有条件为 true 才会被触发。",
+          subModules: [
+            { id: "rt-1", name: "分类路由 Agent", role: "识别文档类型（手册 vs 合同）" },
+            { id: "rt-2", name: "@ActivationCondition", role: "条件守卫，仅命中分支激活专家" }
+          ]
+        },
+        {
+          id: "supervisor_agent", zone: "orchestration", name: "Supervisor 动态总监", modelType: "crystal_core",
+          pos: [6.2, 0.85, 0.4], color: "#14b8a6",
+          metaphor: "看着下属简历动态派单的项目总监",
+          role: "分支复杂动态时，用 @SupervisorAgent / supervisorBuilder 让 LLM 根据各子 Agent 的 description 自主决策调度。",
+          code: "AgenticServices.supervisorBuilder()\n  .subAgents(banker, auditor, notifier)\n  .maxAgentInvocations(10)\n  .build(); // 配合 @CompensateFor 回滚",
+          pitfall: "description 模糊必叫错人！必须设 maxAgentInvocations（默认 10 次）防死循环，并用 @CompensateFor 做失败回滚。",
+          voice: "Supervisor 动态总监让大模型看子 Agent 的简历自主派单。必须设 maxAgentInvocations 防一直重试，并配 @CompensateFor 失败回滚。",
+          subModules: [
+            { id: "sv-1", name: "看简历动态派单", role: "LLM 依据 description 决定调用谁" },
+            { id: "sv-2", name: "maxAgentInvocations", role: "默认 10 次上限，到期强制终止" },
+            { id: "sv-3", name: "@CompensateFor 回滚", role: "某 Agent 挂掉时回滚此前成功操作" }
+          ]
+        },
+
+        // Zone 4: 生产兜底与防爆网
+        {
+          id: "memory_guard", zone: "guardrails", name: "白板裁剪与防爆", modelType: "holo_screen",
+          pos: [-10.4, 0.65, 7.2], color: "#fb7185",
+          metaphor: "定期擦掉草稿只留结论的白板清洁工",
+          role: "防止多轮执行后上游中间产物全堆在白板导致 Token 爆炸：只传关键结论，压缩清理中间产物。",
+          code: "ChatMemory memory = TokenWindowChatMemory\n  .withMaxTokens(4000, tokenizer);\n// 超限自动裁掉最旧内容，支持自定义裁剪",
+          pitfall: "无脑全量传递每轮中间草稿，是生产环境 Token 爆炸与成本失控的最常见原因。",
+          voice: "多轮跑下来白板不能无脑全量传递，用 TokenWindowChatMemory 按窗口裁剪最旧内容，只把关键结论传下去。",
+          subModules: [
+            { id: "mg-1", name: "TokenWindowChatMemory", role: "按 Token 窗口自动裁掉最旧上下文" },
+            { id: "mg-2", name: "中间产物压缩清理", role: "只向下游传递关键结论，不传冗长草稿" }
+          ]
+        },
+        {
+          id: "resilience_guard", zone: "guardrails", name: "生产兜底网 (Resilience4j)", modelType: "turbine_ring",
+          pos: [-4.4, 0.58, 7.2], color: "#f43f5e",
+          metaphor: "Demo 到生产最后一公里的安全防护网",
+          role: "四重底线防护：单 Agent 最大步数 + Resilience4j 熔断重试 + 强制结构化校验 + 异常回滚。",
+          code: "// 生产四重兜底底线\n1. maxIterations / maxAgentInvocations\n2. Resilience4j CircuitBreaker + Retry\n3. 强制结构化校验 (失败重试或终止)\n4. compensateError / @CompensateFor",
+          pitfall: "兜底不是可选项，而是底线！外部服务抖动一下没接熔断重试就会导致整条编排全崩。",
+          voice: "上生产前必须罩一层兜底网：限最大步数、工具接 Resilience4j 熔断重试、输出强制结构化校验。兜底不是可选项，是底线。",
+          subModules: [
+            { id: "rg-1", name: "Resilience4j 熔断重试", role: "外部服务抖动不至于拖垮整条链路" },
+            { id: "rg-2", name: "强制结构化校验", role: "JSON/POJO 解析失败自动重试或终止" },
+            { id: "rg-3", name: "最大步数限制", role: "为每个 Agent 设执行上限杜绝死循环" }
+          ]
+        },
+
+        // Zone 5: 三路高阶演进
+        {
+          id: "rag_hitl", zone: "evolution", name: "RAG 检索 + HITL 人工介入", modelType: "glass_pod",
+          pos: [3.6, 0.58, 7.2], color: "#a855f7",
+          metaphor: "外挂海量图书馆 + 关键节点人工签字",
+          role: "在现有编排模式上直接加角色：接入向量检索读海量文档；在敏感/高风险节点加入 HITL 人工把关。",
+          code: "// 模式不变，角色加成\n1. EmbeddingStoreContentRetriever (RAG)\n2. Human-in-the-Loop (关键节点审批中断)",
+          pitfall: "不要因为加了 RAG 或人工审批就推倒重写编排，它们都只是现有流水线上的新增角色。",
+          voice: "高阶演进前两条路：接向量检索让 Agent 读海量文档，以及加 HITL 人工介入在关键节点把关。",
+          subModules: [
+            { id: "rh-1", name: "RAG 向量检索", role: "扩展知识边界，精准读取海量外部文档" },
+            { id: "rh-2", name: "HITL 人工把关", role: "高风险动作暂停等待人工确认再放行" }
+          ]
+        },
+        {
+          id: "self_reflect", zone: "evolution", name: "Self-Reflection 自我反思", modelType: "holo_screen",
+          pos: [9.2, 0.65, 7.2], color: "#c084fc",
+          metaphor: "自带质检员的自我进化闭环",
+          role: "养一个自我反思 Agent 自动评估产出质量并驱动迭代优化；记住 Agent 够用即可，别陷入「再加一个就好了」的绿洲幻影。",
+          code: "// 架构选型终极心法\n先想清数据怎么流 → 再选编排模式\n顺序能解别上 Supervisor；同步能解别上异步\n够用即可，呼吸感比炫技更重要！",
+          pitfall: "「再加一个 Agent 就好了」是绿洲幻影！Agent 不是越多越好，过多只会徒增调用成本与延迟。",
+          voice: "第三条演进路是自我反思 Agent 自动评估优化。记住 Agent 不是越多越好，够用即可，编排的呼吸感比炫技重要。",
+          subModules: [
+            { id: "sr-1", name: "自动评估迭代", role: "反思 Agent 打分并反馈改进建议" },
+            { id: "sr-2", name: "警惕绿洲幻影", role: "Agent 够用即可，省下多余调用成本" }
+          ]
+        }
+      ],
+      edges: [
+        { from: "four_layers", to: "tool_atom", color: "#38bdf8" },
+        { from: "tool_atom", to: "agent_badge", color: "#38bdf8" },
+        { from: "agent_badge", to: "agentic_scope", color: "#f59e0b" },
+        { from: "agentic_scope", to: "seq_agent", color: "#10b981" },
+        { from: "seq_agent", to: "loop_agent", color: "#34d399" },
+        { from: "agentic_scope", to: "parallel_agent", color: "#059669" },
+        { from: "agentic_scope", to: "route_agent", color: "#2dd4bf" },
+        { from: "route_agent", to: "supervisor_agent", color: "#14b8a6" },
+        { from: "agent_badge", to: "supervisor_agent", color: "#fbbf24", dashed: true },
+        { from: "agentic_scope", to: "memory_guard", color: "#fb7185", dashed: true },
+        { from: "supervisor_agent", to: "resilience_guard", color: "#f43f5e", dashed: true },
+        { from: "loop_agent", to: "resilience_guard", color: "#f43f5e", dashed: true },
+        { from: "supervisor_agent", to: "rag_hitl", color: "#a855f7", dashed: true },
+        { from: "rag_hitl", to: "self_reflect", color: "#c084fc" }
+      ],
+      scenarios: [
+        {
+          id: "v1-foundation",
+          label: "v1.0 破局与地基",
+          status: "ACTIVE",
+          aiSummary: "单 Agent 写产品手册到 60% 开始胡言乱语？破局之道：先拆活（读资料/摘要/正文/校验）→ 打稳四层地基（工具≤5）→ @Agent 挂牌 + AgenticScope 公共白板。",
+          steps: [
+            { title: "1. 单 Agent 崩盘 → 拆活与四层地基", from: "four_layers", to: "tool_atom", proto: "4层正交 · @Tool ≤ 5", color: "#38bdf8", brief: "别让一个人同时当产品、研发和测试！先打稳四层正交地基，单 Agent 工具严控 ≤5 个。", detail: "工具超过 5 个必须按场景分组挂载，否则模型选工具必出错。" },
+            { title: "2. @Agent 挂牌与写清简历", from: "tool_atom", to: "agent_badge", proto: "@Agent(description=...)", color: "#fbbf24", brief: "每个角色上岗前挂牌，description 是给调度者看的简历。", detail: "写清输入、输出、能干什么和不能干什么，严禁职责边界模糊抢活。" },
+            { title: "3. AgenticScope 公共白板通信", from: "agent_badge", to: "agentic_scope", proto: "outputKey + @V(\"story\")", color: "#f59e0b", brief: "Agent 间不直接对话，统一通过公共白板读写指定槽位。", detail: "上游写 outputKey=\"story\"，下游通过 @V(\"story\") 精准读取。" }
+          ]
+        },
+        {
+          id: "v2-sequence",
+          label: "v2.0 Sequence 流水线",
+          status: "ACTIVE",
+          aiSummary: "固定顺序任务用 @SequenceAgent 或 sequenceBuilder()：Writer 写初稿 → Editor 改稿 → StyleEditor 润色，框架保证前写完后才读，同槽位绝不打架。",
+          steps: [
+            { title: "1. Writer 写初稿入 story 槽位", from: "agentic_scope", to: "seq_agent", proto: "@SequenceAgent", color: "#10b981", brief: "声明好固定顺序，Writer 先将初稿写入白板 story 槽位。", detail: "等价编程式写法：AgenticServices.sequenceBuilder()。" },
+            { title: "2. Editor 读初稿 → StyleEditor 润色", from: "seq_agent", to: "agentic_scope", proto: "写后读 · 不打架", color: "#34d399", brief: "三个 Agent 依次读写同一 story 槽位，框架严格保证前一个写完后一个才读。", detail: "这就是流水线的意义：确定性高、调试简单，顺序能解决的别上 Supervisor。" }
+          ]
+        },
+        {
+          id: "v3-loop",
+          label: "v3.0 Loop 循环打磨",
+          status: "WARN",
+          aiSummary: "润色不够好总不能手动一遍遍跑？用 loopBuilder() + exitCondition（如 StyleScore >= 0.8），生产环境必须设 maxIterations 兜底防死循环！",
+          steps: [
+            { title: "1. StyleScore 评分不达标打回重写", from: "seq_agent", to: "loop_agent", proto: "exitCondition (>=0.8)", color: "#34d399", brief: "每轮评估风格得分，低于 0.8 自动打回给 StyleEditor 继续修改。", detail: "声明式配 exitCondition，编程式使用 loopBuilder()。" },
+            { title: "2. 生产必加 maxIterations 兜底", from: "loop_agent", to: "resilience_guard", proto: "maxIterations 防死循环", color: "#f43f5e", brief: "设置最大迭代次数或随次数动态调整阈值，彻底杜绝永远循环。", detail: "生产环境没有兜底上限等于给 Token 账单埋雷。" }
+          ]
+        },
+        {
+          id: "v4-parallel",
+          label: "v4.0 Parallel 并行防死锁",
+          status: "WARN",
+          aiSummary: "查电影、查餐厅、查活动互不依赖？用 parallelBuilder() 三路并发写不同 outputKey 再聚合。铁律：输入必须独立防死锁 + 超时兜底！",
+          steps: [
+            { title: "1. 三路并发各占独立 outputKey", from: "agentic_scope", to: "parallel_agent", proto: "parallelBuilder()", color: "#059669", brief: "三路同时开工写入各自槽位，不冲突，最后由 output 函数统一拼接。", detail: "大幅缩短端到端响应延迟，适合无依赖的并行查询任务。" },
+            { title: "2. 铁律：输入独立 + 超时防死锁", from: "parallel_agent", to: "resilience_guard", proto: "No Cyclic Wait + Timeout", color: "#f43f5e", brief: "严禁两个并行任务互等对方输出，编排层必须设超时兜底绝不永久阻塞。", detail: "不是所有任务都能并行，先画清数据依赖图。" }
+          ]
+        },
+        {
+          id: "v5-supervisor",
+          label: "v5.0 路由 & Supervisor",
+          status: "ACTIVE",
+          aiSummary: "少量固定分支用路由 Agent + @ActivationCondition 前台分诊；复杂动态分支用 @SupervisorAgent 看简历派单，配 maxAgentInvocations(10) 与 @CompensateFor 回滚。",
+          steps: [
+            { title: "1. 前台分诊：@ActivationCondition", from: "agentic_scope", to: "route_agent", proto: "@ActivationCondition", color: "#2dd4bf", brief: "路由 Agent 先识别文档类型（手册 vs 合同），仅条件为 true 的专家被激活。", detail: "避免不同类型文档混用同一套 Prompt。" },
+            { title: "2. 动态派单：@SupervisorAgent", from: "agent_badge", to: "supervisor_agent", proto: "看 Description 选人", color: "#14b8a6", brief: "LLM 读取每个子 Agent 的简历描述自主决定调用顺序，编程式为 supervisorBuilder。", detail: "描述模糊（如「帮我处理一下」）是生产叫错人的头号元凶。" },
+            { title: "3. 10 次上限与 @CompensateFor 回滚", from: "supervisor_agent", to: "resilience_guard", proto: "maxInvocations=10 + 回滚", color: "#f43f5e", brief: "默认最多调用 10 次强制停止；若某 Agent 失败，按 @CompensateFor 回滚此前操作。", detail: "确保复杂多步动态调度在失败时也能保持业务一致性。" }
+          ]
+        },
+        {
+          id: "v6-prod-evo",
+          label: "v6.0 生产兜底 & 三路演进",
+          status: "ACTIVE",
+          aiSummary: "生产最后一公里：TokenWindowChatMemory 防白板爆炸 + Resilience4j 熔断重试 + 结构化校验；高阶演进三路（RAG / HITL / 自我反思），记住呼吸感比炫技重要！",
+          steps: [
+            { title: "1. TokenWindowChatMemory 防白板爆炸", from: "agentic_scope", to: "memory_guard", proto: "窗口裁剪 · 只传结论", color: "#fb7185", brief: "别无脑全量传递中间产物！按 Token 窗口自动裁掉最旧内容并压缩草稿。", detail: "支持自定义裁剪策略，防止多轮协作把上下文撑爆。" },
+            { title: "2. Resilience4j 熔断 + 结构化校验", from: "memory_guard", to: "resilience_guard", proto: "熔断重试 + 强校验", color: "#f43f5e", brief: "工具调用接 Resilience4j 熔断重试，输出强制结构化校验失败自动重试或终止。", detail: "兜底不是可选项，而是 Demo 走向生产的底线。" },
+            { title: "3. 演进三路：RAG / HITL / 自我反思", from: "rag_hitl", to: "self_reflect", proto: "模式不变 · 角色加成", color: "#a855f7", brief: "接向量检索读海量文档、加 HITL 人工把关、养自我反思 Agent 自动评估迭代。", detail: "心法：够用即可，警惕「再加一个 Agent 就好了」的绿洲幻影。" }
+          ]
+        }
+      ],
+      cheatsheet: [
+        {
+          title: "1. 五大编排模式选型对照表",
+          headers: ["模式", "注解 / Builder", "核心机制", "生产兜底"],
+          rows: [
+            ["Sequence 顺序", "@SequenceAgent / sequenceBuilder", "固定流水线，框架保证前写完后才读", "顺序能解别上 Supervisor"],
+            ["Loop 循环", "exitCondition / loopBuilder", "按评分等退出条件反复打磨", "必设 maxIterations 或动态阈值"],
+            ["Parallel 并行", "parallelBuilder + output 聚合", "无依赖任务并发写不同 outputKey", "输入必须独立防死锁 + 超时"],
+            ["Routing 路由", "路由 Agent + @ActivationCondition", "前台分类，仅 true 分支专家触发", "适合分支明确、数量可控"],
+            ["Supervisor 总监", "@SupervisorAgent / supervisorBuilder", "LLM 看 description 自主动态派单", "maxAgentInvocations(10) + @CompensateFor"]
+          ]
+        },
+        {
+          title: "2. 生产 5 大避坑与心法清单",
+          headers: ["维度", "避坑铁律 / 最佳实践"],
+          rows: [
+            ["Description 写法", "写清输入、输出、能干与不能干什么（例：withdraws USD... returns new balance），拒写「帮我处理一下」"],
+            ["职责边界硬约束", "Prompt 硬性规定只做什么不做什么（如大纲 Agent 只出标题层级不许写正文）"],
+            ["工具数量红线", "单 Agent 工具 ≤5 个，超过按场景分组挂载，否则模型必选错"],
+            ["白板 Token 防爆", "只传关键结论，压缩清理中间产物，用 TokenWindowChatMemory 窗口裁剪"],
+            ["架构选型呼吸感", "先想清数据怎么流；同步能解别上异步；警惕「再加一个 Agent」的绿洲幻影"]
+          ]
+        },
+        {
+          title: "3. 原视频语音字幕 (ASR) 关键术语勘误表",
+          headers: ["原字幕错别字", "正确技术术语", "含义说明"],
+          rows: [
+            ["LUNCHAIN4G / land chain4卷", "LangChain4j", "Java 生态主流 LLM 与 Agent 框架"],
+            ["agent tx scope / Ics scope", "AgenticScope", "多 Agent 共享数据的公共白板"],
+            ["艾特two", "@Tool", "LangChain4j 工具原子注解"],
+            ["艾特v story", "@V(\"story\")", "从白板读取指定槽位数据的注解"],
+            ["resilience4G", "Resilience4j", "Java 轻量级熔断与重试容错库"],
+            ["艾特compensate for", "@CompensateFor", "Supervisor 模式下失败回滚补偿注解"]
+          ]
+        }
+      ],
+      quizzes: [
+        {
+          q: "1. 单 Agent 写长产品手册到 60% 开始胡言乱语，视频给出的正经破局做法是？",
+          opts: ["把 Prompt 写到一万字", "先拆活（读资料/摘要/正文/校验），一步一个角色挂牌协作", "把 temperature 调到 2.0"],
+          ans: 1,
+          node: "agent_badge",
+          exp: "不要让一个 Agent 同时当产品经理、程序员和测试，拆活并明确角色边界才能稳。"
+        },
+        {
+          q: "2. LangChain4j 中单个 Agent 挂载 @Tool 工具的经验上限是多少？超过怎么办？",
+          opts: ["超过 5 个就按场景分组挂载，不然模型必选错", "越多越好，建议挂 30 个以上", "只能挂 1 个"],
+          ans: 0,
+          node: "tool_atom",
+          exp: "工具贪多会导致模型选择退化，超过 5 个必须按业务场景分组挂载给不同 Agent。"
+        },
+        {
+          q: "3. Sequence 流水线中 Writer、Editor、StyleEditor 都在改同一个 story 槽位，为什么不会打架？",
+          opts: ["它们各自连了不同数据库", "顺序执行时框架保证前一个 Agent 写完了，后一个才开始读", "因为它们随机覆盖"],
+          ans: 1,
+          node: "seq_agent",
+          exp: "框架严格保障写后读顺序，这就是流水线模式确定性高的核心意义。"
+        },
+        {
+          q: "4. 使用 Loop 循环打磨（如 StyleScore >= 0.8 退出）时，生产环境必须加什么防止死循环？",
+          opts: ["maxIterations 最大迭代次数（或随次数动态调阈值）", "关闭所有日志", "改成 Parallel 并行"],
+          ans: 0,
+          node: "loop_agent",
+          exp: "没有 maxIterations 兜底，一旦评分长期达不到 0.8 就会无限循环耗尽 Token。"
+        },
+        {
+          q: "5. Parallel 并行编排防止「互相等待死锁」的铁律是什么？",
+          opts: ["把所有任务无脑塞进 Parallel", "并行任务的输入必须独立（互不依赖）+ 编排层设超时兜底", "共用同一个 outputKey"],
+          ans: 1,
+          node: "parallel_agent",
+          exp: "并行任务必须写不同 outputKey 且输入完全独立，再配合超时兜底绝不永久阻塞。"
+        },
+        {
+          q: "6. Supervisor 模式下，如何防止 LLM 叫错人、一直重试或中途失败留下脏数据？",
+          opts: ["description 写「帮我处理一下」", "写清输入输出与边界 + 设 maxAgentInvocations(10) + @CompensateFor 回滚", "取消 AgenticScope"],
+          ans: 1,
+          node: "supervisor_agent",
+          exp: "清晰的简历描述决定派单准确率，调用上限防死循环，@CompensateFor 负责失败回滚。"
+        },
+        {
+          q: "7. 多轮多 Agent 协作后，上游产物全堆在白板上导致 Token 爆炸，框架自带的解法是？",
+          opts: ["TokenWindowChatMemory 按窗口自动裁剪最旧内容，且只传关键结论", "每次重启 JVM", "把所有内容转成图片"],
+          ans: 0,
+          node: "memory_guard",
+          exp: "切忌无脑全量传递，配合 TokenWindowChatMemory 与中间产物压缩清理控制上下文。"
+        },
+        {
+          q: "8. 关于多 Agent 架构选型，视频最后强调的核心心法是？",
+          opts: ["Agent 越多越专业，越多越好", "顺序能解决的别上 Supervisor，同步能解决的别上异步，够用即可", "所有业务都必须上 Supervisor + 异步"],
+          ans: 1,
+          node: "self_reflect",
+          exp: "「再加一个 Agent 就好了」是绿洲幻影，编排的呼吸感与成本控制比炫技更重要。"
+        }
+      ]
+    };
+
+    // =========================================================================
+    // 2. 全局状态、Toast 与 Web Speech 中文语音
+    // =========================================================================
+    let currentScenarioIdx = 0;
+    let currentStepIdx = 0;
+    let selectedNodeId = "agentic_scope";
+    let selectedSubId = null;
+    let subMode = "click"; // 'click' | 'all' | 'collapse'
+    let isPlaying = true;
+    let voiceEnabled = false;
+    let voiceRate = 1.0;
+    let cinemaMode = false;
+    let stepTimer = 0;
+    const STEP_DURATION = 3.5;
+    let waitingSpeech = false;
+    const quizPicked = {};
+    let toastTimer = null;
+
+    function showToast(msg) {
+      const box = document.getElementById("toast-box");
+      box.textContent = msg;
+      box.classList.remove("hidden");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => box.classList.add("hidden"), 2800);
+    }
+
+    function stopSpeaking() {
+      if (window.speechSynthesis) window.speechSynthesis.cancel();
+      document.getElementById("top-wave").classList.add("wave-paused");
+    }
+
+    function speakText(text, onEnd) {
+      const synth = window.speechSynthesis;
+      if (!synth || !voiceEnabled || !text) { if (onEnd) onEnd(); return; }
+      synth.cancel();
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = "zh-CN";
+      u.rate = voiceRate;
+      const zh = synth.getVoices().find(v => v.lang === "zh-CN" || v.lang.startsWith("zh"));
+      if (zh) u.voice = zh;
+      u.onstart = () => document.getElementById("top-wave").classList.remove("wave-paused");
+      u.onend = () => {
+        document.getElementById("top-wave").classList.add("wave-paused");
+        if (onEnd) onEnd();
+      };
+      u.onerror = () => document.getElementById("top-wave").classList.add("wave-paused");
+      synth.speak(u);
+    }
+
+    // =========================================================================
+    // 3. Three.js r128 赛博工业雕塑 3D 场景构建
+    // =========================================================================
+    const container = document.getElementById("canvas-container");
+    const scene = new THREE.Scene();
+    scene.fog = new THREE.FogExp2(0x09101f, 0.0108);
+
+    const camera = new THREE.PerspectiveCamera(38, window.innerWidth / window.innerHeight, 0.1, 220);
+    const DEFAULT_CAM_POS = new THREE.Vector3(-1.2, 24.0, 32.5);
+    const DEFAULT_TARGET = new THREE.Vector3(-2.4, 0.4, 1.2);
+    camera.position.copy(DEFAULT_CAM_POS);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.18;
+    container.appendChild(renderer.domElement);
+
+    const controls = new THREE.OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.06;
+    controls.maxPolarAngle = Math.PI / 2.12;
+    controls.minDistance = 10;
+    controls.maxDistance = 72;
+    controls.target.copy(DEFAULT_TARGET);
+
+    // 灯光组合：半球光 + 主方向光 + 冷暖多色点光源
+    scene.add(new THREE.HemisphereLight(0xcbe8ff, 0x162036, 0.92));
+    const keyLight = new THREE.DirectionalLight(0xe0f2fe, 1.25);
+    keyLight.position.set(16, 28, 20);
+    scene.add(keyLight);
+
+    const cyanRim = new THREE.PointLight(0x38bdf8, 1.7, 50);
+    cyanRim.position.set(-18, 9, -4);
+    scene.add(cyanRim);
+
+    const emeraldRim = new THREE.PointLight(0x10b981, 1.5, 48);
+    emeraldRim.position.set(6, 9, -6);
+    scene.add(emeraldRim);
+
+    const coralRim = new THREE.PointLight(0xf43f5e, 1.3, 45);
+    coralRim.position.set(-8, 8, 10);
+    scene.add(coralRim);
+
+    const purpleRim = new THREE.PointLight(0xa855f7, 1.4, 46);
+    purpleRim.position.set(10, 8, 10);
+    scene.add(purpleRim);
+
+    const grid = new THREE.GridHelper(84, 64, 0x24344d, 0x131d30);
+    grid.position.y = -0.66;
+    scene.add(grid);
+
+    // Canvas 程序化电路走线纹理
+    function createCircuitTexture(accentHex) {
+      const size = 512;
+      const c = document.createElement("canvas");
+      c.width = c.height = size;
+      const ctx = c.getContext("2d");
+      ctx.fillStyle = "#162238";
+      ctx.fillRect(0, 0, size, size);
+
+      ctx.strokeStyle = "rgba(148, 163, 184, 0.08)";
+      ctx.lineWidth = 1;
+      for (let i = 0; i <= size; i += 32) {
+        ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i, size); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(0, i); ctx.lineTo(size, i); ctx.stroke();
+      }
+
+      ctx.strokeStyle = accentHex;
+      ctx.globalAlpha = 0.28;
+      ctx.lineWidth = 2;
+      const traces = [
+        [[40, 80], [160, 80], [200, 120], [340, 120]],
+        [[460, 90], [360, 90], [320, 150], [240, 150]],
+        [[60, 420], [200, 420], [240, 360], [420, 360]],
+        [[110, 200], [110, 310], [180, 350]]
+      ];
+      traces.forEach(pts => {
+        ctx.beginPath();
+        pts.forEach(([x, y], i) => (i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y)));
+        ctx.stroke();
+        const [ex, ey] = pts[pts.length - 1];
+        ctx.beginPath(); ctx.arc(ex, ey, 4, 0, Math.PI * 2);
+        ctx.fillStyle = accentHex; ctx.fill();
+      });
+
+      const tex = new THREE.CanvasTexture(c);
+      tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+      return tex;
+    }
+
+    function createRoundedShape(w, d, r = 0.6) {
+      const hw = w / 2, hd = d / 2;
+      const rr = Math.min(r, hw * 0.4, hd * 0.4);
+      const s = new THREE.Shape();
+      s.moveTo(-hw + rr, -hd);
+      s.lineTo(hw - rr, -hd);
+      s.quadraticCurveTo(hw, -hd, hw, -hd + rr);
+      s.lineTo(hw, hd - rr);
+      s.quadraticCurveTo(hw, hd, hw - rr, hd);
+      s.lineTo(-hw + rr, hd);
+      s.quadraticCurveTo(-hw, hd, -hw, hd - rr);
+      s.lineTo(-hw, -hd + rr);
+      s.quadraticCurveTo(-hw, -hd, -hw + rr, -hd);
+      return s;
+    }
+
+    function createLabelSprite(text, accent = "#38bdf8", isZone = false) {
+      const canvas = document.createElement("canvas");
+      canvas.width = isZone ? 520 : 320;
+      canvas.height = isZone ? 54 : 50;
+      const ctx = canvas.getContext("2d");
+
+      if (isZone) {
+        ctx.font = "bold 23px Inter, PingFang SC, Microsoft YaHei, sans-serif";
+        ctx.fillStyle = "#e2e8f0";
+        ctx.textAlign = "left";
+        ctx.textBaseline = "middle";
+        ctx.fillText(text, 8, 27);
+      } else {
+        ctx.fillStyle = "rgba(10, 18, 34, 0.88)";
+        ctx.beginPath();
+        if (ctx.roundRect) ctx.roundRect(6, 6, canvas.width - 12, canvas.height - 12, 10);
+        else ctx.rect(6, 6, canvas.width - 12, canvas.height - 12);
+        ctx.fill();
+        ctx.strokeStyle = accent;
+        ctx.globalAlpha = 0.8;
+        ctx.lineWidth = 2;
+        ctx.stroke();
+        ctx.globalAlpha = 1;
+        ctx.font = "bold 19px Inter, PingFang SC, Microsoft YaHei, sans-serif";
+        ctx.fillStyle = "#f8fafc";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(text, canvas.width / 2, canvas.height / 2 + 1);
+      }
+
+      const tex = new THREE.CanvasTexture(canvas);
+      const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false }));
+      sp.scale.set(isZone ? 6.0 : 2.7, isZone ? 0.62 : 0.43, 1);
+      sp.renderOrder = 20;
+      return sp;
+    }
+
+    function createChassis(w, h, d, bodyHex, accentHex, opacity = 1, emissiveIntensity = 0.24) {
+      const g = new THREE.Group();
+      const geo = new THREE.ExtrudeGeometry(createRoundedShape(w, d, Math.min(w, d) * 0.2), {
+        depth: h, bevelEnabled: true, bevelSegments: 3, steps: 1, bevelSize: 0.08, bevelThickness: 0.07
+      });
+      geo.rotateX(-Math.PI / 2);
+      geo.translate(0, -h / 2, 0);
+      const mat = new THREE.MeshStandardMaterial({
+        color: bodyHex, roughness: 0.28, metalness: 0.56,
+        emissive: new THREE.Color(accentHex), emissiveIntensity,
+        transparent: opacity < 1, opacity
+      });
+      g.add(new THREE.Mesh(geo, mat));
+      g.add(new THREE.LineSegments(
+        new THREE.EdgesGeometry(geo, 28),
+        new THREE.LineBasicMaterial({ color: accentHex, transparent: true, opacity: 0.85 })
+      ));
+      const led = new THREE.Mesh(
+        new THREE.BoxGeometry(w * 0.45, 0.06, 0.06),
+        new THREE.MeshBasicMaterial({ color: accentHex })
+      );
+      led.position.set(0, -h * 0.14, d / 2 + 0.08);
+      g.add(led);
+      return g;
+    }
+
+    const nodeGroups = new Map();
+    const subGroupMap = new Map();
+    const pulseRingMap = new Map();
+    const edgeCurveMap = new Map();
+    const rotatingParts = [];
+    const pulses = [];
+
+    // 1) 渲染 5 块斜切圆角金属电路底座
+    SCENE_DATA.zones.forEach(z => {
+      const geo = new THREE.ExtrudeGeometry(createRoundedShape(z.w, z.d, 0.85), {
+        depth: 0.48, bevelEnabled: true, bevelSegments: 3, steps: 1, bevelSize: 0.14, bevelThickness: 0.12
+      });
+      geo.rotateX(-Math.PI / 2);
+      const posAttr = geo.attributes.position;
+      const uvAttr = geo.attributes.uv;
+      for (let i = 0; i < posAttr.count; i++) {
+        uvAttr.setXY(i, (posAttr.getX(i) + z.w / 2) / z.w, (posAttr.getZ(i) + z.d / 2) / z.d);
+      }
+      const base = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({
+        color: 0x3b4f6e, map: createCircuitTexture(z.color), roughness: 0.34, metalness: 0.52
+      }));
+      base.position.set(z.x, -0.48, z.z);
+      scene.add(base);
+
+      const edge = new THREE.LineSegments(
+        new THREE.EdgesGeometry(geo, 30),
+        new THREE.LineBasicMaterial({ color: z.color, transparent: true, opacity: 0.85 })
+      );
+      edge.position.copy(base.position);
+      scene.add(edge);
+
+      const lbl = createLabelSprite(z.name, z.color, true);
+      lbl.position.set(z.x - z.w / 2 + 3.0, 0.35, z.z + z.d / 2 + 0.48);
+      scene.add(lbl);
+    });
+
+    // 2) 渲染 13 个多部件 3D 硬件雕塑与子模块爆炸组
+    SCENE_DATA.nodes.forEach(n => {
+      const g = new THREE.Group();
+      g.position.set(n.pos[0], n.pos[1], n.pos[2]);
+      const c = new THREE.Color(n.color);
+
+      const body = new THREE.Group();
+      if (n.isLogical) {
+        const boxGeo = new THREE.BoxGeometry(2.25, 1.08, 1.95);
+        body.add(new THREE.Mesh(boxGeo, new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: 0.14 })));
+        const dashed = new THREE.LineSegments(
+          new THREE.EdgesGeometry(boxGeo),
+          new THREE.LineDashedMaterial({ color: c, dashSize: 0.24, gapSize: 0.14 })
+        );
+        dashed.computeLineDistances();
+        body.add(dashed);
+        const core = new THREE.Mesh(
+          new THREE.OctahedronGeometry(0.36, 0),
+          new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: c, emissiveIntensity: 1.15 })
+        );
+        body.add(core);
+        rotatingParts.push({ obj: core, y: 0.014 });
+      } else if (n.modelType === "crystal_core") {
+        body.add(createChassis(2.15, 1.3, 2.15, 0x1e293b, n.color, 0.5, 0.16));
+        const crystal = new THREE.Mesh(
+          new THREE.OctahedronGeometry(0.56, 0),
+          new THREE.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: 1.5, roughness: 0.12 })
+        );
+        body.add(crystal);
+        rotatingParts.push({ obj: crystal, y: 0.012, z: 0.005 });
+      } else if (n.modelType === "disk_stack") {
+        body.add(createChassis(2.1, 0.36, 2.1, 0x1a283b, n.color, 1, 0.16));
+        for (let i = 0; i < 4; i++) {
+          const disk = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.76, 0.8, 0.2, 32),
+            new THREE.MeshStandardMaterial({
+              color: c, emissive: c, emissiveIntensity: 0.28 + i * 0.16, metalness: 0.72, roughness: 0.22
+            })
+          );
+          disk.position.y = 0.3 + i * 0.27;
+          body.add(disk);
+        }
+      } else if (n.modelType === "turbine_ring") {
+        body.add(createChassis(2.15, 0.66, 1.78, 0x1a2e35, n.color, 1, 0.22));
+        const ring = new THREE.Mesh(
+          new THREE.TorusGeometry(0.5, 0.065, 12, 32),
+          new THREE.MeshBasicMaterial({ color: c })
+        );
+        ring.rotation.x = Math.PI / 2;
+        ring.position.y = 0.44;
+        body.add(ring);
+        rotatingParts.push({ obj: ring, z: 0.02 });
+      } else if (n.modelType === "holo_screen") {
+        body.add(createChassis(2.45, 0.5, 1.58, 0x251736, n.color, 1, 0.24));
+        const scr = new THREE.Mesh(
+          new THREE.BoxGeometry(2.0, 1.12, 0.1),
+          new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: 0.42 })
+        );
+        scr.position.set(0, 0.88, 0);
+        body.add(scr);
+      } else if (n.modelType === "glass_pod") {
+        body.add(createChassis(2.1, 1.04, 1.84, 0x123438, n.color, 0.38, 0.15));
+        const inner = new THREE.Mesh(
+          new THREE.BoxGeometry(0.9, 0.58, 0.9),
+          new THREE.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: 1.2 })
+        );
+        body.add(inner);
+      } else {
+        body.add(createChassis(2.15, 0.72, 1.68, 0x1d314b, n.color, 1, 0.22));
+        const top = new THREE.Mesh(
+          new THREE.BoxGeometry(1.08, 0.1, 0.86),
+          new THREE.MeshBasicMaterial({ color: c })
+        );
+        top.position.y = 0.43;
+        body.add(top);
+      }
+
+      body.traverse(obj => { if (obj.isMesh) obj.userData.nodeId = n.id; });
+      g.add(body);
+
+      const ring = new THREE.Mesh(
+        new THREE.RingGeometry(1.3, 1.52, 36),
+        new THREE.MeshBasicMaterial({ color: c, side: THREE.DoubleSide, transparent: true, opacity: 0 })
+      );
+      ring.rotation.x = -Math.PI / 2;
+      ring.position.y = -n.pos[1] + 0.08;
+      g.add(ring);
+      pulseRingMap.set(n.id, ring);
+
+      const sp = createLabelSprite(n.name, n.color, false);
+      sp.position.set(0, n.modelType === "disk_stack" ? 1.98 : (n.modelType === "holo_screen" ? 1.92 : 1.55), 0);
+      g.add(sp);
+
+      // 子模块 3D 爆炸视图组
+      if (n.subModules && n.subModules.length) {
+        const sg = new THREE.Group();
+        sg.visible = false;
+        const count = n.subModules.length;
+        const radius = 2.05;
+        n.subModules.forEach((sub, i) => {
+          const angle = (i / count) * Math.PI * 2 + Math.PI / 6;
+          const pos = new THREE.Vector3(Math.cos(angle) * radius, 1.52, Math.sin(angle) * radius);
+          const mini = new THREE.Mesh(
+            new THREE.BoxGeometry(0.52, 0.34, 0.52),
+            new THREE.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: 0.78, roughness: 0.2 })
+          );
+          mini.position.copy(pos);
+          mini.userData = { nodeId: n.id, subId: sub.id };
+          const sLbl = createLabelSprite(sub.name, n.color, false);
+          sLbl.scale.set(1.9, 0.31, 1);
+          sLbl.position.set(pos.x, pos.y + 0.42, pos.z);
+          const conn = new THREE.Line(
+            new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, 0.4, 0), pos]),
+            new THREE.LineBasicMaterial({ color: c, transparent: true, opacity: 0.65 })
+          );
+          sg.add(mini, sLbl, conn);
+        });
+        g.add(sg);
+        subGroupMap.set(n.id, sg);
+      }
+
+      scene.add(g);
+      nodeGroups.set(n.id, g);
+    });
+
+    // 3) 渲染双层发光 CatmullRomCurve3 管道与流动能量光球
+    SCENE_DATA.edges.forEach((e, idx) => {
+      const a = nodeGroups.get(e.from);
+      const b = nodeGroups.get(e.to);
+      if (!a || !b) return;
+      const p0 = a.position.clone();
+      const p2 = b.position.clone();
+      const p1 = p0.clone().lerp(p2, 0.5);
+      p1.y += 1.05;
+      const curve = new THREE.CatmullRomCurve3([p0, p1, p2]);
+      const c = new THREE.Color(e.color);
+
+      scene.add(new THREE.Mesh(
+        new THREE.TubeGeometry(curve, 36, 0.082, 8, false),
+        new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: e.dashed ? 0.14 : 0.25 })
+      ));
+      scene.add(new THREE.Mesh(
+        new THREE.TubeGeometry(curve, 36, 0.028, 8, false),
+        new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: 0.92 })
+      ));
+
+      edgeCurveMap.set(`${e.from}->${e.to}`, curve);
+      edgeCurveMap.set(`${e.to}->${e.from}`, new THREE.CatmullRomCurve3([p2, p1, p0]));
+
+      const ball = new THREE.Mesh(
+        new THREE.SphereGeometry(0.13, 14, 14),
+        new THREE.MeshBasicMaterial({ color: 0xffffff })
+      );
+      scene.add(ball);
+      pulses.push({ mesh: ball, curve, t: (idx * 0.16) % 1, speed: 0.004 });
+    });
+
+    // 当前激活步骤高亮流动大光球
+    const activeStepOrbs = [];
+    for (let i = 0; i < 3; i++) {
+      const orb = new THREE.Mesh(
+        new THREE.SphereGeometry(0.22, 16, 16),
+        new THREE.MeshBasicMaterial({ color: 0x7dd3fc })
+      );
+      orb.visible = false;
+      scene.add(orb);
+      activeStepOrbs.push({ mesh: orb, offset: i * 0.33 });
+    }
+    let activeStepCurve = null;
+
+    // =========================================================================
+    // 4. UI 渲染与交互逻辑
+    // =========================================================================
+    let targetCamPos = null;
+    let targetLookAt = null;
+
+    function updateSubModuleVisibility() {
+      subGroupMap.forEach((sg, id) => {
+        if (subMode === "all") sg.visible = true;
+        else if (subMode === "collapse") sg.visible = false;
+        else sg.visible = (id === selectedNodeId);
+      });
+    }
+
+    function focusNode(nodeId) {
+      selectedNodeId = nodeId;
+      selectedSubId = null;
+      updateSubModuleVisibility();
+      const g = nodeGroups.get(nodeId);
+      if (g) {
+        targetLookAt = g.position.clone();
+        targetCamPos = g.position.clone().add(new THREE.Vector3(7.5, 7.2, 10.8));
+      }
+      renderHealthList();
+      renderDetailPanel();
+    }
+
+    function switchRightTab(tab) {
+      document.querySelectorAll(".right-tab").forEach(b => b.classList.toggle("active", b.dataset.rtab === tab));
+      ["detail", "cheat", "quiz", "json"].forEach(t => {
+        document.getElementById(`rpanel-${t}`).classList.toggle("hidden", t !== tab);
+      });
+    }
+
+    function renderScenarioTabs() {
+      const nav = document.getElementById("scenario-tabs");
+      nav.innerHTML = SCENE_DATA.scenarios.map((s, i) => `
+        <button data-sc="${i}" type="button" class="nav-tab py-0.5 cursor-pointer ${i === currentScenarioIdx ? "active" : ""}">
+          ${s.label}
+        </button>
+      `).join("");
+      nav.querySelectorAll(".nav-tab").forEach(btn => {
+        btn.onclick = () => selectScenario(parseInt(btn.dataset.sc, 10));
+      });
+    }
+
+    function selectScenario(idx) {
+      currentScenarioIdx = idx;
+      currentStepIdx = 0;
+      stepTimer = 0;
+      renderScenarioTabs();
+      applyStep(0, voiceEnabled);
+    }
+
+    function applyStep(idx, allowSpeak) {
+      const sc = SCENE_DATA.scenarios[currentScenarioIdx];
+      currentStepIdx = ((idx % sc.steps.length) + sc.steps.length) % sc.steps.length;
+      const st = sc.steps[currentStepIdx];
+
+      document.getElementById("ai-summary-text").textContent = sc.aiSummary;
+      const badge = document.getElementById("ai-status-badge");
+      badge.textContent = sc.status;
+      badge.className = "text-[9.5px] px-1.5 py-0.5 rounded border " + (
+        sc.status === "WARN" ? "bg-amber-500/20 text-amber-300 border-amber-500/40" :
+        "bg-emerald-500/20 text-emerald-300 border-emerald-500/30"
+      );
+
+      document.getElementById("step-slider").max = Math.max(0, sc.steps.length - 1);
+      document.getElementById("step-slider").value = currentStepIdx;
+      document.getElementById("step-label").textContent = st.title;
+
+      // 高亮当前步骤光流
+      const c = edgeCurveMap.get(`${st.from}->${st.to}`);
+      if (c) {
+        activeStepCurve = c;
+      } else {
+        const g1 = nodeGroups.get(st.from), g2 = nodeGroups.get(st.to);
+        if (g1 && g2) {
+          const p0 = g1.position.clone(), p2 = g2.position.clone();
+          const p1 = p0.clone().lerp(p2, 0.5); p1.y += 1.4;
+          activeStepCurve = new THREE.CatmullRomCurve3([p0, p1, p2]);
+        } else {
+          activeStepCurve = null;
+        }
+      }
+
+      selectedNodeId = st.to;
+      updateSubModuleVisibility();
+      renderHealthList();
+      renderDetailPanel();
+
+      if (allowSpeak && voiceEnabled) {
+        waitingSpeech = true;
+        speakText(`${st.title}。${st.brief}`, () => {
+          waitingSpeech = false;
+          if (isPlaying) { stepTimer = 0; applyStep(currentStepIdx + 1, true); }
+        });
+      }
+    }
+
+    function renderHealthList() {
+      const box = document.getElementById("health-list");
+      box.innerHTML = SCENE_DATA.zones.map(z => {
+        const items = SCENE_DATA.nodes.filter(n => n.zone === z.id);
+        return `
+          <div class="space-y-1">
+            <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400 px-1 truncate">${z.name}</div>
+            ${items.map(n => {
+              const act = n.id === selectedNodeId ? "bg-sky-500/20 border-sky-500/50 text-white" : "bg-slate-900/55 border-slate-800/80 text-slate-300 hover:bg-slate-800/80";
+              return `
+                <button data-nid="${n.id}" type="button" class="health-btn w-full flex items-center justify-between px-2 py-1.5 rounded-lg border text-[11px] transition cursor-pointer ${act}">
+                  <span class="flex items-center gap-2 truncate">
+                    <span class="w-2 h-2 rounded-full shrink-0" style="background:${n.color};box-shadow:0 0 6px ${n.color}"></span>
+                    <span class="truncate">${n.name}</span>
+                  </span>
+                  <span class="text-[9px] font-mono text-slate-400">${n.isLogical ? "LOGIC" : "OK"}</span>
+                </button>`;
+            }).join("")}
+          </div>`;
+      }).join("");
+
+      box.querySelectorAll(".health-btn").forEach(btn => {
+        btn.onclick = () => {
+          focusNode(btn.dataset.nid);
+          switchRightTab("detail");
+          const nd = SCENE_DATA.nodes.find(x => x.id === btn.dataset.nid);
+          if (nd && voiceEnabled) speakText(nd.voice || `${nd.name}。${nd.role}`);
+        };
+      });
+    }
+
+    function renderDetailPanel() {
+      const sc = SCENE_DATA.scenarios[currentScenarioIdx];
+      const st = sc.steps[currentStepIdx];
+      const n = SCENE_DATA.nodes.find(x => x.id === selectedNodeId) || SCENE_DATA.nodes[0];
+
+      const subsHtml = (n.subModules && n.subModules.length)
+        ? `<div class="space-y-1.5 pt-2 border-t border-slate-700/60">
+            <div class="text-[10.5px] font-semibold text-indigo-300">内部子模块 (${n.subModules.length})</div>
+            ${n.subModules.map(s => `
+              <button data-sub="${s.id}" type="button" class="sub-btn w-full text-left px-2.5 py-1.5 rounded-lg border transition cursor-pointer ${selectedSubId === s.id ? "bg-sky-500/20 border-sky-400 text-white" : "bg-slate-900/75 border-slate-700/70 text-slate-200 hover:border-sky-500/50"}">
+                <div class="text-[11px] font-semibold">${s.name}</div>
+                <div class="text-[10px] text-slate-400">${s.role}</div>
+              </button>`).join("")}
+          </div>` : "";
+
+      document.getElementById("rpanel-detail").innerHTML = `
+        <div class="bg-slate-900/70 border border-slate-700/70 rounded-lg p-2.5 space-y-1">
+          <div class="text-[10px] text-slate-400">当前演示步骤 (${currentStepIdx + 1}/${sc.steps.length})</div>
+          <div class="text-[12px] font-bold text-white">${st.title}</div>
+          <span class="inline-block text-[10px] font-mono px-1.5 py-0.5 rounded bg-sky-500/20 text-sky-300 border border-sky-500/30">${st.proto}</span>
+          <p class="text-[11px] text-slate-300 leading-relaxed pt-0.5">${st.detail}</p>
+        </div>
+
+        <div class="space-y-1.5">
+          <div class="text-[10px] text-slate-400">选中组件 · 庖丁解牛</div>
+          <div class="text-sm font-bold" style="color:${n.color}">${n.name}</div>
+          <div class="text-[11px] text-indigo-200 bg-indigo-950/45 border border-indigo-500/35 rounded-lg p-2"><strong>生活比喻：</strong>${n.metaphor}</div>
+          <p class="text-[11px] text-slate-200 leading-relaxed"><strong>核心职责：</strong>${n.role}</p>
+          <pre class="text-[10px] text-emerald-200 bg-slate-950/90 border border-slate-700/70 rounded-lg p-2 font-mono whitespace-pre-wrap leading-relaxed overflow-x-auto">${n.code}</pre>
+          <div class="text-[11px] text-rose-200 bg-rose-950/45 border border-rose-500/35 rounded-lg p-2"><strong>生产避坑：</strong>${n.pitfall}</div>
+        </div>
+        ${subsHtml}
+      `;
+
+      document.querySelectorAll(".sub-btn").forEach(btn => {
+        btn.onclick = () => {
+          selectedSubId = btn.dataset.sub;
+          const sub = n.subModules.find(x => x.id === selectedSubId);
+          renderDetailPanel();
+          if (sub && voiceEnabled) speakText(`${sub.name}：${sub.role}`);
+        };
+      });
+    }
+
+    function renderCheatsheet() {
+      document.getElementById("rpanel-cheat").innerHTML = SCENE_DATA.cheatsheet.map(tbl => `
+        <div class="bg-slate-900/75 rounded-lg p-2.5 border border-slate-700/60 space-y-1.5">
+          <div class="text-[11px] font-bold text-sky-300">${tbl.title}</div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-[10px] text-left border-collapse">
+              <thead><tr class="border-b border-slate-700 text-slate-400">${tbl.headers.map(h => `<th class="py-1 pr-2">${h}</th>`).join("")}</tr></thead>
+              <tbody class="divide-y divide-slate-800 text-slate-200">
+                ${tbl.rows.map(r => `<tr>${r.map(c => `<td class="py-1 pr-2 align-top">${c}</td>`).join("")}</tr>`).join("")}
+              </tbody>
+            </table>
+          </div>
+        </div>`).join("");
+    }
+
+    function renderQuizzes() {
+      const box = document.getElementById("rpanel-quiz");
+      let score = 0;
+      SCENE_DATA.quizzes.forEach((q, i) => { if (quizPicked[i] === q.ans) score++; });
+
+      box.innerHTML = `<div class="flex items-center justify-between text-[11px] bg-slate-900/80 px-2.5 py-1.5 rounded-lg border border-slate-700/70">
+        <span class="font-semibold text-emerald-300">得分：${score} / ${SCENE_DATA.quizzes.length}</span>
+        <button id="btn-reset-quiz" type="button" class="text-[10px] text-slate-400 hover:text-white cursor-pointer">重新作答</button>
+      </div>`;
+      document.getElementById("btn-reset-quiz").onclick = () => {
+        Object.keys(quizPicked).forEach(k => delete quizPicked[k]);
+        renderQuizzes();
+      };
+
+      SCENE_DATA.quizzes.forEach((q, qi) => {
+        const picked = quizPicked[qi];
+        const card = document.createElement("div");
+        card.className = "bg-slate-900/75 rounded-lg p-2.5 border border-slate-700/60 space-y-1.5";
+        card.innerHTML = `<div class="text-[11px] font-semibold text-white leading-snug">${q.q}</div>`;
+        q.opts.forEach((opt, oi) => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          let cls = "w-full text-left px-2 py-1.5 rounded-md text-[10.5px] border transition cursor-pointer ";
+          if (picked === undefined) cls += "bg-slate-800/80 border-slate-700 text-slate-200 hover:border-sky-500";
+          else if (oi === q.ans) cls += "bg-emerald-900/50 border-emerald-500 text-emerald-200";
+          else if (oi === picked) cls += "bg-rose-900/50 border-rose-500 text-rose-200";
+          else cls += "bg-slate-900/40 border-slate-800 text-slate-500";
+          btn.className = cls;
+          btn.textContent = opt;
+          btn.onclick = () => {
+            quizPicked[qi] = oi;
+            if (q.node) focusNode(q.node);
+            renderQuizzes();
+            if (voiceEnabled) speakText(q.exp);
+          };
+          card.appendChild(btn);
+        });
+        if (picked !== undefined) {
+          const exp = document.createElement("div");
+          exp.className = "text-[10px] leading-snug " + (picked === q.ans ? "text-emerald-300" : "text-amber-300");
+          exp.textContent = (picked === q.ans ? "✓ 正确：" : "✗ 解析：") + q.exp;
+          card.appendChild(exp);
+        }
+        box.appendChild(card);
+      });
+    }
+
+    function setCinemaMode(enable) {
+      cinemaMode = enable;
+      ["top-header", "left-panel", "right-panel", "btn-expand-left", "btn-expand-right"].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.classList.toggle("cinema-hidden", enable);
+      });
+    }
+
+    async function toggleFullscreen() {
+      try {
+        if (!document.fullscreenElement) {
+          await document.documentElement.requestFullscreen();
+          showToast("已进入全屏模式（按 Esc 或 F 退出）");
+        } else {
+          await document.exitFullscreen();
+        }
+      } catch {
+        setCinemaMode(!cinemaMode);
+        showToast(cinemaMode ? "受限预览环境：已切换纯净 3D 影院模式（按 F 恢复）" : "已恢复完整 HUD 界面");
+      }
+    }
+
+    // 绑定所有事件
+    document.getElementById("main-subtitle").textContent = SCENE_DATA.meta.subtitle;
+    document.getElementById("json-view").textContent = JSON.stringify(SCENE_DATA, null, 2);
+
+    document.querySelectorAll(".right-tab").forEach(b => {
+      b.onclick = () => switchRightTab(b.dataset.rtab);
+    });
+
+    const subBtn = document.getElementById("btn-submodule-mode");
+    subBtn.onclick = () => {
+      subMode = subMode === "click" ? "all" : (subMode === "all" ? "collapse" : "click");
+      subBtn.textContent = subMode === "click" ? "子模块: 点击展开" : (subMode === "all" ? "子模块: 全部展开" : "子模块: 已收起");
+      subBtn.classList.toggle("active", subMode !== "collapse");
+      updateSubModuleVisibility();
+    };
+
+    document.getElementById("btn-voice-toggle").onclick = () => {
+      voiceEnabled = !voiceEnabled;
+      document.getElementById("voice-label").textContent = voiceEnabled ? "语音: 开" : "语音: 关";
+      if (!voiceEnabled) { stopSpeaking(); waitingSpeech = false; }
+      else applyStep(currentStepIdx, true);
+    };
+    document.getElementById("voice-speed").onchange = e => { voiceRate = parseFloat(e.target.value); };
+    document.getElementById("btn-fullscreen").onclick = toggleFullscreen;
+    document.addEventListener("keydown", e => {
+      if (e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA") return;
+      if (e.key === "f" || e.key === "F") toggleFullscreen();
+    });
+
+    document.getElementById("btn-play").onclick = () => {
+      isPlaying = !isPlaying;
+      document.getElementById("play-icon").textContent = isPlaying ? "⏸" : "▶";
+      if (!isPlaying) stopSpeaking();
+    };
+    document.getElementById("btn-next").onclick = () => { stepTimer = 0; applyStep(currentStepIdx + 1, voiceEnabled); };
+    document.getElementById("step-slider").oninput = e => { stepTimer = 0; applyStep(parseInt(e.target.value, 10), voiceEnabled); };
+    document.getElementById("btn-reset-cam").onclick = () => {
+      targetCamPos = DEFAULT_CAM_POS.clone();
+      targetLookAt = DEFAULT_TARGET.clone();
+    };
+
+    document.getElementById("btn-collapse-left").onclick = () => {
+      document.getElementById("left-panel").classList.add("hidden");
+      document.getElementById("btn-expand-left").classList.remove("hidden");
+    };
+    document.getElementById("btn-expand-left").onclick = () => {
+      document.getElementById("left-panel").classList.remove("hidden");
+      document.getElementById("btn-expand-left").classList.add("hidden");
+    };
+    document.getElementById("btn-collapse-right").onclick = () => {
+      document.getElementById("right-panel").classList.add("hidden");
+      document.getElementById("btn-expand-right").classList.remove("hidden");
+    };
+    document.getElementById("btn-expand-right").onclick = () => {
+      document.getElementById("right-panel").classList.remove("hidden");
+      document.getElementById("btn-expand-right").classList.add("hidden");
+    };
+
+    document.getElementById("btn-copy-json").onclick = () => {
+      const ta = document.createElement("textarea");
+      ta.value = document.getElementById("json-view").textContent;
+      document.body.appendChild(ta); ta.select(); document.execCommand("copy"); document.body.removeChild(ta);
+      showToast("✅ 已复制完整 SCENE_DATA JSON 到剪贴板");
+    };
+
+    // Raycaster 点击 3D 雕塑与子模块
+    const raycaster = new THREE.Raycaster();
+    const pointer = new THREE.Vector2();
+    let downPos = { x: 0, y: 0 };
+    renderer.domElement.addEventListener("pointerdown", e => {
+      downPos = { x: e.clientX, y: e.clientY };
+      targetCamPos = null; targetLookAt = null;
+    });
+    renderer.domElement.addEventListener("pointerup", e => {
+      if (Math.hypot(e.clientX - downPos.x, e.clientY - downPos.y) > 6) return;
+      pointer.x = (e.clientX / window.innerWidth) * 2 - 1;
+      pointer.y = -(e.clientY / window.innerHeight) * 2 + 1;
+      raycaster.setFromCamera(pointer, camera);
+      const hits = raycaster.intersectObjects(Array.from(nodeGroups.values()), true);
+      if (hits.length) {
+        const { nodeId, subId } = hits[0].object.userData || {};
+        if (nodeId) {
+          focusNode(nodeId);
+          if (subId) selectedSubId = subId;
+          switchRightTab("detail");
+          renderDetailPanel();
+        }
+      }
+    });
+
+    window.addEventListener("resize", () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    // =========================================================================
+    // 5. 渲染动画循环（window.onload 启动）
+    // =========================================================================
+    const clock = new THREE.Clock();
+    function animate() {
+      requestAnimationFrame(animate);
+      const dt = Math.min(clock.getDelta(), 0.1);
+      const tNow = clock.elapsedTime;
+
+      if (targetCamPos && targetLookAt) {
+        camera.position.lerp(targetCamPos, Math.min(1, dt * 4.5));
+        controls.target.lerp(targetLookAt, Math.min(1, dt * 4.5));
+        if (camera.position.distanceTo(targetCamPos) < 0.12) {
+          targetCamPos = null; targetLookAt = null;
+        }
+      }
+      controls.update();
+
+      rotatingParts.forEach(p => {
+        if (p.y) p.obj.rotation.y += p.y;
+        if (p.z) p.obj.rotation.z += p.z;
+      });
+
+      if (isPlaying && !waitingSpeech) {
+        stepTimer += dt;
+        if (stepTimer >= STEP_DURATION) {
+          stepTimer = 0;
+          applyStep(currentStepIdx + 1, voiceEnabled);
+        }
+      }
+
+      pulses.forEach(p => {
+        if (isPlaying) p.t = (p.t + p.speed) % 1;
+        p.mesh.position.copy(p.curve.getPointAt(p.t));
+      });
+
+      if (activeStepCurve) {
+        activeStepOrbs.forEach(o => {
+          o.mesh.visible = true;
+          o.mesh.position.copy(activeStepCurve.getPointAt((tNow * 0.45 + o.offset) % 1));
+        });
+      } else {
+        activeStepOrbs.forEach(o => { o.mesh.visible = false; });
+      }
+
+      pulseRingMap.forEach((ring, id) => {
+        if (id === selectedNodeId) {
+          const s = 1 + 0.14 * Math.sin(tNow * 4.5);
+          ring.scale.set(s, s, 1);
+          ring.material.opacity = 0.45 + 0.3 * Math.sin(tNow * 4.5);
+        } else {
+          ring.material.opacity = 0;
+        }
+      });
+
+      renderer.render(scene, camera);
+    }
+
+    window.onload = function () {
+      renderScenarioTabs();
+      renderCheatsheet();
+      renderQuizzes();
+      applyStep(0, false);
+      animate();
+    };
+  </script>
+</body>
+</html>
