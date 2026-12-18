@@ -287,8 +287,7 @@
       }
     ],
     "direction": "horizontal",
-    "width": 768.3984375,
-    "collapsed": true
+    "width": 768.3984375
   },
   "left-ribbon": {
     "hiddenItems": {
@@ -379,10 +378,11 @@
   },
   "active": "ac5c4c7814dd20c7",
   "lastOpenFiles": [
+    "18-LangChain/Markdown 图像_8.md",
+    "18-LangChain/langchain.excalidraw.md",
     "18-LangChain/langchain_2d.html",
     "18-LangChain/langchain_3d.html",
     "18-LangChain/Markdown 图像_0.md",
-    "18-LangChain/langchain.excalidraw.md",
     "18-LangChain/Markdown 图像_2.md",
     "18-LangChain/Markdown 图像_7.md",
     "18-LangChain/Markdown 图像_6.md",
@@ -410,7 +410,6 @@
     "11-高并发高可用/Markdown 图像_1.md",
     "11-高并发高可用/Markdown 图像_0.md",
     "11-高并发高可用/Markdown 图像.md",
-    "9-k8s/10 张图，说透 Kubernetes 架构和数据流 - 快猫星云Flashcat.pdf",
     "Pasted image 20261217225700.png",
     "11-高并发高可用/1-1-三高接入层架构设计.md",
     "18-LangChain/00-LangChain-V1.0.excalidraw.md",
