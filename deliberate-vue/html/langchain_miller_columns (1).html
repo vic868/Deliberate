@@ -1,0 +1,1940 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LangChain 生态包分栏联动浏览器 · Miller Columns</title>
+  <style>
+    :root {
+      --bg: #0a0d14;
+      --bg-elevated: #0f141e;
+      --surface: #131926;
+      --surface-hover: #1a2233;
+      --surface-active: #1e293b;
+      --border: rgba(148, 163, 184, 0.14);
+      --border-strong: rgba(148, 163, 184, 0.26);
+      --text: #f1f5f9;
+      --text-secondary: #cbd5e1;
+      --text-muted: #8492a6;
+      --code-bg: #080b11;
+      --code-text: #e2e8f0;
+      --accent: #38bdf8;
+      --shadow: 0 12px 32px rgba(0, 0, 0, 0.48);
+      --tok-kw: #c084fc;
+      --tok-fn: #60a5fa;
+      --tok-param: #fbbf24;
+      --tok-str: #6ee7b7;
+      --tok-cmt: #64748b;
+      --tok-num: #f472b6;
+      --param-hl-bg: rgba(251, 191, 36, 0.24);
+      --param-hl-border: rgba(251, 191, 36, 0.85);
+    }
+
+    html[data-theme="light"] {
+      --bg: #f5f7fa;
+      --bg-elevated: #ffffff;
+      --surface: #ffffff;
+      --surface-hover: #f1f5f9;
+      --surface-active: #e8eef6;
+      --border: rgba(15, 23, 42, 0.09);
+      --border-strong: rgba(15, 23, 42, 0.18);
+      --text: #0f172a;
+      --text-secondary: #334155;
+      --text-muted: #64748b;
+      --code-bg: #0f172a;
+      --code-text: #e2e8f0;
+      --accent: #0284c7;
+      --shadow: 0 10px 28px rgba(15, 23, 42, 0.08);
+      --param-hl-bg: rgba(251, 191, 36, 0.28);
+      --param-hl-border: rgba(245, 158, 11, 0.9);
+    }
+
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Segoe UI", sans-serif;
+      -webkit-font-smoothing: antialiased;
+      overflow: hidden;
+    }
+
+    button, input { font-family: inherit; }
+
+    /* 自定义滚动条 */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.22); border-radius: 999px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(148, 163, 184, 0.42); }
+
+    /* 应用整体骨架 */
+    .app {
+      display: flex; flex-direction: column; height: 100vh; width: 100vw; overflow: hidden;
+    }
+
+    /* 1. 顶部导航栏 */
+    .topbar {
+      height: 54px; flex-shrink: 0;
+      display: flex; align-items: center; justify-content: space-between; gap: 14px;
+      padding: 0 18px;
+      background: var(--bg-elevated);
+      border-bottom: 1px solid var(--border);
+      z-index: 40;
+    }
+    .brand {
+      display: flex; align-items: center; gap: 10px; min-width: 0; flex-shrink: 0;
+    }
+    .brand-mark {
+      width: 28px; height: 28px; border-radius: 8px;
+      display: grid; place-items: center;
+      background: linear-gradient(135deg, #0ea5e9, #6366f1);
+      color: #fff; font-size: 13px; font-weight: 800; letter-spacing: -0.02em;
+    }
+    .brand-title {
+      font-size: 14px; font-weight: 700; white-space: nowrap;
+    }
+    .badge-pill {
+      font-size: 10.5px; font-weight: 600;
+      padding: 2px 7px; border-radius: 999px;
+      background: rgba(56, 189, 248, 0.14);
+      color: #38bdf8;
+      border: 1px solid rgba(56, 189, 248, 0.28);
+      white-space: nowrap;
+    }
+
+    /* 全局跨层搜索 */
+    .search-box {
+      position: relative; flex: 1; max-width: 440px; min-width: 140px;
+    }
+    .search-input-wrap {
+      position: relative; display: flex; align-items: center;
+    }
+    .search-icon {
+      position: absolute; left: 11px; color: var(--text-muted); font-size: 13px; pointer-events: none;
+    }
+    .search-input {
+      width: 100%; height: 34px; border-radius: 9px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--text);
+      padding: 0 58px 0 32px;
+      font-size: 12.5px; outline: none;
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+    .search-input:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.18);
+    }
+    .search-kbd {
+      position: absolute; right: 8px;
+      font-size: 10px; font-weight: 600; color: var(--text-muted);
+      border: 1px solid var(--border-strong);
+      border-radius: 5px; padding: 1px 5px;
+      background: var(--bg-elevated);
+      pointer-events: none;
+    }
+    .search-dropdown {
+      display: none; position: absolute; top: 40px; left: 0; right: 0;
+      max-height: 360px; overflow-y: auto;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-strong);
+      border-radius: 12px;
+      box-shadow: var(--shadow);
+      padding: 6px; z-index: 60;
+    }
+    .search-dropdown.open { display: block; }
+    .search-item {
+      width: 100%; border: none; background: transparent; color: var(--text);
+      display: flex; flex-direction: column; align-items: flex-start; gap: 3px;
+      padding: 8px 10px; border-radius: 8px; cursor: pointer; text-align: left;
+      transition: background 0.12s;
+    }
+    .search-item:hover, .search-item.active {
+      background: var(--surface-active);
+    }
+    .search-item-top {
+      display: flex; align-items: center; gap: 7px; width: 100%;
+    }
+    .search-item-name {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 12px; font-weight: 600; color: var(--text);
+    }
+    .search-item-path {
+      font-size: 11px; color: var(--text-muted);
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis; width: 100%;
+    }
+
+    /* 顶部右侧控制 */
+    .top-controls {
+      display: flex; align-items: center; gap: 8px; flex-shrink: 0;
+    }
+    .seg-tabs {
+      display: flex; padding: 3px; border-radius: 9px;
+      background: var(--surface); border: 1px solid var(--border);
+    }
+    .seg-tab {
+      border: none; background: transparent; color: var(--text-muted);
+      font-size: 12px; font-weight: 600;
+      padding: 5px 11px; border-radius: 6px; cursor: pointer;
+      transition: all 0.15s; white-space: nowrap;
+    }
+    .seg-tab:hover { color: var(--text); }
+    .seg-tab.active {
+      background: var(--bg-elevated); color: var(--text);
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.2);
+    }
+    .icon-btn {
+      height: 32px; padding: 0 10px; border-radius: 8px;
+      border: 1px solid var(--border); background: var(--surface);
+      color: var(--text-secondary); font-size: 12px; font-weight: 500;
+      cursor: pointer; display: inline-flex; align-items: center; gap: 5px;
+      transition: all 0.15s; white-space: nowrap;
+    }
+    .icon-btn:hover { background: var(--surface-hover); color: var(--text); border-color: var(--border-strong); }
+
+    /* 2. 顶部极简分层架构条（4 层横向依赖流向） */
+    .arch-strip {
+      flex-shrink: 0;
+      padding: 10px 18px;
+      background: var(--bg-elevated);
+      border-bottom: 1px solid var(--border);
+      display: flex; align-items: stretch; gap: 10px;
+      overflow-x: auto;
+    }
+    .arch-layer {
+      display: flex; flex-direction: column; gap: 6px;
+      min-width: 170px; flex: 1;
+    }
+    .arch-layer-label {
+      font-size: 10.5px; font-weight: 600; color: var(--text-muted);
+      letter-spacing: 0.02em; display: flex; align-items: center; gap: 6px;
+      white-space: nowrap;
+    }
+    .arch-cards {
+      display: flex; flex-wrap: nowrap; gap: 7px; flex: 1;
+    }
+    .arch-pill {
+      flex: 1; min-width: 140px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      border-radius: 10px;
+      padding: 7px 10px;
+      cursor: pointer; text-align: left;
+      display: flex; flex-direction: column; gap: 2px;
+      transition: all 0.16s ease;
+      position: relative;
+    }
+    .arch-pill:hover {
+      background: var(--surface-hover);
+      border-color: var(--border-strong);
+      transform: translateY(-1px);
+    }
+    .arch-pill.active {
+      border-color: var(--pkg-color, #38bdf8);
+      background: var(--surface-active);
+      box-shadow: 0 0 0 1px var(--pkg-color, #38bdf8), 0 0 18px -4px var(--pkg-color, #38bdf8);
+    }
+    .arch-pill-top {
+      display: flex; align-items: center; gap: 6px;
+    }
+    .dot {
+      width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0;
+    }
+    .arch-pill-name {
+      font-size: 12px; font-weight: 700; color: var(--text);
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .arch-pill-sub {
+      font-size: 10.5px; color: var(--text-muted);
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .arch-arrow {
+      display: flex; align-items: center; justify-content: center;
+      color: var(--text-muted); font-size: 15px; opacity: 0.55; flex-shrink: 0;
+      padding-top: 16px;
+    }
+
+    /* 3. 主体视图容器 */
+    .main-area {
+      flex: 1; min-height: 0; display: flex; flex-direction: column; overflow: hidden;
+    }
+
+    /* 面包屑栏 */
+    .breadcrumb-bar {
+      height: 36px; flex-shrink: 0;
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      padding: 0 18px;
+      border-bottom: 1px solid var(--border);
+      background: var(--bg);
+      font-size: 12px;
+      overflow-x: auto;
+    }
+    .bc-list {
+      display: flex; align-items: center; gap: 6px; white-space: nowrap;
+    }
+    .bc-item {
+      border: none; background: transparent; color: var(--text-muted);
+      font-size: 12px; cursor: pointer; padding: 2px 5px; border-radius: 5px;
+      transition: background 0.12s, color 0.12s;
+    }
+    .bc-item:hover { color: var(--text); background: var(--surface-hover); }
+    .bc-item.current { color: var(--text); font-weight: 600; }
+    .bc-sep { color: var(--text-muted); opacity: 0.5; }
+    .bc-hint { font-size: 11px; color: var(--text-muted); white-space: nowrap; }
+
+    /* 四栏联动 Miller Columns */
+    .miller-grid {
+      flex: 1; min-height: 0;
+      display: grid;
+      grid-template-columns: minmax(195px, 1.05fr) minmax(210px, 1.15fr) minmax(245px, 1.3fr) minmax(360px, 2.35fr);
+      overflow: hidden;
+    }
+    .column {
+      display: flex; flex-direction: column; min-height: 0; min-width: 0;
+      border-right: 1px solid var(--border);
+      background: var(--bg);
+    }
+    .column:last-child { border-right: none; background: var(--bg-elevated); }
+    .col-header {
+      height: 38px; flex-shrink: 0;
+      padding: 0 14px;
+      display: flex; align-items: center; justify-content: space-between;
+      border-bottom: 1px solid var(--border);
+      font-size: 11.5px; font-weight: 700; color: var(--text-muted);
+      letter-spacing: 0.02em;
+    }
+    .col-count {
+      font-size: 10.5px; font-weight: 600;
+      padding: 1px 7px; border-radius: 999px;
+      background: var(--surface); color: var(--text-muted);
+      border: 1px solid var(--border);
+    }
+    .col-body {
+      flex: 1; min-height: 0; overflow-y: auto;
+      padding: 8px; display: flex; flex-direction: column; gap: 4px;
+    }
+
+    /* 栏内列表项 */
+    .col-item {
+      width: 100%; border: 1px solid transparent; background: transparent;
+      border-radius: 9px; padding: 9px 10px;
+      color: var(--text-secondary);
+      text-align: left; cursor: pointer;
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      transition: background 0.12s, border-color 0.12s, color 0.12s;
+      position: relative;
+    }
+    .col-item:hover {
+      background: var(--surface-hover); color: var(--text);
+    }
+    .col-item.selected {
+      background: var(--surface-active);
+      border-color: var(--border-strong);
+      color: var(--text);
+      border-left: 3px solid var(--item-color, #38bdf8);
+      padding-left: 8px;
+    }
+    .col-item-main {
+      min-width: 0; display: flex; flex-direction: column; gap: 2px;
+    }
+    .col-item-title {
+      font-size: 12.5px; font-weight: 600;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+      display: flex; align-items: center; gap: 7px;
+    }
+    .col-item-title.mono {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 12px;
+    }
+    .col-item-sub {
+      font-size: 11px; color: var(--text-muted);
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .col-item-right {
+      display: flex; align-items: center; gap: 5px; flex-shrink: 0;
+      font-size: 11px; color: var(--text-muted);
+    }
+    .mini-badge {
+      font-size: 9.5px; font-weight: 700;
+      padding: 1px 5px; border-radius: 5px;
+      background: rgba(148, 163, 184, 0.12);
+      color: var(--text-muted);
+    }
+
+    /* 第 4 栏：API Inspector 参数工作台 */
+    .inspector-body {
+      flex: 1; min-height: 0; overflow-y: auto;
+      padding: 16px 20px 28px;
+      display: flex; flex-direction: column; gap: 16px;
+    }
+    .ins-head {
+      display: flex; flex-direction: column; gap: 8px;
+    }
+    .ins-title-row {
+      display: flex; align-items: center; flex-wrap: wrap; gap: 8px;
+    }
+    .ins-title {
+      margin: 0; font-size: 18px; font-weight: 700; letter-spacing: -0.01em;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+    .ins-kind {
+      font-size: 10.5px; font-weight: 700;
+      padding: 2px 8px; border-radius: 999px;
+      border: 1px solid var(--item-color, #38bdf8);
+      color: var(--item-color, #38bdf8);
+      background: rgba(56, 189, 248, 0.08);
+    }
+    .ins-desc {
+      margin: 0; font-size: 13px; color: var(--text-secondary); line-height: 1.6;
+    }
+    .install-bar {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 6px 10px; border-radius: 8px;
+      background: var(--surface); border: 1px solid var(--border);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 11.5px; color: var(--text-secondary);
+      cursor: pointer; width: fit-content; max-width: 100%;
+      transition: border-color 0.15s, background 0.15s;
+    }
+    .install-bar:hover { border-color: var(--accent); background: var(--surface-hover); color: var(--text); }
+    .install-bar span.cmd { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+    /* 调用签名代码块 */
+    .section-title {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      font-size: 11px; font-weight: 700; color: var(--text-muted);
+      text-transform: uppercase; letter-spacing: 0.05em;
+    }
+    .code-card {
+      position: relative;
+      background: var(--code-bg);
+      border: 1px solid var(--border-strong);
+      border-radius: 12px;
+      overflow: hidden;
+    }
+    .code-toolbar {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 6px 12px;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.14);
+      font-size: 11px; color: #94a3b8;
+    }
+    .copy-btn {
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      background: rgba(30, 41, 59, 0.7);
+      color: #e2e8f0;
+      border-radius: 6px; padding: 2px 9px; font-size: 11px; cursor: pointer;
+      transition: all 0.15s;
+    }
+    .copy-btn:hover { background: #0284c7; border-color: transparent; color: #fff; }
+    pre.sig-pre {
+      margin: 0; padding: 12px 14px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 12px; line-height: 1.65;
+      color: var(--code-text);
+      overflow-x: auto; white-space: pre;
+    }
+    .tok-kw { color: var(--tok-kw); }
+    .tok-fn { color: var(--tok-fn); font-weight: 600; }
+    .tok-param { color: var(--tok-param); padding: 1px 2px; border-radius: 4px; transition: background 0.15s; }
+    .tok-param.hl {
+      background: var(--param-hl-bg);
+      box-shadow: 0 0 0 1px var(--param-hl-border);
+      color: #fef08a;
+    }
+    .tok-str { color: var(--tok-str); }
+    .tok-cmt { color: var(--tok-cmt); font-style: italic; }
+    .tok-num { color: var(--tok-num); }
+
+    /* 分组筛选胶囊 */
+    .filter-pills {
+      display: flex; flex-wrap: wrap; gap: 6px;
+    }
+    .filter-pill {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text-muted);
+      border-radius: 999px; padding: 4px 10px;
+      font-size: 11.5px; font-weight: 500; cursor: pointer;
+      transition: all 0.14s;
+    }
+    .filter-pill:hover { color: var(--text); border-color: var(--border-strong); }
+    .filter-pill.active {
+      background: rgba(56, 189, 248, 0.15);
+      border-color: rgba(56, 189, 248, 0.55);
+      color: var(--text); font-weight: 600;
+    }
+
+    /* 参数卡片列表 */
+    .param-list {
+      display: flex; flex-direction: column; gap: 8px;
+    }
+    .param-card {
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-left: 3px solid transparent;
+      cursor: pointer;
+      transition: all 0.14s;
+      display: flex; flex-direction: column; gap: 4px;
+    }
+    .param-card:hover {
+      background: var(--surface-hover);
+      border-color: var(--border-strong);
+    }
+    .param-card.active {
+      background: var(--surface-active);
+      border-color: var(--param-hl-border);
+      border-left-color: #fbbf24;
+      box-shadow: 0 0 0 1px rgba(251, 191, 36, 0.25);
+    }
+    .param-card-top {
+      display: flex; align-items: center; flex-wrap: wrap; gap: 7px;
+    }
+    .param-name {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 12.5px; font-weight: 700; color: #fbbf24;
+    }
+    html[data-theme="light"] .param-name { color: #b45309; }
+    .param-type {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 11px; color: var(--text-muted);
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      padding: 1px 6px; border-radius: 5px;
+    }
+    .param-tag {
+      font-size: 10px; font-weight: 600;
+      padding: 1px 6px; border-radius: 5px;
+      background: rgba(56, 189, 248, 0.12);
+      color: #38bdf8;
+    }
+    .param-desc {
+      font-size: 12px; color: var(--text-secondary); line-height: 1.55;
+    }
+
+    /* 三入口速查对比 */
+    .compare-box {
+      margin-top: 6px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      padding: 12px 14px;
+      display: flex; flex-direction: column; gap: 10px;
+    }
+    .compare-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 8px;
+    }
+    .compare-item {
+      border-radius: 9px; padding: 9px 10px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-top: 2px solid var(--c-color, #38bdf8);
+      display: flex; flex-direction: column; gap: 4px;
+      cursor: pointer; transition: transform 0.14s, border-color 0.14s;
+    }
+    .compare-item:hover { transform: translateY(-1px); border-color: var(--c-color, #38bdf8); }
+    .compare-item-title {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 11.5px; font-weight: 700; color: var(--text);
+    }
+    .compare-item-desc {
+      font-size: 11px; color: var(--text-muted); line-height: 1.5;
+    }
+
+    /* 4. 全景架构矩阵视图 */
+    .matrix-view {
+      flex: 1; min-height: 0; overflow-y: auto;
+      padding: 18px;
+      display: none; flex-direction: column; gap: 18px;
+    }
+    .matrix-view.active { display: flex; }
+    .miller-wrapper {
+      flex: 1; min-height: 0; display: flex; flex-direction: column; overflow: hidden;
+    }
+    .miller-wrapper.hidden { display: none; }
+
+    .matrix-layer {
+      display: flex; flex-direction: column; gap: 10px;
+    }
+    .matrix-layer-head {
+      display: flex; align-items: center; gap: 8px;
+      font-size: 12px; font-weight: 700; color: var(--text-muted);
+      letter-spacing: 0.03em;
+    }
+    .matrix-layer-line {
+      flex: 1; height: 1px; background: var(--border);
+    }
+    .matrix-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 14px;
+    }
+    .bento-card {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-top: 3px solid var(--pkg-color, #38bdf8);
+      border-radius: 14px;
+      padding: 14px 16px;
+      display: flex; flex-direction: column; gap: 10px;
+    }
+    .bento-head {
+      display: flex; align-items: flex-start; justify-content: space-between; gap: 8px;
+    }
+    .bento-title {
+      font-size: 15px; font-weight: 700; color: var(--text);
+      display: flex; align-items: center; gap: 7px;
+    }
+    .bento-desc {
+      font-size: 12px; color: var(--text-muted); margin-top: 2px; line-height: 1.5;
+    }
+    .bento-mod {
+      border-radius: 9px; padding: 8px 10px;
+      background: var(--surface); border: 1px solid var(--border);
+      display: flex; flex-direction: column; gap: 6px;
+    }
+    .bento-mod-name {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 11.5px; font-weight: 700; color: var(--text-secondary);
+    }
+    .bento-chips {
+      display: flex; flex-wrap: wrap; gap: 5px;
+    }
+    .bento-chip {
+      border: 1px solid var(--border);
+      background: var(--bg-elevated);
+      color: var(--text-secondary);
+      border-radius: 6px; padding: 3px 8px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 11px; cursor: pointer;
+      transition: all 0.14s;
+    }
+    .bento-chip:hover {
+      border-color: var(--pkg-color, #38bdf8);
+      color: var(--text);
+      background: var(--surface-active);
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed; bottom: 22px; left: 50%; transform: translateX(-50%) translateY(10px);
+      background: #0f172a; color: #f8fafc;
+      border: 1px solid rgba(56, 189, 248, 0.55);
+      padding: 8px 16px; border-radius: 999px;
+      font-size: 12px; font-weight: 500;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.5);
+      opacity: 0; pointer-events: none;
+      transition: all 0.2s ease; z-index: 100;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    /* 响应式适配 */
+    @media (max-width: 1120px) {
+      .miller-grid {
+        grid-template-columns: 185px 200px 225px 1fr;
+      }
+    }
+    @media (max-width: 900px) {
+      html, body { overflow: auto; }
+      .app { height: auto; min-height: 100vh; overflow: visible; }
+      .miller-grid {
+        display: flex; flex-direction: column; overflow: visible;
+      }
+      .column {
+        border-right: none; border-bottom: 1px solid var(--border);
+        max-height: 260px;
+      }
+      .column:last-child { max-height: none; }
+      .badge-pill, .bc-hint { display: none; }
+      .topbar { flex-wrap: wrap; height: auto; padding: 10px 14px; }
+      .search-box { order: 3; max-width: 100%; width: 100%; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <!-- 1. 顶部导航栏 -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark">LC</div>
+        <div class="brand-title">LangChain 生态浏览器</div>
+        <span class="badge-pill">Miller Columns</span>
+      </div>
+
+      <div class="search-box">
+        <div class="search-input-wrap">
+          <span class="search-icon">⌕</span>
+          <input id="global-search" class="search-input" type="text" placeholder="搜索包名、模块、方法或参数 (如 checkpointer, skills)..." autocomplete="off" />
+          <span class="search-kbd">/ · ⌘K</span>
+        </div>
+        <div id="search-dropdown" class="search-dropdown"></div>
+      </div>
+
+      <div class="top-controls">
+        <div class="seg-tabs" role="tablist">
+          <button id="tab-miller" class="seg-tab active" type="button">分栏联动</button>
+          <button id="tab-matrix" class="seg-tab" type="button">全景矩阵</button>
+        </div>
+        <button id="btn-theme" class="icon-btn" type="button" title="切换深/浅色主题">☀️ 浅色</button>
+      </div>
+    </header>
+
+    <!-- 2. 顶部极简分层架构条（4 层横向依赖流向） -->
+    <section id="arch-strip" class="arch-strip" aria-label="分层架构依赖条"></section>
+
+    <!-- 3. 主体区域 A：四栏联动浏览器 -->
+    <main id="miller-wrapper" class="miller-wrapper">
+      <div class="breadcrumb-bar">
+        <div id="breadcrumb" class="bc-list"></div>
+        <div class="bc-hint">点击参数卡片可联动高亮上方签名 · 按 / 快速搜索</div>
+      </div>
+
+      <div class="miller-grid">
+        <!-- 第 1 栏：生态包 -->
+        <div class="column">
+          <div class="col-header">
+            <span>生态包</span>
+            <span id="count-col1" class="col-count">6</span>
+          </div>
+          <div id="col1-body" class="col-body"></div>
+        </div>
+
+        <!-- 第 2 栏：子包 / 子模块 -->
+        <div class="column">
+          <div class="col-header">
+            <span>子包 / 子模块</span>
+            <span id="count-col2" class="col-count">0</span>
+          </div>
+          <div id="col2-body" class="col-body"></div>
+        </div>
+
+        <!-- 第 3 栏：类 / 方法 / 入口 -->
+        <div class="column">
+          <div class="col-header">
+            <span>类 / 方法 / 入口</span>
+            <span id="count-col3" class="col-count">0</span>
+          </div>
+          <div id="col3-body" class="col-body"></div>
+        </div>
+
+        <!-- 第 4 栏：参数工作台 -->
+        <div class="column">
+          <div class="col-header">
+            <span>参数工作台 (API Inspector)</span>
+            <span id="count-col4" class="col-count">详情</span>
+          </div>
+          <div id="col4-body" class="inspector-body"></div>
+        </div>
+      </div>
+    </main>
+
+    <!-- 4. 主体区域 B：全景架构矩阵 -->
+    <section id="matrix-view" class="matrix-view" aria-label="全景架构矩阵"></section>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    // =========================================================================
+    // 1. 完整准确的 LangChain 生态包数据（精确到方法与全部叶子参数）
+    // =========================================================================
+    const LAYERS = [
+      { id: 1, label: "第 1 层 · 底层核心抽象", pkgIds: ["langchain-core"] },
+      { id: 2, label: "第 2 层 · 切分与厂商适配", pkgIds: ["langchain-text-splitters", "partners"] },
+      { id: 3, label: "第 3 层 · 高层编排与运行时", pkgIds: ["langchain", "langgraph-eco"] },
+      { id: 4, label: "第 4 层 · 深层 Agent Harness", pkgIds: ["deepagents"] }
+    ];
+
+    const PACKAGES = [
+      // 1. langchain-core
+      {
+        id: "langchain-core",
+        num: "1",
+        name: "langchain-core",
+        layer: 1,
+        color: "#22d3ee",
+        tagline: "零厂商依赖核心抽象",
+        desc: "整个 LangChain 生态的基石与原子规范。零外部厂商 SDK 依赖，定义 Prompt、Message、Runnable (LCEL)、OutputParser、Tool 与 BaseChatModel 接口契约。",
+        install: "pip install langchain-core",
+        modules: [
+          {
+            id: "core-prompts",
+            name: "langchain_core.prompts",
+            subtitle: "提示词模板子模块",
+            items: [
+              {
+                id: "prompt-from-template",
+                name: "PromptTemplate.from_template(template)",
+                kind: "方法",
+                desc: "从包含 {变量} 占位符的字符串快速创建单段文本提示词模板。",
+                install: "pip install langchain-core",
+                signature: `from langchain_core.prompts import PromptTemplate\n\nprompt = PromptTemplate.from_template(\n    template="请用通俗语言解释：{topic}"\n)`,
+                params: [
+                  { name: "template", type: "str", group: "模型与提示词", desc: "含占位符的字符串模板，调用时按变量名渲染。" }
+                ]
+              },
+              {
+                id: "chat-prompt-from-messages",
+                name: "ChatPromptTemplate.from_messages(messages)",
+                kind: "方法",
+                desc: "从多角色消息列表构建对话提示词模板（支持 system / human / ai / MessagesPlaceholder）。",
+                install: "pip install langchain-core",
+                signature: `from langchain_core.prompts import ChatPromptTemplate\n\nprompt = ChatPromptTemplate.from_messages([\n    ("system", "你是资深架构师"),\n    ("human", "{question}")\n])`,
+                params: [
+                  { name: "messages", type: "Sequence[MessageLike]", group: "模型与提示词", desc: "多角色消息元组或 BaseMessage 对象列表。" }
+                ]
+              }
+            ]
+          },
+          {
+            id: "core-runnables",
+            name: "langchain_core.runnables",
+            subtitle: "LCEL 管道核心",
+            items: [
+              {
+                id: "runnable-invoke",
+                name: "Runnable.invoke(input, config)",
+                kind: "方法",
+                desc: "LCEL 单条输入同步调用（对应异步 ainvoke）。",
+                install: "pip install langchain-core",
+                signature: `chain = prompt | model | parser\nresult = chain.invoke(\n    input={"question": "什么是 LCEL？"},\n    config={"tags": ["demo"]}\n)`,
+                params: [
+                  { name: "input", type: "Input", group: "模型与提示词", desc: "传递给管道首节点的单条输入数据。" },
+                  { name: "config", type: "RunnableConfig | None", group: "状态与记忆", desc: "运行配置，含 callbacks、tags、metadata、configurable 等。" }
+                ]
+              },
+              {
+                id: "runnable-batch",
+                name: "Runnable.batch(inputs, config)",
+                kind: "方法",
+                desc: "批量输入并发调用（对应异步 abatch）。",
+                install: "pip install langchain-core",
+                signature: `results = chain.batch(\n    inputs=[{"question": "Q1"}, {"question": "Q2"}],\n    config={"max_concurrency": 5}\n)`,
+                params: [
+                  { name: "inputs", type: "list[Input]", group: "模型与提示词", desc: "待批量执行的输入列表。" },
+                  { name: "config", type: "RunnableConfig | None", group: "状态与记忆", desc: "批量执行配置（可控制 max_concurrency）。" }
+                ]
+              },
+              {
+                id: "runnable-stream",
+                name: "Runnable.stream(input, config)",
+                kind: "方法",
+                desc: "流式逐块产出结果（对应异步 astream）。",
+                install: "pip install langchain-core",
+                signature: `for chunk in chain.stream(\n    input={"question": "写一首短诗"},\n    config=None\n):\n    print(chunk, end="", flush=True)`,
+                params: [
+                  { name: "input", type: "Input", group: "模型与提示词", desc: "单条流式调用输入。" },
+                  { name: "config", type: "RunnableConfig | None", group: "状态与记忆", desc: "流式运行配置。" }
+                ]
+              }
+            ]
+          },
+          {
+            id: "core-messages",
+            name: "langchain_core.messages",
+            subtitle: "标准消息体系",
+            items: [
+              {
+                id: "core-msg-classes",
+                name: "SystemMessage / HumanMessage / AIMessage / ToolMessage",
+                kind: "类集合",
+                desc: "LangChain 生态通用的四类核心消息对象，所有厂商包与 Agent 统一使用。",
+                install: "pip install langchain-core",
+                signature: `from langchain_core.messages import (\n    SystemMessage, HumanMessage, AIMessage, ToolMessage\n)`,
+                params: [
+                  { name: "SystemMessage", type: "class", group: "模型与提示词", desc: "系统指令消息，用于设定角色与行为边界。" },
+                  { name: "HumanMessage", type: "class", group: "模型与提示词", desc: "用户输入消息。" },
+                  { name: "AIMessage", type: "class", group: "模型与提示词", desc: "模型回复消息（可携带 tool_calls）。" },
+                  { name: "ToolMessage", type: "class", group: "工具与中间件", desc: "工具执行结果回传消息（需关联 tool_call_id）。" }
+                ]
+              }
+            ]
+          },
+          {
+            id: "core-parsers",
+            name: "langchain_core.output_parsers",
+            subtitle: "输出解析器基类",
+            items: [
+              {
+                id: "base-output-parser",
+                name: "BaseOutputParser",
+                kind: "抽象基类",
+                desc: "输出解析器基类，将模型原始文本或消息解析为字符串、JSON 或自定义结构化对象。",
+                install: "pip install langchain-core",
+                signature: `from langchain_core.output_parsers import StrOutputParser, JsonOutputParser`,
+                params: [
+                  { name: "StrOutputParser", type: "class", group: "中断与输出", desc: "提取 AIMessage 文本内容的常用解析器。" },
+                  { name: "JsonOutputParser", type: "class", group: "中断与输出", desc: "将模型 JSON 输出解析为 Python dict / list。" }
+                ]
+              }
+            ]
+          },
+          {
+            id: "core-tools",
+            name: "langchain_core.tools",
+            subtitle: "工具抽象与装饰器",
+            items: [
+              {
+                id: "core-tool-entry",
+                name: "BaseTool / @tool",
+                kind: "基类 / 装饰器",
+                desc: "向 LLM 暴露外部函数能力的统一契约，自动从函数签名与 docstring 生成 JSON Schema。",
+                install: "pip install langchain-core",
+                signature: `from langchain_core.tools import BaseTool, tool\n\n@tool\ndef get_weather(city: str) -> str:\n    \"\"\"查询指定城市天气\"\"\"\n    return f"{city}: 晴"`,
+                params: [
+                  { name: "BaseTool", type: "ABC", group: "工具与中间件", desc: "自定义复杂工具的抽象基类。" },
+                  { name: "@tool", type: "decorator", group: "工具与中间件", desc: "将普通 Python 函数快速注册为工具对象。" }
+                ]
+              }
+            ]
+          },
+          {
+            id: "core-language-models",
+            name: "langchain_core.language_models",
+            subtitle: "语言模型抽象基类",
+            items: [
+              {
+                id: "base-chat-model",
+                name: "BaseChatModel",
+                kind: "抽象基类",
+                desc: "所有聊天模型（ChatOpenAI / ChatAnthropic / ChatGoogleGenerativeAI 等）统一实现的基类。",
+                install: "pip install langchain-core",
+                signature: `from langchain_core.language_models import BaseChatModel`,
+                params: [
+                  { name: "BaseChatModel", type: "ABC", group: "模型与提示词", desc: "规范多轮消息输入、流式输出与工具绑定的标准接口。" }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+
+      // 2. langchain-text-splitters
+      {
+        id: "langchain-text-splitters",
+        num: "2",
+        name: "langchain-text-splitters",
+        layer: 2,
+        color: "#2dd4bf",
+        tagline: "RAG 文本切分独立包",
+        desc: "从主包剥离的文本切分工具库，可在 RAG 离线 ETL 流水线中独立安装和复用。",
+        install: "pip install langchain-text-splitters",
+        modules: [
+          {
+            id: "mod-text-splitters",
+            name: "langchain_text_splitters",
+            subtitle: "文档切分器集合",
+            items: [
+              {
+                id: "rcts",
+                name: "RecursiveCharacterTextSplitter",
+                kind: "类",
+                desc: "最常用的 RAG 切分器：按分隔符优先级递归尝试切分，尽可能保留段落与句子语义完整。",
+                install: "pip install langchain-text-splitters",
+                signature: `from langchain_text_splitters import RecursiveCharacterTextSplitter\n\nsplitter = RecursiveCharacterTextSplitter(\n    chunk_size=1000,\n    chunk_overlap=200,\n    separators=["\\n\\n", "\\n", " ", ""]\n)`,
+                params: [
+                  { name: "chunk_size", type: "int", group: "模型与提示词", tag: "核心", desc: "单个文本切片的最大长度。" },
+                  { name: "chunk_overlap", type: "int", group: "状态与记忆", tag: "核心", desc: "相邻两个切片之间的重叠长度，避免上下文在边界被切断。" },
+                  { name: "separators", type: "list[str] | None", group: "模型与提示词", desc: "按优先级递归尝试切分的分隔符列表，默认为段落→换行→空格→字符。" }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+
+      // 3. Partner Packages & langchain-community
+      {
+        id: "partners",
+        num: "3",
+        name: "Partner & community",
+        layer: 2,
+        color: "#60a5fa",
+        tagline: "官方独立包与社区集成",
+        desc: "按厂商拆分的官方 Partner 独立包（依赖精简、版本同步），以及开源社区维护的 1000+ 长尾集成大本营 langchain-community。",
+        install: "pip install langchain-openai langchain-anthropic langchain-google-genai",
+        modules: [
+          {
+            id: "mod-openai",
+            name: "langchain-openai",
+            subtitle: "OpenAI 官方独立包",
+            items: [
+              {
+                id: "chat-openai",
+                name: "ChatOpenAI",
+                kind: "类",
+                desc: "OpenAI 聊天模型官方实现，支持自定义 base_url 对接兼容 OpenAI 协议的私有化或代理网关。",
+                install: "pip install langchain-openai",
+                signature: `from langchain_openai import ChatOpenAI\n\nllm = ChatOpenAI(\n    model="gpt-4o",\n    temperature=0,\n    api_key="sk-...",\n    base_url=None,\n    timeout=30\n)`,
+                params: [
+                  { name: "model", type: "str", group: "模型与提示词", tag: "必填/常用", desc: "模型名称，如 gpt-4o。" },
+                  { name: "temperature", type: "float", group: "模型与提示词", desc: "采样温度，0 表示更稳定确定，越高越随机。" },
+                  { name: "api_key", type: "str | SecretStr", group: "状态与记忆", desc: "API 密钥（默认读取 OPENAI_API_KEY 环境变量）。" },
+                  { name: "base_url", type: "str | None", group: "状态与记忆", desc: "自定义网关 URL，可用于兼容 OpenAI 协议的第三方服务。" },
+                  { name: "timeout", type: "float | None", group: "中断与输出", desc: "单次请求超时时间（秒）。" }
+                ]
+              }
+            ]
+          },
+          {
+            id: "mod-anthropic",
+            name: "langchain-anthropic",
+            subtitle: "Anthropic Claude 独立包",
+            items: [
+              {
+                id: "chat-anthropic",
+                name: "ChatAnthropic",
+                kind: "类",
+                desc: "Anthropic Claude 系列官方聊天模型适配器。",
+                install: "pip install langchain-anthropic",
+                signature: `from langchain_anthropic import ChatAnthropic\n\nllm = ChatAnthropic(model="claude-3-5-sonnet-latest")`,
+                params: [
+                  { name: "model", type: "str", group: "模型与提示词", desc: "Claude 模型名称。" }
+                ]
+              }
+            ]
+          },
+          {
+            id: "mod-google",
+            name: "langchain-google-genai",
+            subtitle: "Google Gemini 独立包",
+            items: [
+              {
+                id: "chat-google",
+                name: "ChatGoogleGenerativeAI",
+                kind: "类",
+                desc: "Google Gemini 系列官方聊天模型适配器。",
+                install: "pip install langchain-google-genai",
+                signature: `from langchain_google_genai import ChatGoogleGenerativeAI\n\nllm = ChatGoogleGenerativeAI(model="gemini-2.0-flash")`,
+                params: [
+                  { name: "model", type: "str", group: "模型与提示词", desc: "Gemini 模型名称。" }
+                ]
+              }
+            ]
+          },
+          {
+            id: "mod-community",
+            name: "langchain-community",
+            subtitle: "社区长尾集成包",
+            items: [
+              {
+                id: "community-integrations",
+                name: "向量库 / 加载器 / 工具",
+                kind: "集成集合",
+                desc: "开源社区维护的第三方长尾集成大本营，避免污染 langchain-core 的依赖树。",
+                install: "pip install langchain-community",
+                signature: `# 常见社区集成入口\nfrom langchain_community.vectorstores import FAISS\nfrom langchain_community.document_loaders import PyPDFLoader\nfrom langchain_community.tools import DuckDuckGoSearchRun`,
+                params: [
+                  { name: "向量库 (VectorStores)", type: "module", group: "状态与记忆", desc: "100+ 向量数据库集成（FAISS、Milvus、Qdrant 等）。" },
+                  { name: "加载器 (DocumentLoaders)", type: "module", group: "模型与提示词", desc: "PDF、Web、数据库、Markdown 等文档加载器。" },
+                  { name: "工具 (Tools)", type: "module", group: "工具与中间件", desc: "搜索、Wikipedia、各类外部 API 工具适配器。" }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+
+      // 4. langchain
+      {
+        id: "langchain",
+        num: "4",
+        name: "langchain",
+        layer: 3,
+        color: "#6366f1",
+        tagline: "高层应用与 Agent 主包",
+        desc: "高层认知架构与标准 Agent 主包。核心入口 create_agent 返回编译后的 LangGraph 图，同时提供跨厂商 init_chat_model 与 MCP 适配器。",
+        install: "pip install langchain",
+        modules: [
+          {
+            id: "lc-agents",
+            name: "langchain.agents",
+            subtitle: "标准 Agent、中间件与结构化策略",
+            items: [
+              {
+                id: "create_agent",
+                name: "create_agent",
+                kind: "核心入口 · 14 参数",
+                desc: "创建标准工具调用循环 Agent，返回值是编译后的 LangGraph 图。支持自定义中间件、结构化输出策略、单线程/跨线程记忆与人工中断。",
+                install: "pip install langchain",
+                signature: `from langchain.agents import create_agent\n\nagent = create_agent(\n    model="openai:gpt-4o",\n    tools=[...],\n    system_prompt="你是一个专业助手",\n    middleware=[...],\n    response_format=None,\n    state_schema=None,\n    context_schema=None,\n    checkpointer=None,\n    store=None,\n    interrupt_before=None,\n    interrupt_after=None,\n    debug=False,\n    name=None,\n    cache=None\n)`,
+                params: [
+                  { name: "model", type: 'str ("openai:...") | BaseChatModel', group: "模型与提示词", tag: "核心", desc: "模型字符串标识（如 \"openai:...\"）或 BaseChatModel 实例。" },
+                  { name: "tools", type: "Sequence[BaseTool | Callable]", group: "工具与中间件", tag: "核心", desc: "挂载给 Agent 调用的工具或普通函数列表。" },
+                  { name: "system_prompt", type: "str | SystemMessage | None", group: "模型与提示词", desc: "系统提示词，用于约束角色、输出规范与行为边界。" },
+                  { name: "middleware", type: "Sequence[AgentMiddleware]", group: "工具与中间件", desc: "中间件列表，可配合 @before_model / @after_model / @wrap_model_call / @wrap_tool_call。" },
+                  { name: "response_format", type: "ToolStrategy | ProviderStrategy | Pydantic类", group: "中断与输出", desc: "结构化输出格式策略或 Pydantic Schema。" },
+                  { name: "state_schema", type: "type[AgentState] | None", group: "状态与记忆", desc: "自定义 Agent 状态 schema。" },
+                  { name: "context_schema", type: "type[ContextT] | None", group: "状态与记忆", desc: "运行时不可变上下文 schema。" },
+                  { name: "checkpointer", type: "BaseCheckpointSaver | None", group: "状态与记忆", tag: "持久化", desc: "单线程状态与对话记忆持久化检查点。" },
+                  { name: "store", type: "BaseStore | None", group: "状态与记忆", tag: "跨线程", desc: "跨线程长期记忆与 KV 存储。" },
+                  { name: "interrupt_before", type: "list[str] | None", group: "中断与输出", tag: "HITL", desc: "在指定节点执行前中断，常用于人工审批。" },
+                  { name: "interrupt_after", type: "list[str] | None", group: "中断与输出", tag: "HITL", desc: "在指定节点执行后中断。" },
+                  { name: "debug", type: "bool = False", group: "中断与输出", desc: "是否开启详细调试日志。" },
+                  { name: "name", type: "str | None", group: "模型与提示词", desc: "作为子图节点嵌入其他图时的名称。" },
+                  { name: "cache", type: "BaseCache | None", group: "状态与记忆", desc: "节点级缓存实例。" }
+                ]
+              },
+              {
+                id: "lc-decorators",
+                name: "装饰器中间件",
+                kind: "装饰器集合",
+                desc: "函数式 Agent 中间件装饰器，用于无侵入地拦截模型调用与工具调用。",
+                install: "pip install langchain",
+                signature: `from langchain.agents.middleware import (\n    before_model, after_model, wrap_model_call, wrap_tool_call\n)`,
+                params: [
+                  { name: "@before_model", type: "decorator", group: "工具与中间件", desc: "在每次调用 LLM 前执行拦截逻辑（如上下文裁剪、日志记录）。" },
+                  { name: "@after_model", type: "decorator", group: "工具与中间件", desc: "在每次 LLM 返回后执行校验或后处理。" },
+                  { name: "@wrap_model_call", type: "decorator", group: "工具与中间件", desc: "环绕模型调用（适合重试、降级、计时与缓存）。" },
+                  { name: "@wrap_tool_call", type: "decorator", group: "工具与中间件", desc: "环绕工具执行（适合权限检查、异常兜底与脱敏）。" }
+                ]
+              },
+              {
+                id: "lc-strategies",
+                name: "结构化策略",
+                kind: "策略类",
+                desc: "配合 create_agent 的 response_format 使用的三种结构化输出策略。",
+                install: "pip install langchain",
+                signature: `ToolStrategy / ProviderStrategy / AutoStrategy`,
+                params: [
+                  { name: "ToolStrategy", type: "class", group: "中断与输出", desc: "通过虚拟工具调用强制返回结构化对象。" },
+                  { name: "ProviderStrategy", type: "class", group: "中断与输出", desc: "直接利用模型厂商原生的 Structured Outputs 能力。" },
+                  { name: "AutoStrategy", type: "class", group: "中断与输出", desc: "根据底层模型能力自动选择最优结构化输出策略。" }
+                ]
+              }
+            ]
+          },
+          {
+            id: "lc-chat-models",
+            name: "langchain.chat_models",
+            subtitle: "跨厂商统一初始化",
+            items: [
+              {
+                id: "init_chat_model",
+                name: "init_chat_model",
+                kind: "工厂函数",
+                desc: "跨厂商统一模型初始化工厂，无需硬编码具体类即可按字符串动态创建聊天模型。",
+                install: "pip install langchain",
+                signature: `from langchain.chat_models import init_chat_model\n\nllm = init_chat_model(\n    model="gpt-4o",\n    model_provider="openai",\n    backend=None\n)`,
+                params: [
+                  { name: "model", type: "str", group: "模型与提示词", desc: "模型名称字符串。" },
+                  { name: "model_provider", type: "str | None", group: "模型与提示词", desc: "厂商提供方（如 openai / anthropic）。" },
+                  { name: "backend", type: "Any", group: "状态与记忆", desc: "底层后端配置参数。" }
+                ]
+              }
+            ]
+          },
+          {
+            id: "lc-mcp",
+            name: "langchain.mcp",
+            subtitle: "MCP Server 工具接入",
+            items: [
+              {
+                id: "mcp-adapter",
+                name: "MCPAdapter(config)",
+                kind: "类",
+                desc: "连接 MCP Server 并自动发现、加载外部工具。",
+                install: 'pip install "langchain[mcp]"',
+                signature: `from langchain.mcp import MCPAdapter\n\nadapter = MCPAdapter(config={...})`,
+                params: [
+                  { name: "config", type: "dict", group: "工具与中间件", desc: "MCP Server 连接与传输配置。" }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+
+      // 5. langgraph 生态
+      {
+        id: "langgraph-eco",
+        num: "5",
+        name: "langgraph 生态",
+        layer: 3,
+        color: "#f59e0b",
+        tagline: "状态图 / 持久化 / SDK / CLI",
+        desc: "面向循环（Loop）、多 Agent 协作、断点持久化与人工审批的状态图运行时生态，包含核心包、检查点持久化家族、远程 SDK 与本地 CLI。",
+        install: "pip install langgraph langgraph-checkpoint-postgres langgraph-sdk langgraph-cli",
+        modules: [
+          {
+            id: "lg-core",
+            name: "langgraph（核心包）",
+            subtitle: "graph / types / memory",
+            items: [
+              {
+                id: "lg-stategraph",
+                name: "StateGraph",
+                kind: "核心图构建器",
+                desc: "langgraph.graph 核心类，定义状态结构、节点、固定边/条件边并编译为可执行图。",
+                install: "pip install langgraph",
+                signature: `from langgraph.graph import START, END, StateGraph\n\nbuilder = StateGraph(\n    state_schema=MyState,\n    context_schema=MyContext,\n    input_schema=None,\n    output_schema=None\n)\nbuilder.add_node(node="step1", action=fn, destinations=None, timeout=None)\nbuilder.add_edge(start_key=START, end_key="step1")\nbuilder.add_conditional_edges(source="step1", path=router)\nbuilder.add_sequence(nodes=[fn1, fn2])\nbuilder.set_entry_point(key="step1")\nbuilder.set_finish_point(key="step2")\napp = builder.compile(checkpointer=None)`,
+                params: [
+                  { name: "state_schema", type: "type[TypedDict]", group: "状态与记忆", tag: "构造参数", desc: "状态结构（可配 reducer 归约函数合并更新）。" },
+                  { name: "context_schema", type: "type | None", group: "状态与记忆", tag: "构造参数", desc: "运行时不可变上下文（替代旧 config_schema）。" },
+                  { name: "input_schema", type: "type | None", group: "模型与提示词", tag: "构造参数", desc: "图对外暴露的输入 schema。" },
+                  { name: "output_schema", type: "type | None", group: "中断与输出", tag: "构造参数", desc: "图对外暴露的输出 schema。" },
+                  { name: "START / END", type: "常量", group: "工具与中间件", desc: "内置起止虚拟节点。" },
+                  { name: "add_node", type: "method", group: "工具与中间件", desc: "add_node(node, action, destinations, timeout, ...) 注册执行节点。" },
+                  { name: "add_edge", type: "method", group: "工具与中间件", desc: "add_edge(start_key, end_key) 添加固定有向边。" },
+                  { name: "add_conditional_edges", type: "method", group: "中断与输出", desc: "add_conditional_edges(source, path, ...) 动态条件路由。" },
+                  { name: "add_sequence", type: "method", group: "工具与中间件", desc: "add_sequence(nodes) 顺序批量创建节点与连边。" },
+                  { name: "set_entry_point / set_finish_point", type: "method", group: "工具与中间件", desc: "set_entry_point(key) / set_finish_point(key) 快捷设置起止点。" },
+                  { name: "compile", type: "method", group: "状态与记忆", tag: "核心", desc: "compile(checkpointer=None, ...) 编译为可运行图。" }
+                ]
+              },
+              {
+                id: "lg-types",
+                name: "Command / Send",
+                kind: "控制原语",
+                desc: "langgraph.types 模块提供的节点动态控制返回值。",
+                install: "pip install langgraph",
+                signature: `from langgraph.types import Command, Send\n\nreturn Command(update={"count": 1}, goto="next_node")\nreturn [Send("worker", {"item": x}) for x in items]`,
+                params: [
+                  { name: "Command", type: "class", group: "中断与输出", desc: "节点返回控制指令：同时更新状态 + 跳转目标节点。" },
+                  { name: "Send", type: "class", group: "工具与中间件", desc: "向指定节点显式发送消息，用于动态并发扇出。" }
+                ]
+              },
+              {
+                id: "lg-memory",
+                name: "InMemorySaver / MemorySaver",
+                kind: "内存检查点",
+                desc: "langgraph.checkpoint.memory 提供的测试用内存检查点，进程重启即丢失。",
+                install: "pip install langgraph",
+                signature: `from langgraph.checkpoint.memory import InMemorySaver, MemorySaver`,
+                params: [
+                  { name: "InMemorySaver / MemorySaver", type: "class", group: "状态与记忆", tag: "仅测试", desc: "内存版检查点持久化，适合本地调试与单元测试。" }
+                ]
+              }
+            ]
+          },
+          {
+            id: "lg-checkpoint",
+            name: "langgraph-checkpoint",
+            subtitle: "检查点抽象基类与序列化",
+            items: [
+              {
+                id: "base-cp-saver",
+                name: "BaseCheckpointSaver",
+                kind: "抽象基类",
+                desc: "所有持久化检查点实现（SQLite / Postgres / 内存）共同遵循的基类接口。",
+                install: "pip install langgraph-checkpoint",
+                signature: `# 核心方法集合\nget_tuple / list / put / put_writes / delete_thread`,
+                params: [
+                  { name: "get_tuple", type: "method", group: "状态与记忆", desc: "读取指定 thread_id 的最新或历史检查点元组。" },
+                  { name: "list", type: "method", group: "状态与记忆", desc: "按条件枚举历史检查点。" },
+                  { name: "put", type: "method", group: "状态与记忆", desc: "保存新的检查点快照。" },
+                  { name: "put_writes", type: "method", group: "状态与记忆", desc: "保存中间节点写入。" },
+                  { name: "delete_thread", type: "method", group: "状态与记忆", desc: "删除指定线程的所有检查点记录。" }
+                ]
+              },
+              {
+                id: "json-plus-serializer",
+                name: "JsonPlusSerializer",
+                kind: "序列化器",
+                desc: "默认检查点序列化器，底层基于高性能 ormsgpack。",
+                install: "pip install langgraph-checkpoint",
+                signature: `from langgraph.checkpoint.serde.jsonplus import JsonPlusSerializer`,
+                params: [
+                  { name: "JsonPlusSerializer", type: "class", group: "状态与记忆", desc: "默认序列化实现（基于 ormsgpack）。" }
+                ]
+              },
+              {
+                id: "encrypted-serializer",
+                name: "EncryptedSerializer",
+                kind: "加密序列化器",
+                desc: "通过 AES 加密保护落盘的敏感检查点状态数据。",
+                install: "pip install langgraph-checkpoint",
+                signature: `from langgraph.checkpoint.serde.encrypted import EncryptedSerializer\n\nserde = EncryptedSerializer.from_pycryptodome_aes(\n    encryption_key=key\n)`,
+                params: [
+                  { name: "from_pycryptodome_aes", type: "classmethod", group: "状态与记忆", tag: "安全", desc: "基于 PyCryptodome AES 构造加密序列化器。" },
+                  { name: "encryption_key", type: "bytes", group: "状态与记忆", tag: "必填", desc: "AES 对称加密密钥。" }
+                ]
+              }
+            ]
+          },
+          {
+            id: "lg-sqlite",
+            name: "langgraph-checkpoint-sqlite",
+            subtitle: "SQLite 持久化",
+            items: [
+              {
+                id: "sqlite-saver",
+                name: "SqliteSaver / AsyncSqliteSaver",
+                kind: "类",
+                desc: "轻量级本地文件/嵌入式 SQLite 持久化检查点实现。",
+                install: "pip install langgraph-checkpoint-sqlite",
+                signature: `from langgraph.checkpoint.sqlite import SqliteSaver\nfrom langgraph.checkpoint.sqlite.aio import AsyncSqliteSaver`,
+                params: [
+                  { name: "SqliteSaver", type: "class", group: "状态与记忆", desc: "同步 SQLite 检查点实现。" },
+                  { name: "AsyncSqliteSaver", type: "class", group: "状态与记忆", desc: "异步 SQLite 检查点实现。" }
+                ]
+              }
+            ]
+          },
+          {
+            id: "lg-postgres",
+            name: "langgraph-checkpoint-postgres",
+            subtitle: "PostgreSQL 生产持久化",
+            items: [
+              {
+                id: "postgres-saver",
+                name: "PostgresSaver / AsyncPostgresSaver",
+                kind: "类",
+                desc: "生产环境推荐的 PostgreSQL 检查点持久化实现，支持结合 EncryptedSerializer 加密。",
+                install: "pip install langgraph-checkpoint-postgres",
+                signature: `from langgraph.checkpoint.postgres import PostgresSaver\n\nwith PostgresSaver.from_conn_string(conn_string) as checkpointer:\n    checkpointer.setup()\n    # 可选: serde=EncryptedSerializer.from_pycryptodome_aes(key)`,
+                params: [
+                  { name: "from_conn_string", type: "classmethod", group: "状态与记忆", desc: "from_conn_string(conn_string) 通过数据库连接字符串创建实例。" },
+                  { name: "setup", type: "method", group: "状态与记忆", desc: "setup() 初始化检查点所需的数据库表结构。" },
+                  { name: "serde", type: "Serializer", group: "状态与记忆", tag: "加密可选", desc: "serde=EncryptedSerializer，对存储状态进行透明加解密。" }
+                ]
+              }
+            ]
+          },
+          {
+            id: "lg-sdk",
+            name: "langgraph-sdk",
+            subtitle: "远程连接 API Server",
+            items: [
+              {
+                id: "lg-sdk-clients",
+                name: "5 大客户端（Assistants / Threads / Runs / Cron / Store）",
+                kind: "客户端集合",
+                desc: "远程连接 LangGraph API Server 的异步与同步 Python 客户端。",
+                install: "pip install langgraph-sdk",
+                signature: `AssistantsClient\nThreadsClient / SyncThreadsClient\nRunsClient / SyncRunsClient\nCronClient / SyncCronClient\nStoreClient / SyncStoreClient`,
+                params: [
+                  { name: "AssistantsClient", type: "client", group: "模型与提示词", desc: "助手版本与配置管理。" },
+                  { name: "ThreadsClient / SyncThreadsClient", type: "client", group: "状态与记忆", desc: "会话线程生命周期管理。" },
+                  { name: "RunsClient / SyncRunsClient", type: "client", group: "中断与输出", desc: "单次运行管理（input / config / context / metadata）。" },
+                  { name: "CronClient / SyncCronClient", type: "client", group: "工具与中间件", desc: "定时任务调度管理。" },
+                  { name: "StoreClient / SyncStoreClient", type: "client", group: "状态与记忆", desc: "跨会话 KV 存储客户端。" }
+                ]
+              }
+            ]
+          },
+          {
+            id: "lg-cli",
+            name: "langgraph-cli",
+            subtitle: "本地 Agent Server 启动工具",
+            items: [
+              {
+                id: "lg-cli-dev",
+                name: "本地启动 Agent Server (localhost:8123)",
+                kind: "CLI 工具",
+                desc: "在本地快速启动 LangGraph Agent Server 进行联调与可视化调试，默认端口 8123。",
+                install: "pip install langgraph-cli",
+                signature: `# 默认启动在 http://localhost:8123\nlanggraph dev`,
+                params: [
+                  { name: "localhost:8123", type: "default URL", group: "中断与输出", desc: "本地 Agent Server 默认监听地址。" }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+
+      // 6. deepagents
+      {
+        id: "deepagents",
+        num: "6",
+        name: "deepagents",
+        layer: 4,
+        color: "#a855f7",
+        tagline: "深层 Agent Harness 框架",
+        desc: "开箱即用的深层 Agent Harness 框架：内置文件工具（ls/read/write/edit/glob/grep）、execute、task 与默认摘要/子 Agent 中间件。",
+        install: "pip install deepagents",
+        modules: [
+          {
+            id: "da-graph",
+            name: "deepagents.graph",
+            subtitle: "深层 Agent 构建入口",
+            items: [
+              {
+                id: "create_deep_agent",
+                name: "create_deep_agent",
+                kind: "核心入口 · 16 参数",
+                desc: "内置文件工具（ls / read / write / edit / glob / grep）、execute、task，并预置 Filesystem / SubAgent / Summarization / PatchToolCalls 等中间件。",
+                install: "pip install deepagents",
+                signature: `from deepagents.graph import create_deep_agent\n\nagent = create_deep_agent(\n    model="anthropic:claude-sonnet-4",\n    tools=None,\n    system_prompt=None,\n    middleware=None,\n    subagents=None,\n    skills=None,\n    memory=None,\n    permissions=None,\n    interrupt_on=None,\n    backend=None,\n    checkpointer=None,\n    store=None,\n    state_schema=None,\n    context_schema=None,\n    response_format=None,\n    name=None\n)`,
+                params: [
+                  { name: "model", type: 'str ("provider:model") | BaseChatModel', group: "模型与提示词", tag: "核心", desc: "模型字符串或 BaseChatModel 实例。" },
+                  { name: "tools", type: "Sequence | None", group: "工具与中间件", desc: "额外自定义工具（与内置工具叠加，不覆盖）。" },
+                  { name: "system_prompt", type: "str | SystemMessage | None", group: "模型与提示词", desc: "系统提示词，拼装顺序：USER -> BASE -> SUFFIX。" },
+                  { name: "middleware", type: "Sequence | None", group: "工具与中间件", desc: "默认含 Filesystem / SubAgent / Summarization / PatchToolCalls 等。" },
+                  { name: "subagents", type: "Sequence[SubAgent | CompiledSubAgent | AsyncSubAgent]", group: "工具与中间件", tag: "多Agent", desc: "挂载给深层 Agent 委派任务的子 Agent 集合。" },
+                  { name: "skills", type: "list[str] | None", group: "工具与中间件", tag: "POSIX", desc: "技能目录路径列表（POSIX 路径格式）。" },
+                  { name: "memory", type: "list[str] | None", group: "状态与记忆", tag: "AGENTS.md", desc: "记忆文件路径列表，如 [\"./AGENTS.md\"]。" },
+                  { name: "permissions", type: "list[FilesystemPermission]", group: "中断与输出", tag: "安全", desc: "文件系统权限规则，按声明顺序首条匹配。" },
+                  { name: "interrupt_on", type: "dict | None", group: "中断与输出", tag: "HITL", desc: "人工审批中断配置（按工具名配置）。" },
+                  { name: "backend", type: "Backend | Callable", group: "状态与记忆", desc: "文件后端实例或工厂函数（如 StateBackend / FilesystemBackend）。" },
+                  { name: "checkpointer", type: "BaseCheckpointSaver | None", group: "状态与记忆", tag: "持久化", desc: "状态持久化检查点。" },
+                  { name: "store", type: "BaseStore | None", group: "状态与记忆", tag: "跨线程", desc: "跨会话长期记忆存储。" },
+                  { name: "state_schema", type: "type[DeepAgentState] | None", group: "状态与记忆", desc: "自定义状态 schema（保留 DeltaChannel）。" },
+                  { name: "context_schema", type: "type | None", group: "状态与记忆", desc: "运行时上下文 schema。" },
+                  { name: "response_format", type: "Any", group: "中断与输出", desc: "结构化输出格式。" },
+                  { name: "name", type: "str | None", group: "模型与提示词", desc: "Agent 名称。" }
+                ]
+              }
+            ]
+          },
+          {
+            id: "da-backends",
+            name: "deepagents.backends",
+            subtitle: "可插拔文件存储后端",
+            items: [
+              {
+                id: "da-backend-list",
+                name: "StateBackend / FilesystemBackend / CompositeBackend",
+                kind: "后端集合",
+                desc: "为深层 Agent 的内置文件工具提供可插拔存储实现。",
+                install: "pip install deepagents",
+                signature: `from deepagents.backends import (\n    StateBackend, FilesystemBackend, CompositeBackend\n)`,
+                params: [
+                  { name: "StateBackend", type: "backend", group: "状态与记忆", desc: "将虚拟文件存放在 LangGraph 图状态中。" },
+                  { name: "FilesystemBackend", type: "backend", group: "状态与记忆", desc: "直接读写本地磁盘文件系统。" },
+                  { name: "CompositeBackend", type: "backend", group: "工具与中间件", desc: "按路径前缀组合路由到多个不同后端。" }
+                ]
+              }
+            ]
+          },
+          {
+            id: "da-profiles",
+            name: "deepagents.profiles（beta）",
+            subtitle: "两阶段配置 Profile",
+            items: [
+              {
+                id: "da-profile-list",
+                name: "ProviderProfile / HarnessProfile",
+                kind: "Profile (beta)",
+                desc: "将模型构建阶段与 Harness 运行时阶段的配置解耦（beta 特性）。",
+                install: "pip install deepagents",
+                signature: `ProviderProfile  # 建模型阶段\nHarnessProfile   # 运行时阶段`,
+                params: [
+                  { name: "ProviderProfile", type: "profile (beta)", group: "模型与提示词", desc: "负责构建模型阶段的配置。" },
+                  { name: "HarnessProfile", type: "profile (beta)", group: "工具与中间件", desc: "负责 Harness 运行时阶段的配置。" }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ];
+
+    // =========================================================================
+    // 2. 全局状态 & 索引构建
+    // =========================================================================
+    const state = {
+      pkgId: "langchain",
+      modId: "lc-agents",
+      itemId: "create_agent",
+      paramFilter: "全部",
+      activeParam: null,
+      view: "miller" // 'miller' | 'matrix'
+    };
+
+    const pkgMap = new Map(PACKAGES.map(p => [p.id, p]));
+    const searchIndex = [];
+
+    PACKAGES.forEach(pkg => {
+      searchIndex.push({
+        type: "包", color: pkg.color, name: `${pkg.num}. ${pkg.name}`,
+        path: `第 ${pkg.layer} 层 · ${pkg.tagline}`,
+        desc: pkg.desc, pkgId: pkg.id, modId: pkg.modules[0].id, itemId: pkg.modules[0].items[0].id, paramName: null
+      });
+      pkg.modules.forEach(mod => {
+        searchIndex.push({
+          type: "模块", color: pkg.color, name: mod.name,
+          path: `${pkg.num}. ${pkg.name} › ${mod.name}`,
+          desc: mod.subtitle, pkgId: pkg.id, modId: mod.id, itemId: mod.items[0].id, paramName: null
+        });
+        mod.items.forEach(item => {
+          searchIndex.push({
+            type: item.kind, color: pkg.color, name: item.name,
+            path: `${pkg.num}. ${pkg.name} › ${mod.name}`,
+            desc: item.desc, pkgId: pkg.id, modId: mod.id, itemId: item.id, paramName: null
+          });
+          (item.params || []).forEach(p => {
+            searchIndex.push({
+              type: "参数", color: pkg.color, name: p.name,
+              path: `${pkg.num}. ${pkg.name} › ${mod.name} › ${item.name}`,
+              desc: `${p.type} · ${p.desc}`, pkgId: pkg.id, modId: mod.id, itemId: item.id, paramName: p.name
+            });
+          });
+        });
+      });
+    });
+
+    // =========================================================================
+    // 3. 工具函数：Toast、复制、安全高亮 Python 签名
+    // =========================================================================
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => el.classList.remove("show"), 2000);
+    }
+
+    function copyText(text) {
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand("copy");
+        showToast("已复制到剪贴板");
+      } catch {
+        showToast("复制失败，请手动选中");
+      }
+      document.body.removeChild(ta);
+    }
+
+    function escHtml(s) {
+      return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    }
+
+    function highlightSignature(code, paramNames, activeParam) {
+      const safeNames = new Set((paramNames || []).map(n => n.split(/[ (\n]/)[0].replace(/^@/, "")));
+      return code.split("\n").map(line => {
+        const cmtIdx = line.indexOf("#");
+        let body = cmtIdx >= 0 ? line.slice(0, cmtIdx) : line;
+        const cmt = cmtIdx >= 0 ? `<span class="tok-cmt">${escHtml(line.slice(cmtIdx))}</span>` : "";
+
+        // 逐段高亮字符串、关键字、参数名与函数名
+        let out = escHtml(body);
+        out = out.replace(/(&quot;[^&]*?&quot;|"[^"]*"|'[^']*')/g, '<span class="tok-str">$1</span>');
+        out = out.replace(/\b(from|import|as|def|return|with|for|in|None|True|False)\b/g, '<span class="tok-kw">$1</span>');
+        out = out.replace(/\b([a-zA-Z_][a-zA-Z0-9_]*)\s*(?==)/g, (m, p1) => {
+          const isActive = activeParam && (activeParam === p1 || activeParam.startsWith(p1 + " ") || activeParam === "@" + p1);
+          return `<span class="tok-param${isActive ? " hl" : ""}" data-tok="${p1}">${p1}</span>`;
+        });
+        // 高亮无等号但独立出现的目标参数名
+        if (activeParam) {
+          const target = activeParam.split(/[ (/]/)[0].replace(/^@/, "");
+          if (target && !out.includes(`data-tok="${target}"`)) {
+            const re = new RegExp(`\\b(${target.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")})\\b`, "g");
+            out = out.replace(re, `<span class="tok-param hl" data-tok="${target}">$1</span>`);
+          }
+        }
+        return out + cmt;
+      }).join("\n");
+    }
+
+    // =========================================================================
+    // 4. 渲染函数：分层架构条、面包屑、四栏浏览器、全景矩阵
+    // =========================================================================
+    function getSelected() {
+      const pkg = pkgMap.get(state.pkgId) || PACKAGES[0];
+      const mod = pkg.modules.find(m => m.id === state.modId) || pkg.modules[0];
+      const item = mod.items.find(i => i.id === state.itemId) || mod.items[0];
+      state.pkgId = pkg.id;
+      state.modId = mod.id;
+      state.itemId = item.id;
+      return { pkg, mod, item };
+    }
+
+    function renderArchStrip() {
+      const strip = document.getElementById("arch-strip");
+      strip.innerHTML = LAYERS.map((layer, li) => `
+        <div class="arch-layer">
+          <div class="arch-layer-label">${layer.label}</div>
+          <div class="arch-cards">
+            ${layer.pkgIds.map(pid => {
+              const p = pkgMap.get(pid);
+              const active = p.id === state.pkgId;
+              return `
+                <button type="button" class="arch-pill ${active ? "active" : ""}" style="--pkg-color:${p.color}" data-pkg="${p.id}">
+                  <div class="arch-pill-top">
+                    <span class="dot" style="background:${p.color}"></span>
+                    <span class="arch-pill-name">${p.num}. ${p.name}</span>
+                  </div>
+                  <div class="arch-pill-sub">${p.tagline}</div>
+                </button>`;
+            }).join("")}
+          </div>
+        </div>
+        ${li < LAYERS.length - 1 ? `<div class="arch-arrow">→</div>` : ""}
+      `).join("");
+
+      strip.querySelectorAll(".arch-pill").forEach(btn => {
+        btn.onclick = () => {
+          const pkg = pkgMap.get(btn.dataset.pkg);
+          state.pkgId = pkg.id;
+          state.modId = pkg.modules[0].id;
+          state.itemId = pkg.modules[0].items[0].id;
+          state.paramFilter = "全部";
+          state.activeParam = null;
+          setView("miller");
+          renderAll();
+        };
+      });
+    }
+
+    function renderBreadcrumb() {
+      const { pkg, mod, item } = getSelected();
+      const bc = document.getElementById("breadcrumb");
+      bc.innerHTML = `
+        <button type="button" class="bc-item" data-bc="pkg">${pkg.num}. ${pkg.name}</button>
+        <span class="bc-sep">›</span>
+        <button type="button" class="bc-item" data-bc="mod">${mod.name}</button>
+        <span class="bc-sep">›</span>
+        <button type="button" class="bc-item current" data-bc="item">${item.name}</button>
+        ${state.activeParam ? `<span class="bc-sep">›</span><span class="bc-item current" style="color:#fbbf24;font-family:ui-monospace,monospace;">${state.activeParam}</span>` : ""}
+      `;
+    }
+
+    function renderMillerColumns() {
+      const { pkg, mod, item } = getSelected();
+
+      // 第 1 栏：生态包
+      document.getElementById("count-col1").textContent = PACKAGES.length;
+      const col1 = document.getElementById("col1-body");
+      col1.innerHTML = PACKAGES.map(p => `
+        <button type="button" class="col-item ${p.id === pkg.id ? "selected" : ""}" style="--item-color:${p.color}" data-pkg="${p.id}">
+          <div class="col-item-main">
+            <div class="col-item-title">
+              <span class="dot" style="background:${p.color}"></span>
+              <span>${p.num}. ${p.name}</span>
+            </div>
+            <div class="col-item-sub">${p.tagline}</div>
+          </div>
+          <div class="col-item-right">
+            <span class="mini-badge">${p.modules.length}</span>
+            <span>›</span>
+          </div>
+        </button>
+      `).join("");
+      col1.querySelectorAll(".col-item").forEach(btn => {
+        btn.onclick = () => {
+          const target = pkgMap.get(btn.dataset.pkg);
+          state.pkgId = target.id;
+          state.modId = target.modules[0].id;
+          state.itemId = target.modules[0].items[0].id;
+          state.paramFilter = "全部";
+          state.activeParam = null;
+          renderAll();
+        };
+      });
+
+      // 第 2 栏：子包 / 子模块
+      document.getElementById("count-col2").textContent = pkg.modules.length;
+      const col2 = document.getElementById("col2-body");
+      col2.innerHTML = pkg.modules.map(m => `
+        <button type="button" class="col-item ${m.id === mod.id ? "selected" : ""}" style="--item-color:${pkg.color}" data-mod="${m.id}">
+          <div class="col-item-main">
+            <div class="col-item-title mono">${m.name}</div>
+            <div class="col-item-sub">${m.subtitle}</div>
+          </div>
+          <div class="col-item-right">
+            <span class="mini-badge">${m.items.length}</span>
+            <span>›</span>
+          </div>
+        </button>
+      `).join("");
+      col2.querySelectorAll(".col-item").forEach(btn => {
+        btn.onclick = () => {
+          const target = pkg.modules.find(m => m.id === btn.dataset.mod);
+          state.modId = target.id;
+          state.itemId = target.items[0].id;
+          state.paramFilter = "全部";
+          state.activeParam = null;
+          renderAll();
+        };
+      });
+
+      // 第 3 栏：类 / 方法 / 入口
+      document.getElementById("count-col3").textContent = mod.items.length;
+      const col3 = document.getElementById("col3-body");
+      col3.innerHTML = mod.items.map(it => `
+        <button type="button" class="col-item ${it.id === item.id ? "selected" : ""}" style="--item-color:${pkg.color}" data-item="${it.id}">
+          <div class="col-item-main">
+            <div class="col-item-title mono">${it.name}</div>
+            <div class="col-item-sub">${it.kind}</div>
+          </div>
+          <div class="col-item-right">
+            <span class="mini-badge">${(it.params || []).length}参</span>
+            <span>›</span>
+          </div>
+        </button>
+      `).join("");
+      col3.querySelectorAll(".col-item").forEach(btn => {
+        btn.onclick = () => {
+          state.itemId = btn.dataset.item;
+          state.paramFilter = "全部";
+          state.activeParam = null;
+          renderAll();
+        };
+      });
+
+      // 第 4 栏：参数工作台
+      const params = item.params || [];
+      document.getElementById("count-col4").textContent = `${params.length} 参数/成员`;
+      const groups = ["全部", ...new Set(params.map(p => p.group).filter(Boolean))];
+      if (!groups.includes(state.paramFilter)) state.paramFilter = "全部";
+      const filteredParams = state.paramFilter === "全部" ? params : params.filter(p => p.group === state.paramFilter);
+
+      const sigHtml = highlightSignature(item.signature || item.name, params.map(p => p.name), state.activeParam);
+
+      const col4 = document.getElementById("col4-body");
+      col4.innerHTML = `
+        <div class="ins-head" style="--item-color:${pkg.color}">
+          <div class="ins-title-row">
+            <h2 class="ins-title">${escHtml(item.name)}</h2>
+            <span class="ins-kind">${escHtml(item.kind)}</span>
+          </div>
+          <p class="ins-desc">${escHtml(item.desc)}</p>
+          <button type="button" class="install-bar" id="btn-copy-install" title="点击复制安装命令">
+            <span style="color:#38bdf8">$</span>
+            <span class="cmd">${escHtml(item.install || pkg.install)}</span>
+            <span style="color:var(--text-muted);font-size:10px;">复制</span>
+          </button>
+        </div>
+
+        <div style="display:flex;flex-direction:column;gap:8px;">
+          <div class="section-title">
+            <span>Python 调用签名</span>
+            ${state.activeParam ? `<span style="color:#fbbf24;text-transform:none;">已高亮: ${escHtml(state.activeParam)}</span>` : ""}
+          </div>
+          <div class="code-card">
+            <div class="code-toolbar">
+              <span>python</span>
+              <button type="button" class="copy-btn" id="btn-copy-sig">复制签名</button>
+            </div>
+            <pre class="sig-pre">${sigHtml}</pre>
+          </div>
+        </div>
+
+        <div style="display:flex;flex-direction:column;gap:10px;">
+          <div class="section-title">
+            <span>参数详情 (${filteredParams.length}/${params.length})</span>
+          </div>
+          ${groups.length > 2 ? `
+            <div class="filter-pills">
+              ${groups.map(g => `<button type="button" class="filter-pill ${g === state.paramFilter ? "active" : ""}" data-group="${g}">${g}</button>`).join("")}
+            </div>
+          ` : ""}
+          <div class="param-list">
+            ${filteredParams.map(p => `
+              <div class="param-card ${state.activeParam === p.name ? "active" : ""}" data-param="${escHtml(p.name)}">
+                <div class="param-card-top">
+                  <span class="param-name">${escHtml(p.name)}</span>
+                  <span class="param-type">${escHtml(p.type)}</span>
+                  ${p.tag ? `<span class="param-tag">${escHtml(p.tag)}</span>` : ""}
+                </div>
+                <div class="param-desc">${escHtml(p.desc)}</div>
+              </div>
+            `).join("")}
+          </div>
+        </div>
+
+        <!-- 三入口速查对比 -->
+        <div class="compare-box">
+          <div class="section-title">
+            <span>三入口速查对比（点击直达）</span>
+          </div>
+          <div class="compare-grid">
+            <div class="compare-item" style="--c-color:#22d3ee" data-jump="langchain-core|core-runnables|runnable-invoke">
+              <div class="compare-item-title">langchain_core</div>
+              <div class="compare-item-desc">只定义接口规范（Prompt/Message/Runnable/Tool），零厂商 SDK 依赖。</div>
+            </div>
+            <div class="compare-item" style="--c-color:#6366f1" data-jump="langchain|lc-agents|create_agent">
+              <div class="compare-item-title">create_agent (14参)</div>
+              <div class="compare-item-desc">标准工具调用循环 Agent，返回编译后的 LangGraph 图，需自定义工具与中间件。</div>
+            </div>
+            <div class="compare-item" style="--c-color:#a855f7" data-jump="deepagents|da-graph|create_deep_agent">
+              <div class="compare-item-title">create_deep_agent (16参)</div>
+              <div class="compare-item-desc">生产级 Harness：内置文件工具/execute/task、skills、AGENTS.md 记忆与权限控制。</div>
+            </div>
+          </div>
+        </div>
+      `;
+
+      document.getElementById("btn-copy-install").onclick = () => copyText(item.install || pkg.install);
+      document.getElementById("btn-copy-sig").onclick = () => copyText(item.signature || item.name);
+
+      col4.querySelectorAll(".filter-pill").forEach(btn => {
+        btn.onclick = () => {
+          state.paramFilter = btn.dataset.group;
+          renderMillerColumns();
+        };
+      });
+
+      col4.querySelectorAll(".param-card").forEach(card => {
+        card.onclick = () => {
+          const name = card.dataset.param;
+          state.activeParam = state.activeParam === name ? null : name;
+          renderBreadcrumb();
+          renderMillerColumns();
+        };
+      });
+
+      col4.querySelectorAll(".compare-item").forEach(el => {
+        el.onclick = () => {
+          const [pkgId, modId, itemId] = el.dataset.jump.split("|");
+          state.pkgId = pkgId;
+          state.modId = modId;
+          state.itemId = itemId;
+          state.paramFilter = "全部";
+          state.activeParam = null;
+          renderAll();
+        };
+      });
+    }
+
+    function renderMatrix() {
+      const box = document.getElementById("matrix-view");
+      box.innerHTML = LAYERS.map(layer => `
+        <div class="matrix-layer">
+          <div class="matrix-layer-head">
+            <span>${layer.label}</span>
+            <span class="matrix-layer-line"></span>
+          </div>
+          <div class="matrix-grid">
+            ${layer.pkgIds.map(pid => {
+              const p = pkgMap.get(pid);
+              return `
+                <div class="bento-card" style="--pkg-color:${p.color}">
+                  <div class="bento-head">
+                    <div>
+                      <div class="bento-title">
+                        <span class="dot" style="background:${p.color}"></span>
+                        <span>${p.num}. ${p.name}</span>
+                      </div>
+                      <div class="bento-desc">${p.desc}</div>
+                    </div>
+                  </div>
+                  ${p.modules.map(m => `
+                    <div class="bento-mod">
+                      <div class="bento-mod-name">${m.name}</div>
+                      <div class="bento-chips">
+                        ${m.items.map(it => `
+                          <button type="button" class="bento-chip" data-jump="${p.id}|${m.id}|${it.id}">${escHtml(it.name)}</button>
+                        `).join("")}
+                      </div>
+                    </div>
+                  `).join("")}
+                </div>
+              `;
+            }).join("")}
+          </div>
+        </div>
+      `).join("");
+
+      box.querySelectorAll(".bento-chip").forEach(btn => {
+        btn.onclick = () => {
+          const [pkgId, modId, itemId] = btn.dataset.jump.split("|");
+          state.pkgId = pkgId;
+          state.modId = modId;
+          state.itemId = itemId;
+          state.paramFilter = "全部";
+          state.activeParam = null;
+          setView("miller");
+          renderAll();
+        };
+      });
+    }
+
+    function setView(view) {
+      state.view = view;
+      document.getElementById("tab-miller").classList.toggle("active", view === "miller");
+      document.getElementById("tab-matrix").classList.toggle("active", view === "matrix");
+      document.getElementById("miller-wrapper").classList.toggle("hidden", view !== "miller");
+      document.getElementById("matrix-view").classList.toggle("active", view === "matrix");
+    }
+
+    function renderAll() {
+      renderArchStrip();
+      renderBreadcrumb();
+      renderMillerColumns();
+    }
+
+    // =========================================================================
+    // 5. 全局跨层搜索与快捷键 (/ 或 Cmd/Ctrl+K)
+    // =========================================================================
+    const searchInput = document.getElementById("global-search");
+    const searchDropdown = document.getElementById("search-dropdown");
+
+    function updateSearch() {
+      const q = searchInput.value.trim().toLowerCase();
+      if (!q) {
+        searchDropdown.classList.remove("open");
+        return;
+      }
+      const matches = searchIndex.filter(x =>
+        x.name.toLowerCase().includes(q) ||
+        x.desc.toLowerCase().includes(q) ||
+        x.path.toLowerCase().includes(q)
+      ).slice(0, 18);
+
+      searchDropdown.classList.add("open");
+      searchDropdown.innerHTML = matches.length
+        ? matches.map((m, idx) => `
+            <button type="button" class="search-item" data-idx="${idx}">
+              <div class="search-item-top">
+                <span class="dot" style="background:${m.color}"></span>
+                <span class="search-item-name">${escHtml(m.name)}</span>
+                <span class="mini-badge" style="margin-left:auto">${escHtml(m.type)}</span>
+              </div>
+              <div class="search-item-path">${escHtml(m.path)}</div>
+            </button>
+          `).join("")
+        : `<div style="padding:14px;text-align:center;font-size:12px;color:var(--text-muted)">未找到匹配项</div>`;
+
+      searchDropdown.querySelectorAll(".search-item").forEach(btn => {
+        btn.onclick = () => {
+          const hit = matches[Number(btn.dataset.idx)];
+          state.pkgId = hit.pkgId;
+          state.modId = hit.modId;
+          state.itemId = hit.itemId;
+          state.paramFilter = "全部";
+          state.activeParam = hit.paramName;
+          searchDropdown.classList.remove("open");
+          searchInput.value = "";
+          setView("miller");
+          renderAll();
+          if (hit.paramName) {
+            const card = document.querySelector(`.param-card[data-param="${CSS.escape(hit.paramName)}"]`);
+            if (card) card.scrollIntoView({ behavior: "smooth", block: "center" });
+          }
+        };
+      });
+    }
+
+    searchInput.addEventListener("input", updateSearch);
+    searchInput.addEventListener("focus", updateSearch);
+    document.addEventListener("click", (e) => {
+      if (!e.target.closest(".search-box")) searchDropdown.classList.remove("open");
+    });
+
+    document.addEventListener("keydown", (e) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        searchInput.focus();
+      } else if (e.key === "/" && document.activeElement !== searchInput) {
+        e.preventDefault();
+        searchInput.focus();
+      } else if (e.key === "Escape") {
+        searchDropdown.classList.remove("open");
+        searchInput.blur();
+      }
+    });
+
+    // 视图与主题切换
+    document.getElementById("tab-miller").onclick = () => setView("miller");
+    document.getElementById("tab-matrix").onclick = () => setView("matrix");
+
+    const btnTheme = document.getElementById("btn-theme");
+    btnTheme.onclick = () => {
+      const root = document.documentElement;
+      const isDark = root.getAttribute("data-theme") === "dark";
+      root.setAttribute("data-theme", isDark ? "light" : "dark");
+      btnTheme.textContent = isDark ? "🌙 深色" : "☀️ 浅色";
+    };
+
+    // 初始化
+    renderMatrix();
+    renderAll();
+  </script>
+</body>
+</html>

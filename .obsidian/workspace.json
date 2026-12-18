@@ -371,13 +371,14 @@
         "y": 39,
         "width": 1743,
         "height": 1130,
-        "maximize": false,
+        "maximize": true,
         "zoom": 0
       }
     ]
   },
   "active": "ac5c4c7814dd20c7",
   "lastOpenFiles": [
+    "deliberate-vue/html/langchain_miller_columns (1).html",
     "18-LangChain/langchain_miller_columns.html",
     "18-LangChain/langchain_3d.html",
     "18-LangChain/langchain.excalidraw.md",
@@ -407,7 +408,6 @@
     "Pasted image 20261218102314.png",
     "deliberate-vue/html/1-langchan.html",
     "deliberate-vue/html/0-幂等 3D 沙盘.html",
-    "deliberate-vue/html",
     "11-高并发高可用/Markdown 图像_1.md",
     "11-高并发高可用/Markdown 图像_0.md",
     "11-高并发高可用/Markdown 图像.md",
