@@ -739,7 +739,7 @@
     const LAYERS = [
       { id: 1, label: "第 1 层 · 底层核心抽象", pkgIds: ["langchain-core"] },
       { id: 2, label: "第 2 层 · 切分与厂商适配", pkgIds: ["langchain-text-splitters", "partners"] },
-      { id: 3, label: "第 3 层 · 高层编排与运行时", pkgIds: ["langchain", "langgraph-eco"] },
+      { id: 3, label: "第 3 层 · 高层编排与运行时", pkgIds: ["langchain", "langgraph-eco", "langsmith"] },
       { id: 4, label: "第 4 层 · 深层 Agent Harness", pkgIds: ["deepagents"] }
     ];
 
@@ -903,6 +903,137 @@
                 ]
               }
             ]
+          },
+          {
+            id: "core-embeddings",
+            name: "langchain_core.embeddings",
+            subtitle: "文本向量化抽象（RAG 地基）",
+            items: [
+              {
+                id: "embeddings-base",
+                name: "Embeddings",
+                kind: "抽象基类",
+                desc: "所有文本向量化模型的统一契约，RAG 离线入库与在线检索都依赖它。DashScopeEmbeddings / OpenAIEmbeddings 均实现此接口。",
+                install: "pip install langchain-core",
+                signature: `from langchain_core.embeddings import Embeddings\n\nclass MyEmbeddings(Embeddings):\n    def embed_documents(self, texts: list[str]) -> list[list[float]]: ...\n    def embed_query(self, text: str) -> list[float]: ...`,
+                params: [
+                  { name: "embed_documents", type: "method", group: "模型与提示词", tag: "核心", desc: "批量把文档文本转为向量，用于离线入库。" },
+                  { name: "embed_query", type: "method", group: "模型与提示词", tag: "核心", desc: "把单条查询转为向量，用于在线检索。" },
+                  { name: "aembed_documents", type: "async method", group: "模型与提示词", desc: "embed_documents 的异步版本。" },
+                  { name: "aembed_query", type: "async method", group: "模型与提示词", desc: "embed_query 的异步版本。" }
+                ]
+              }
+            ]
+          },
+          {
+            id: "core-retrievers",
+            name: "langchain_core.retrievers",
+            subtitle: "检索器统一接口",
+            items: [
+              {
+                id: "base-retriever",
+                name: "BaseRetriever / as_retriever()",
+                kind: "抽象基类 / 方法",
+                desc: "检索器统一契约：输入查询字符串，返回相关 Document 列表。向量库 .as_retriever() 返回的就是它的实现。",
+                install: "pip install langchain-core",
+                signature: `from langchain_core.retrievers import BaseRetriever\n\nretriever = vectorstore.as_retriever(\n    search_type="similarity",\n    search_kwargs={"k": 4}\n)\ndocs = retriever.invoke("LCEL 是什么？")`,
+                params: [
+                  { name: "invoke", type: "method", group: "模型与提示词", tag: "核心", desc: "输入查询，返回按相关性排序的 Document 列表。" },
+                  { name: "search_type", type: 'str ("similarity" | "mmr")', group: "状态与记忆", desc: "相似度检索或最大边际相关性（MMR）检索。" },
+                  { name: "search_kwargs", type: "dict", group: "状态与记忆", desc: "检索参数，如 top-k 数量 k、分数阈值 score_threshold。" }
+                ]
+              }
+            ]
+          },
+          {
+            id: "core-runnable-combinators",
+            name: "LCEL 组合原语",
+            subtitle: "并行 · 透传 · 分支 · 重试 · 降级 · 历史",
+            items: [
+              {
+                id: "runnable-parallel",
+                name: "RunnableParallel（‖）/ RunnablePassthrough",
+                kind: "组合器",
+                desc: "把多个 Runnable 并行作用在同一输入上，输出为 dict。与管道符 | 共同构成 LCEL 的两大拼装方式。",
+                install: "pip install langchain-core",
+                signature: `from langchain_core.runnables import RunnableParallel, RunnablePassthrough\n\nsetup = RunnableParallel(\n    context=retriever,\n    question=RunnablePassthrough()\n)\nchain = setup | prompt | model | parser`,
+                params: [
+                  { name: "steps", type: "dict[str, Runnable]", group: "工具与中间件", tag: "核心", desc: "键到 Runnable 的映射，各分支并行执行后合并为 dict。" },
+                  { name: "RunnablePassthrough", type: "class", group: "工具与中间件", desc: "原样透传输入，常配合 assign 保留原始字段。" }
+                ]
+              },
+              {
+                id: "runnable-lambda-branch",
+                name: "RunnableLambda / RunnableBranch",
+                kind: "组合器",
+                desc: "把普通函数包装成 Runnable（Lambda），或按条件路由到不同子链（Branch）。",
+                install: "pip install langchain-core",
+                signature: `from langchain_core.runnables import RunnableLambda, RunnableBranch\n\nfn = RunnableLambda(lambda x: x["question"].upper())\nbranch = RunnableBranch(\n    (lambda x: "代码" in x, code_chain),\n    general_chain\n)`,
+                params: [
+                  { name: "func", type: "Callable", group: "工具与中间件", desc: "RunnableLambda 包装的普通函数。" },
+                  { name: "branches", type: "list[tuple[Callable, Runnable]]", group: "中断与输出", desc: "条件-分支对，自上而下匹配首个为真者。" }
+                ]
+              },
+              {
+                id: "runnable-resilience",
+                name: "with_retry / with_fallbacks",
+                kind: "韧性方法",
+                desc: "给任意 Runnable 叠加重试与降级能力，是生产稳定性的基础手段。",
+                install: "pip install langchain-core",
+                signature: `robust = (prompt | model | parser).with_retry(\n    stop_after_attempt=3\n).with_fallbacks([backup_model | parser])`,
+                params: [
+                  { name: "stop_after_attempt", type: "int", group: "中断与输出", desc: "with_retry 的最大重试次数。" },
+                  { name: "fallbacks", type: "Sequence[Runnable]", group: "中断与输出", desc: "with_fallbacks 的备选链，主链失败时依次尝试。" }
+                ]
+              },
+              {
+                id: "runnable-with-history",
+                name: "RunnableWithMessageHistory",
+                kind: "包装器",
+                desc: "为链自动注入会话历史，把多轮记忆外置到可插拔的 ChatMessageHistory。",
+                install: "pip install langchain-core",
+                signature: `from langchain_core.runnables.history import RunnableWithMessageHistory\n\nchain_with_history = RunnableWithMessageHistory(\n    chain,\n    get_session_history,\n    input_messages_key="question",\n    history_messages_key="history"\n)`,
+                params: [
+                  { name: "get_session_history", type: "Callable", group: "状态与记忆", tag: "核心", desc: "按 session_id 返回对应会话历史的工厂函数。" },
+                  { name: "input_messages_key", type: "str", group: "状态与记忆", desc: "输入中作为当前消息的字段名。" },
+                  { name: "history_messages_key", type: "str", group: "状态与记忆", desc: "prompt 里注入历史的变量名。" }
+                ]
+              }
+            ]
+          },
+          {
+            id: "core-observability-cache",
+            name: "回调与缓存",
+            subtitle: "callbacks · caches",
+            items: [
+              {
+                id: "callback-handler",
+                name: "BaseCallbackHandler",
+                kind: "抽象基类",
+                desc: "监听链运行全过程的事件钩子（链/模型/工具 的开始、结束、错误、token），是日志与自定义可观测的基础。",
+                install: "pip install langchain-core",
+                signature: `from langchain_core.callbacks import BaseCallbackHandler\n\nclass MyHandler(BaseCallbackHandler):\n    def on_llm_start(self, serialized, prompts, **kwargs): ...\n    def on_llm_end(self, response, **kwargs): ...`,
+                params: [
+                  { name: "on_chain_start / on_chain_end", type: "hook", group: "中断与输出", desc: "链执行开始与结束时触发。" },
+                  { name: "on_llm_new_token", type: "hook", group: "中断与输出", desc: "流式输出每个 token 时触发。" },
+                  { name: "on_tool_start / on_tool_end", type: "hook", group: "工具与中间件", desc: "工具调用开始与结束时触发。" },
+                  { name: "config.callbacks", type: "list[BaseCallbackHandler]", group: "状态与记忆", desc: "通过 RunnableConfig 把 handler 注入任意调用。" }
+                ]
+              },
+              {
+                id: "llm-cache",
+                name: "InMemoryCache / SQLiteCache",
+                kind: "类集合",
+                desc: "缓存相同输入的模型响应，避免重复计费与等待。通过全局配置或 llm.cache 挂载。",
+                install: "pip install langchain-core",
+                signature: `from langchain_core.caches import InMemoryCache\nfrom langchain_core.globals import set_llm_cache\n\nset_llm_cache(InMemoryCache())`,
+                params: [
+                  { name: "InMemoryCache", type: "class", group: "状态与记忆", desc: "进程内缓存，重启即失效。" },
+                  { name: "SQLiteCache", type: "class", group: "状态与记忆", desc: "落盘 SQLite 缓存，可跨进程复用（需 langchain-community）。" },
+                  { name: "set_llm_cache", type: "function", group: "状态与记忆", tag: "核心", desc: "全局设置 LLM 缓存实例。" }
+                ]
+              }
+            ]
           }
         ]
       },
@@ -1029,6 +1160,58 @@
                 ]
               }
             ]
+          },
+          {
+            id: "mod-vector-partners",
+            name: "向量库独立包（含 Milvus）",
+            subtitle: "官方出品的向量库 Partner 包",
+            items: [
+              {
+                id: "vector-partners",
+                name: "langchain-milvus / -chroma / -faiss / -qdrant",
+                kind: "集成集合",
+                desc: "从 community 拆分出的官方独立向量库包，依赖更精简、版本与核心同步。生产环境推荐优先用独立包而非 community 中的旧实现。",
+                install: "pip install langchain-milvus langchain-chroma langchain-faiss langchain-qdrant",
+                signature: `from langchain_milvus import Milvus\nfrom langchain_openai import OpenAIEmbeddings\n\nvectorstore = Milvus(\n    embedding=OpenAIEmbeddings(model="text-embedding-3-small"),\n    connection_args={"uri": "http://localhost:19530"},\n    collection_name="kb"\n)\nretriever = vectorstore.as_retriever(search_kwargs={"k": 4})`,
+                params: [
+                  { name: "embedding", type: "Embeddings", group: "模型与提示词", tag: "核心", desc: "向量化器实例，决定入库与检索用同一套向量空间。" },
+                  { name: "connection_args", type: "dict", group: "状态与记忆", desc: "数据库连接参数，如 Milvus 的 uri / host / port。" },
+                  { name: "collection_name", type: "str", group: "状态与记忆", desc: "向量集合（表）名称。" },
+                  { name: "as_retriever", type: "method", group: "工具与中间件", desc: "把向量库包装成 BaseRetriever 接入 LCEL。" }
+                ]
+              }
+            ]
+          },
+          {
+            id: "mod-retrieval-postprocess",
+            name: "检索后处理与重排序",
+            subtitle: "压缩 · 重排 · 多查询",
+            items: [
+              {
+                id: "compression-retriever",
+                name: "ContextualCompressionRetriever",
+                kind: "检索器",
+                desc: "在基础检索之上叠加压缩/过滤/重排：先用宽召回取候选，再用重排器精选，显著提升 RAG 上下文质量。",
+                install: "pip install langchain-community",
+                signature: `from langchain.retrievers import ContextualCompressionRetriever\nfrom langchain.retrievers.document_compressors import CrossEncoderReranker\n\ncompressor = CrossEncoderReranker.from_model("BAAI/bge-reranker-base")\nretriever = ContextualCompressionRetriever(\n    base_compressor=compressor,\n    base_retriever=vectorstore.as_retriever()\n)`,
+                params: [
+                  { name: "base_retriever", type: "BaseRetriever", group: "工具与中间件", tag: "核心", desc: "底层宽召回检索器。" },
+                  { name: "base_compressor", type: "BaseDocumentCompressor", group: "中断与输出", tag: "核心", desc: "压缩/重排器，如 CrossEncoderReranker、LLMChainExtractor。" }
+                ]
+              },
+              {
+                id: "multi-query-retriever",
+                name: "MultiQueryRetriever",
+                kind: "检索器",
+                desc: "让 LLM 把一条查询改写成多个视角，分别检索后合并去重，缓解用户提问措辞与文档不一致导致的漏召回。",
+                install: "pip install langchain-community",
+                signature: `from langchain.retrievers.multi_query import MultiQueryRetriever\n\nretriever = MultiQueryRetriever.from_llm(\n    retriever=vectorstore.as_retriever(),\n    llm=model\n)`,
+                params: [
+                  { name: "retriever", type: "BaseRetriever", group: "工具与中间件", desc: "被包装的基础检索器。" },
+                  { name: "llm", type: "BaseLanguageModel", group: "模型与提示词", desc: "负责生成多视角改写查询的模型。" }
+                ]
+              }
+            ]
           }
         ]
       },
@@ -1136,6 +1319,27 @@
                 signature: `from langchain.mcp import MCPAdapter\n\nadapter = MCPAdapter(config={...})`,
                 params: [
                   { name: "config", type: "dict", group: "工具与中间件", desc: "MCP Server 连接与传输配置。" }
+                ]
+              }
+            ]
+          },
+          {
+            id: "lc-migration",
+            name: "v0.x → 1.x 迁移对照",
+            subtitle: "老项目升级必读",
+            items: [
+              {
+                id: "migration-map",
+                name: "旧 API → 新 API 对照表",
+                kind: "迁移指南",
+                desc: "1.0 起大量旧入口废弃或迁移到独立包。存量代码升级时先对照这张表，避免照抄 2024 年前的旧教程。",
+                install: "pip install langchain langgraph",
+                signature: `# 旧 (v0.x)                          →  新 (1.x)\nAgentExecutor / initialize_agent     →  create_agent\nConversationBufferMemory             →  checkpointer + thread_id\nLLMChain(...).run(...)               →  prompt | model | parser 的 .invoke()\nlangchain.vectorstores / loaders     →  langchain_community / 独立 partner 包\nagent.run(input)                     →  agent.invoke({"messages": [...]})`,
+                params: [
+                  { name: "AgentExecutor → create_agent", type: "迁移", group: "工具与中间件", tag: "必读", desc: "旧 Agent 执行器已被 create_agent（返回编译后的 LangGraph 图）取代。" },
+                  { name: "Memory → checkpointer", type: "迁移", group: "状态与记忆", tag: "必读", desc: "会话记忆改由 checkpointer + thread_id 承载，不再用 ConversationBufferMemory。" },
+                  { name: "旧链 → LCEL", type: "迁移", group: "中断与输出", desc: "LLMChain / RetrievalQA 的类式写法改为 | 组合的 Runnable 链。" },
+                  { name: "集成类 → 独立包", type: "迁移", group: "模型与提示词", desc: "向量库、加载器、模型适配拆到 langchain_community 与各家 partner 包。" }
                 ]
               }
             ]
@@ -1328,6 +1532,98 @@
                 ]
               }
             ]
+          },
+          {
+            id: "lg-prebuilt",
+            name: "langgraph.prebuilt",
+            subtitle: "开箱即用的 Agent 与工具节点",
+            items: [
+              {
+                id: "tool-node",
+                name: "ToolNode",
+                kind: "预构建节点",
+                desc: "把工具列表包装成一个图节点：自动读取 state 里的 tool_calls、并发执行工具、把结果写成 ToolMessage 回灌。手写 Agent 循环时不用自己实现这段。",
+                install: "pip install langgraph",
+                signature: `from langgraph.prebuilt import ToolNode\n\ntool_node = ToolNode([search, calculator])\n# 作为节点加入图：builder.add_node("tools", tool_node)`,
+                params: [
+                  { name: "tools", type: "Sequence[BaseTool | Callable]", group: "工具与中间件", tag: "核心", desc: "该节点可执行的工具集合。" },
+                  { name: "handle_tool_errors", type: "bool | Callable", group: "中断与输出", desc: "工具抛异常时是否自动转成 ToolMessage，避免整图崩掉。" }
+                ]
+              },
+              {
+                id: "create-react-agent",
+                name: "create_react_agent",
+                kind: "预构建图",
+                desc: "一行代码搭出「模型 ↔ 工具」的 ReAct 循环图。快速原型首选；需要精细控制中间件/状态/中断时再升级到 create_agent。",
+                install: "pip install langgraph",
+                signature: `from langgraph.prebuilt import create_react_agent\n\nagent = create_react_agent(\n    model="openai:gpt-4o",\n    tools=[search],\n    prompt="你是一个搜索助手"\n)\nagent.invoke({"messages": [("user", "最新新闻？")]})`,
+                params: [
+                  { name: "model", type: "str | BaseChatModel", group: "模型与提示词", tag: "核心", desc: "驱动推理的模型。" },
+                  { name: "tools", type: "Sequence", group: "工具与中间件", tag: "核心", desc: "可调用工具列表。" },
+                  { name: "prompt", type: "str | Callable", group: "模型与提示词", desc: "系统提示，可传函数按状态动态生成。" }
+                ]
+              }
+            ]
+          },
+          {
+            id: "lg-hitl",
+            name: "人工介入 HITL（interrupt / resume）",
+            subtitle: "断点审批与恢复执行",
+            items: [
+              {
+                id: "lg-interrupt",
+                name: "interrupt() / Command(resume=...)",
+                kind: "控制原语",
+                desc: "在节点内调用 interrupt() 挂起图并把控制权交还调用方；外部用 Command(resume=值) 注入人工决定后从断点续跑。敏感操作人工审批的标准做法。",
+                install: "pip install langgraph",
+                signature: `from langgraph.types import interrupt, Command\n\ndef approve(state):\n    # 挂起并把问题抛给调用方\n    decision = interrupt({"question": "确认删除该文件？"})\n    return {"approved": decision == "yes"}\n\n# 恢复：agent.invoke(Command(resume="yes"), config=cfg)`,
+                params: [
+                  { name: "interrupt", type: "function", group: "中断与输出", tag: "核心", desc: "在节点内抛出中断，value 为传给调用方的信息。" },
+                  { name: "Command(resume=...)", type: "class", group: "中断与输出", tag: "核心", desc: "恢复执行并把 resume 值作为 interrupt() 的返回。" },
+                  { name: "config.thread_id", type: "str", group: "状态与记忆", desc: "中断/恢复必须复用同一 thread_id 才能命中原检查点。" }
+                ]
+              }
+            ]
+          },
+          {
+            id: "lg-time-travel",
+            name: "时间旅行（get_state / update_state）",
+            subtitle: "检查点回溯与状态改写",
+            items: [
+              {
+                id: "lg-state-api",
+                name: "get_state / get_state_history / update_state",
+                kind: "方法集合",
+                desc: "读取当前或历史检查点、遍历整条执行历史、并可从任意历史节点改写状态后重新分支执行——调试 Agent 跑偏的神器。",
+                install: "pip install langgraph",
+                signature: `cfg = {"configurable": {"thread_id": "u-1"}}\nstate = agent.get_state(cfg)          # 当前快照\nhistory = list(agent.get_state_history(cfg))  # 全部历史检查点\nagent.update_state(cfg, {"messages": []})     # 改写状态后重放`,
+                params: [
+                  { name: "get_state", type: "method", group: "状态与记忆", desc: "返回指定线程当前的 StateSnapshot（values / next / tasks）。" },
+                  { name: "get_state_history", type: "method", group: "状态与记忆", desc: "按时间倒序列出所有历史检查点。" },
+                  { name: "update_state", type: "method", group: "状态与记忆", tag: "核心", desc: "修改某检查点状态并可从该点重新执行（as_node 指定起点）。" }
+                ]
+              }
+            ]
+          },
+          {
+            id: "lg-store",
+            name: "长期记忆 Store",
+            subtitle: "跨 thread 的持久化 KV / 向量记忆",
+            items: [
+              {
+                id: "lg-store-api",
+                name: "InMemoryStore / BaseStore",
+                kind: "类集合",
+                desc: "checkpointer 管单个 thread 的对话历史，Store 管跨 thread 的长期记忆（命名空间 + key）。配合 semantic search 可做用户画像记忆。",
+                install: "pip install langgraph",
+                signature: `from langgraph.store.memory import InMemoryStore\n\nstore = InMemoryStore()\nstore.put(("users", "u-1"), "profile", {"lang": "zh"})\nitem = store.get(("users", "u-1"), "profile")`,
+                params: [
+                  { name: "put", type: "method", group: "状态与记忆", tag: "核心", desc: "按 (namespace, key) 写入一条记忆。" },
+                  { name: "get / search", type: "method", group: "状态与记忆", desc: "精确读取或按语义相似度搜索记忆。" },
+                  { name: "store 参数", type: "BaseStore | None", group: "状态与记忆", desc: "create_agent / compile 时注入，节点内通过 runtime.store 访问。" }
+                ]
+              }
+            ]
           }
         ]
       },
@@ -1335,7 +1631,7 @@
       // 6. deepagents
       {
         id: "deepagents",
-        num: "6",
+        num: "7",
         name: "deepagents",
         layer: 4,
         color: "#a855f7",
