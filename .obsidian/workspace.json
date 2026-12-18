@@ -269,10 +269,10 @@
   },
   "active": "e7a7b303c61786dc",
   "lastOpenFiles": [
+    "deliberate-vue/__unconfig_vite.config.ts",
     "18-LangChain/langchain.excalidraw.md",
     "9-k8s/10 张图，说透 Kubernetes 架构和数据流 - 快猫星云Flashcat.pdf",
     "deliberate-vue/src/views/LangChainApiView.vue",
-    "deliberate-vue/__unconfig_vite.config.ts",
     "deliberate-vue/html/langchain_miller_columns (1).html",
     "18-LangChain/langchain_miller_columns.html",
     "18-LangChain/langchain_3d.html",
