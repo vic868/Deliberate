@@ -1,0 +1,1046 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LangChain 生态包全景 · 3D 星系知识树</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; user-select: none; }
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
+      background: radial-gradient(circle at 50% 48%, #0f172a 0%, #060b16 55%, #02040a 100%);
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+      color: #e2e8f0;
+    }
+    #canvas-container { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 1; }
+    #labels-layer { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 2; pointer-events: none; overflow: hidden; }
+
+    /* 锐利的 HTML 投影标签 */
+    .node-label {
+      position: absolute;
+      left: 0; top: 0;
+      transform: translate(-50%, -140%);
+      white-space: nowrap;
+      pointer-events: auto;
+      cursor: pointer;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 500;
+      letter-spacing: 0.01em;
+      color: #f1f5f9;
+      background: rgba(6, 11, 22, 0.72);
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      text-shadow: 0 1px 4px rgba(0, 0, 0, 0.9);
+      transition: opacity 0.22s ease, border-color 0.2s ease, background 0.2s ease;
+    }
+    .node-label:hover {
+      border-color: #38bdf8;
+      background: rgba(15, 23, 42, 0.95);
+      color: #fff;
+      z-index: 40;
+    }
+    .node-label.lvl-0 {
+      font-size: 13.5px; font-weight: 700; padding: 4px 12px;
+      border-color: rgba(224, 242, 254, 0.7);
+      background: rgba(14, 165, 233, 0.22);
+      box-shadow: 0 0 18px rgba(56, 189, 248, 0.45);
+    }
+    .node-label.lvl-1 {
+      font-size: 12px; font-weight: 600; padding: 3px 10px;
+    }
+    .node-label.lvl-3, .node-label.lvl-4 {
+      font-size: 10px; padding: 1.5px 6px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+    .node-label.selected {
+      background: rgba(15, 23, 42, 0.96);
+      border-color: #fff;
+      box-shadow: 0 0 14px currentColor;
+      z-index: 50;
+    }
+
+    .glass-pill {
+      background: rgba(10, 16, 30, 0.76);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(148, 163, 184, 0.2);
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+    }
+    .dock-btn {
+      padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 500;
+      color: #cbd5e1; transition: all 0.2s; cursor: pointer; white-space: nowrap;
+    }
+    .dock-btn:hover { color: #fff; background: rgba(148, 163, 184, 0.14); }
+    .dock-btn.active {
+      color: #fff;
+      background: linear-gradient(90deg, rgba(56, 189, 248, 0.35), rgba(167, 139, 250, 0.35));
+      border: 1px solid rgba(125, 211, 252, 0.55);
+      box-shadow: 0 0 12px rgba(56, 189, 248, 0.3);
+    }
+    pre, code, input { user-select: text; }
+    ::-webkit-scrollbar { width: 4px; height: 4px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(100, 116, 139, 0.5); border-radius: 999px; }
+  </style>
+</head>
+<body>
+  <div id="canvas-container"></div>
+  <div id="labels-layer"></div>
+
+  <!-- 左上角：极简胶囊搜索栏 + 标题 -->
+  <div class="fixed top-4 left-4 z-30 flex flex-col gap-2 w-[300px] sm:w-[340px]">
+    <div class="glass-pill rounded-full px-3.5 py-2 flex items-center gap-2.5">
+      <svg class="w-4 h-4 text-sky-400 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z" />
+      </svg>
+      <input id="search-input" type="text" placeholder="搜索包 / 方法 / 参数 (如 skills, checkpointer)..." class="bg-transparent text-xs text-slate-100 placeholder-slate-400 focus:outline-none w-full" />
+      <button id="search-clear" type="button" class="hidden text-slate-400 hover:text-white text-xs cursor-pointer">✕</button>
+    </div>
+    <div id="search-results" class="hidden glass-pill rounded-2xl p-1.5 max-h-64 overflow-y-auto space-y-0.5 text-xs"></div>
+    <div class="px-2 flex items-center gap-2 text-[11px] text-slate-400 pointer-events-none">
+      <span class="w-2 h-2 rounded-full bg-sky-400 shadow-[0_0_8px_#38bdf8]"></span>
+      <span>LangChain 生态包全景 · 3D 星系知识树</span>
+    </div>
+  </div>
+
+  <!-- 右侧：滑入式悬浮毛玻璃详情卡片 -->
+  <aside id="detail-card" class="fixed top-4 right-4 bottom-20 z-30 w-[310px] sm:w-[360px] glass-pill rounded-2xl p-4 flex flex-col gap-3 overflow-y-auto transition-transform duration-300 translate-x-[420px]">
+    <div class="flex items-start justify-between gap-2">
+      <div id="card-breadcrumb" class="text-[10.5px] text-slate-400 leading-relaxed flex flex-wrap items-center gap-1"></div>
+      <button id="card-close" type="button" class="text-slate-400 hover:text-white text-sm px-1.5 py-0.5 rounded-lg hover:bg-slate-800/70 cursor-pointer shrink-0">✕</button>
+    </div>
+
+    <div class="space-y-1.5">
+      <div class="flex items-center gap-2">
+        <span id="card-dot" class="w-2.5 h-2.5 rounded-full shrink-0"></span>
+        <h2 id="card-title" class="text-base font-bold text-white tracking-tight break-all"></h2>
+      </div>
+      <p id="card-desc" class="text-xs text-slate-300 leading-relaxed"></p>
+    </div>
+
+    <div id="card-code-wrap" class="space-y-1.5">
+      <div class="text-[10.5px] font-semibold text-slate-400 uppercase tracking-wider">Python 签名 / 用法</div>
+      <pre id="card-code" class="bg-slate-950/85 border border-slate-700/60 rounded-xl p-3 text-[11px] font-mono text-emerald-300 whitespace-pre-wrap leading-relaxed overflow-x-auto"></pre>
+    </div>
+
+    <div id="card-children-wrap" class="space-y-2">
+      <div id="card-children-title" class="text-[10.5px] font-semibold text-slate-400 uppercase tracking-wider">子节点 / 参数</div>
+      <div id="card-children" class="flex flex-wrap gap-1.5"></div>
+    </div>
+
+    <div id="card-parent-wrap" class="pt-2 border-t border-slate-700/50 mt-auto">
+      <button id="card-parent-btn" type="button" class="text-[11px] text-sky-300 hover:text-sky-200 flex items-center gap-1 cursor-pointer">
+        ← 返回上一级节点
+      </button>
+    </div>
+  </aside>
+
+  <!-- 底部居中：极简悬浮胶囊 Dock -->
+  <div class="fixed bottom-4 left-1/2 -translate-x-1/2 z-30 glass-pill rounded-full p-1.5 flex items-center gap-1 max-w-[96vw] overflow-x-auto">
+    <button data-layout="galaxy" type="button" class="dock-btn layout-btn active">星系</button>
+    <button data-layout="pyramid" type="button" class="dock-btn layout-btn">金字塔</button>
+    <button data-layout="helix" type="button" class="dock-btn layout-btn">螺旋</button>
+    <span class="w-px h-4 bg-slate-700/80 mx-1"></span>
+    <button id="btn-toggle-leaves" type="button" class="dock-btn">显示叶子参数</button>
+    <button id="btn-toggle-rotate" type="button" class="dock-btn active">自动旋转</button>
+    <button id="btn-reset-view" type="button" class="dock-btn">重置视角</button>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. 完整 LangChain 生态树数据（精确到方法与全部叶子参数）
+    // =========================================================================
+    const TREE_DATA = {
+      id: "root",
+      label: "LangChain 生态",
+      color: "#e0f2fe",
+      desc: "LangChain 完整多包生态体系：自底向上涵盖核心抽象、文本切分、厂商/社区集成、高层 Agent 编排、LangGraph 状态图运行时与 DeepAgents 深层 Harness。",
+      code: "# 主要独立安装包\npip install langchain-core langchain-text-splitters \\\n  langchain-openai langchain langgraph \\\n  langgraph-checkpoint-postgres deepagents",
+      children: [
+        // 1. langchain-core (#38bdf8)
+        {
+          id: "core", label: "langchain-core", color: "#38bdf8",
+          desc: "零厂商依赖的核心抽象层，定义 Prompt、Runnable (LCEL)、Message、Parser、Tool 与 BaseChatModel 接口契约。",
+          code: "from langchain_core.prompts import ChatPromptTemplate\nfrom langchain_core.runnables import Runnable",
+          children: [
+            {
+              id: "core_prompts", label: "prompts", color: "#38bdf8",
+              desc: "提示词模板子模块，支持字符串模板与多角色对话消息模板。",
+              code: "PromptTemplate.from_template(template)\nChatPromptTemplate.from_messages(messages)",
+              children: [
+                { id: "core_pt_tpl", label: "PromptTemplate.from_template(template)", desc: "从含占位符的字符串构建提示词模板。", code: "PromptTemplate.from_template('请解释：{topic}')" },
+                { id: "core_cpt_msg", label: "ChatPromptTemplate.from_messages(messages)", desc: "从多角色消息元组/对象列表构建对话模板。", code: "ChatPromptTemplate.from_messages([('system', '...'), ('human', '{q}')])" }
+              ]
+            },
+            {
+              id: "core_runnables", label: "runnables (LCEL)", color: "#38bdf8",
+              desc: "LCEL 管道核心接口 Runnable，统一同步、批量与流式调用。",
+              code: "chain = prompt | model | parser\nchain.invoke(input, config)",
+              children: [
+                { id: "run_invoke", label: "invoke(input, config)", desc: "单条输入调用，config 可传 callbacks/tags/metadata/configurable。" },
+                { id: "run_batch", label: "batch(inputs, config)", desc: "批量输入并发调用。" },
+                { id: "run_stream", label: "stream(input, config)", desc: "流式逐块产出结果。" }
+              ]
+            },
+            {
+              id: "core_messages", label: "messages", color: "#38bdf8",
+              desc: "标准消息类型体系。",
+              children: [
+                { id: "msg_sys", label: "SystemMessage", desc: "系统角色指令消息。" },
+                { id: "msg_hum", label: "HumanMessage", desc: "用户输入消息。" },
+                { id: "msg_ai", label: "AIMessage", desc: "模型回复消息（可含 tool_calls）。" },
+                { id: "msg_tool", label: "ToolMessage", desc: "工具执行结果回传消息。" }
+              ]
+            },
+            { id: "core_parsers", label: "output_parsers", color: "#38bdf8", desc: "输出解析器基类与常用解析器（StrOutputParser / JsonOutputParser 等）。" },
+            { id: "core_tools", label: "tools (BaseTool / @tool)", color: "#38bdf8", desc: "工具抽象基类与装饰器，向模型暴露外部函数。" },
+            { id: "core_llm", label: "language_models (BaseChatModel)", color: "#38bdf8", desc: "聊天模型统一抽象基类，所有厂商包均实现此接口。" }
+          ]
+        },
+
+        // 2. langchain-text-splitters (#22d3ee)
+        {
+          id: "splitters", label: "langchain-text-splitters", color: "#22d3ee",
+          desc: "RAG 文本切分独立包，可脱离主包单独使用。",
+          code: "from langchain_text_splitters import RecursiveCharacterTextSplitter\nsplitter = RecursiveCharacterTextSplitter(\n  chunk_size=1000, chunk_overlap=200, separators=['\\n\\n', '\\n', ' ', '']\n)",
+          children: [
+            {
+              id: "rcts", label: "RecursiveCharacterTextSplitter", color: "#22d3ee",
+              desc: "按分隔符优先级递归切分长文档，尽可能保持段落与句子语义完整。",
+              children: [
+                { id: "rcts_size", label: "chunk_size", desc: "单个文本切片的最大长度。" },
+                { id: "rcts_overlap", label: "chunk_overlap", desc: "相邻切片的重叠长度，防止跨块语义截断。" },
+                { id: "rcts_sep", label: "separators", desc: "按顺序递归尝试的分隔符列表。" }
+              ]
+            }
+          ]
+        },
+
+        // 3. Partner & Community (#60a5fa)
+        {
+          id: "partners", label: "Partner & Community", color: "#60a5fa",
+          desc: "官方按厂商拆分的独立伙伴包，以及社区维护的 1000+ 第三方集成包。",
+          children: [
+            {
+              id: "lc_openai", label: "langchain-openai", color: "#60a5fa",
+              desc: "OpenAI 及兼容协议聊天模型独立包。",
+              code: "from langchain_openai import ChatOpenAI\nllm = ChatOpenAI(model='gpt-4o', temperature=0, api_key=..., base_url=..., timeout=30)",
+              children: [
+                {
+                  id: "chat_openai", label: "ChatOpenAI", color: "#60a5fa",
+                  desc: "OpenAI 聊天模型实现类。",
+                  children: [
+                    { id: "oai_model", label: "model", desc: "模型名称，如 gpt-4o。" },
+                    { id: "oai_temp", label: "temperature", desc: "采样温度，控制随机性。" },
+                    { id: "oai_key", label: "api_key", desc: "API 访问密钥。" },
+                    { id: "oai_base", label: "base_url", desc: "自定义 API 网关地址（兼容代理/私有化）。" },
+                    { id: "oai_timeout", label: "timeout", desc: "请求超时时间（秒）。" }
+                  ]
+                }
+              ]
+            },
+            {
+              id: "lc_anthropic", label: "langchain-anthropic", color: "#60a5fa",
+              desc: "Anthropic Claude 独立集成包。",
+              children: [
+                { id: "chat_anthropic", label: "ChatAnthropic", desc: "Claude 聊天模型类。", children: [{ id: "ant_model", label: "model", desc: "Claude 模型名称。" }] }
+              ]
+            },
+            {
+              id: "lc_google", label: "langchain-google-genai", color: "#60a5fa",
+              desc: "Google Gemini 独立集成包。",
+              children: [
+                { id: "chat_google", label: "ChatGoogleGenerativeAI", desc: "Gemini 聊天模型类。", children: [{ id: "gg_model", label: "model", desc: "Gemini 模型名称。" }] }
+              ]
+            },
+            {
+              id: "lc_community", label: "langchain-community", color: "#60a5fa",
+              desc: "社区维护的第三方长尾集成集合。",
+              children: [
+                { id: "comm_vs", label: "VectorStores", desc: "各类向量数据库适配器。" },
+                { id: "comm_ld", label: "Loaders", desc: "PDF / Web / DB 等文档加载器。" },
+                { id: "comm_tools", label: "Tools", desc: "搜索与外部 API 社区工具。" }
+              ]
+            }
+          ]
+        },
+
+        // 4. langchain (#a78bfa)
+        {
+          id: "langchain", label: "langchain", color: "#a78bfa",
+          desc: "高层应用与 Agent 主包，包含 create_agent（返回编译后的 LangGraph 图）、init_chat_model 与 MCP 适配器。",
+          code: "from langchain.agents import create_agent\nfrom langchain.chat_models import init_chat_model\nfrom langchain.mcp import MCPAdapter",
+          children: [
+            {
+              id: "create_agent", label: "langchain.agents.create_agent", color: "#a78bfa",
+              desc: "标准工具调用循环 Agent 构造入口，返回编译后的 LangGraph 图（14 个核心参数）。",
+              code: "create_agent(\n  model='openai:gpt-4o', tools=[...],\n  system_prompt='...', middleware=[...],\n  response_format=..., checkpointer=..., store=...\n)",
+              children: [
+                { id: "ca_model", label: "model", desc: "str ('openai:...') 或 BaseChatModel 实例。" },
+                { id: "ca_tools", label: "tools", desc: "Sequence[BaseTool | Callable] 挂载的工具列表。" },
+                { id: "ca_sys", label: "system_prompt", desc: "str | SystemMessage | None 系统提示词。" },
+                { id: "ca_mw", label: "middleware", desc: "Sequence[AgentMiddleware] 中间件列表。" },
+                { id: "ca_rf", label: "response_format", desc: "ToolStrategy | ProviderStrategy | Pydantic 类。" },
+                { id: "ca_ss", label: "state_schema", desc: "type[AgentState] | None 自定义状态结构。" },
+                { id: "ca_cs", label: "context_schema", desc: "type[ContextT] | None 运行时不可变上下文。" },
+                { id: "ca_cp", label: "checkpointer", desc: "单线程状态/记忆持久化检查点。" },
+                { id: "ca_store", label: "store", desc: "BaseStore | None 跨线程长期存储。" },
+                { id: "ca_ib", label: "interrupt_before", desc: "list[str] | None 节点执行前中断。" },
+                { id: "ca_ia", label: "interrupt_after", desc: "list[str] | None 节点执行后中断。" },
+                { id: "ca_debug", label: "debug", desc: "bool = False 是否开启调试输出。" },
+                { id: "ca_name", label: "name", desc: "str | None 作为子图节点时的名称。" },
+                { id: "ca_cache", label: "cache", desc: "BaseCache | None 节点级缓存。" }
+              ]
+            },
+            {
+              id: "lc_decorators", label: "decorators", color: "#a78bfa",
+              desc: "函数式装饰器中间件，用于拦截模型与工具调用。",
+              children: [
+                { id: "dec_bm", label: "@before_model", desc: "模型调用前钩子。" },
+                { id: "dec_am", label: "@after_model", desc: "模型调用后钩子。" },
+                { id: "dec_wm", label: "@wrap_model_call", desc: "环绕模型调用拦截。" },
+                { id: "dec_wt", label: "@wrap_tool_call", desc: "环绕工具调用拦截。" }
+              ]
+            },
+            {
+              id: "lc_strategies", label: "strategies", color: "#a78bfa",
+              desc: "结构化输出策略。",
+              children: [
+                { id: "st_tool", label: "ToolStrategy", desc: "通过工具调用强制结构化输出。" },
+                { id: "st_prov", label: "ProviderStrategy", desc: "使用厂商原生结构化输出模式。" },
+                { id: "st_auto", label: "AutoStrategy", desc: "自动选择最佳结构化输出策略。" }
+              ]
+            },
+            {
+              id: "lc_init", label: "chat_models.init_chat_model", color: "#a78bfa",
+              desc: "跨厂商统一模型初始化工厂函数。",
+              children: [
+                { id: "im_model", label: "model", desc: "模型名称字符串。" },
+                { id: "im_prov", label: "model_provider", desc: "厂商提供方标识。" },
+                { id: "im_back", label: "backend", desc: "底层模型后端配置。" }
+              ]
+            },
+            {
+              id: "lc_mcp", label: "langchain.mcp", color: "#a78bfa",
+              desc: "需 pip install \"langchain[mcp]\"，对接 MCP Server 加载工具。",
+              children: [
+                { id: "mcp_adapter", label: "MCPAdapter(config)", desc: "传入 MCP Server 连接配置自动加载工具。" }
+              ]
+            }
+          ]
+        },
+
+        // 5. langgraph 生态 (#f59e0b)
+        {
+          id: "langgraph", label: "langgraph 生态", color: "#f59e0b",
+          desc: "面向循环、持久化与多 Agent 协作的状态图运行时及周边包生态。",
+          children: [
+            {
+              id: "lg_graph", label: "langgraph.graph.StateGraph", color: "#f59e0b",
+              desc: "核心状态图构建器，配合 START/END、节点连边、条件边与 compile。",
+              code: "g = StateGraph(state_schema, context_schema, input_schema, output_schema)\ng.add_node('n1', fn)\ng.add_edge(START, 'n1')\napp = g.compile(checkpointer=saver)",
+              children: [
+                { id: "sg_ss", label: "state_schema", desc: "TypedDict 状态结构（可配 reducer）。" },
+                { id: "sg_cs", label: "context_schema", desc: "运行时不可变上下文（替代旧 config_schema）。" },
+                { id: "sg_is", label: "input_schema", desc: "图输入 schema。" },
+                { id: "sg_os", label: "output_schema", desc: "图输出 schema。" },
+                { id: "sg_an", label: "add_node", desc: "add_node(node, action, destinations, timeout, ...)。" },
+                { id: "sg_ae", label: "add_edge", desc: "add_edge(start_key, end_key)。" },
+                { id: "sg_ace", label: "add_conditional_edges", desc: "add_conditional_edges(source, path, ...)。" },
+                { id: "sg_as", label: "add_sequence", desc: "add_sequence(nodes) 批量顺序连边。" },
+                { id: "sg_sep", label: "set_entry_point", desc: "设置入口节点（对应 set_finish_point）。" },
+                { id: "sg_cmp", label: "compile(checkpointer)", desc: "编译为可执行图并挂载检查点。" }
+              ]
+            },
+            {
+              id: "lg_types", label: "langgraph.types", color: "#f59e0b",
+              desc: "节点动态控制原语。",
+              children: [
+                { id: "t_cmd", label: "Command", desc: "节点返回控制指令（更新状态 + 跳转下一节点）。" },
+                { id: "t_send", label: "Send", desc: "向指定节点显式发消息（扇出并行）。" }
+              ]
+            },
+            {
+              id: "lg_mem", label: "langgraph.checkpoint.memory", color: "#f59e0b",
+              desc: "测试用内存检查点。",
+              children: [
+                { id: "m_inmem", label: "InMemorySaver / MemorySaver", desc: "保存在内存中的检查点实现，仅限开发测试。" }
+              ]
+            },
+            {
+              id: "lg_cp", label: "langgraph-checkpoint", color: "#f59e0b",
+              desc: "检查点抽象基类与序列化器。",
+              children: [
+                { id: "cp_base", label: "BaseCheckpointSaver", desc: "定义 get_tuple / list / put / put_writes / delete_thread。" },
+                { id: "cp_json", label: "JsonPlusSerializer", desc: "默认序列化器（基于 ormsgpack）。" },
+                { id: "cp_enc", label: "EncryptedSerializer.from_pycryptodome_aes(encryption_key)", desc: "AES 加密序列化保护敏感状态。" }
+              ]
+            },
+            {
+              id: "lg_sqlite", label: "langgraph-checkpoint-sqlite", color: "#f59e0b",
+              desc: "SQLite 检查点持久化包。",
+              children: [
+                { id: "sq_saver", label: "SqliteSaver / AsyncSqliteSaver", desc: "同步与异步 SQLite 持久化。" }
+              ]
+            },
+            {
+              id: "lg_pg", label: "langgraph-checkpoint-postgres", color: "#f59e0b",
+              desc: "PostgreSQL 生产级持久化包。",
+              children: [
+                { id: "pg_saver", label: "PostgresSaver / AsyncPostgresSaver", desc: "生产推荐持久化检查点类。" },
+                { id: "pg_conn", label: "from_conn_string", desc: "通过连接字符串创建实例。" },
+                { id: "pg_setup", label: "setup", desc: "初始化检查点所需数据库表结构。" },
+                { id: "pg_serde", label: "serde", desc: "可传入 EncryptedSerializer 加密状态。" }
+              ]
+            },
+            {
+              id: "lg_sdk", label: "langgraph-sdk", color: "#f59e0b",
+              desc: "远程连接 LangGraph API Server 的客户端集合。",
+              children: [
+                { id: "sdk_ast", label: "AssistantsClient", desc: "助手版本配置管理。" },
+                { id: "sdk_thr", label: "ThreadsClient", desc: "会话线程管理（含 Sync 版本）。" },
+                { id: "sdk_run", label: "RunsClient", desc: "单次运行管理（input/config/context/metadata）。" },
+                { id: "sdk_cron", label: "CronClient", desc: "定时任务管理。" },
+                { id: "sdk_store", label: "StoreClient", desc: "跨会话 KV 存储客户端。" }
+              ]
+            },
+            {
+              id: "lg_cli", label: "langgraph-cli", color: "#f59e0b",
+              desc: "命令行工具，用于本地启动 Agent Server。",
+              children: [
+                { id: "cli_port", label: "localhost:8123", desc: "本地 Agent Server 默认监听地址。" }
+              ]
+            }
+          ]
+        },
+
+        // 6. deepagents (#10b981)
+        {
+          id: "deepagents", label: "deepagents", color: "#10b981",
+          desc: "开箱即用的深层 Agent Harness 框架，内置文件工具、Shell 执行、子 Agent 派发与默认摘要中间件。",
+          code: "from deepagents.graph import create_deep_agent\nagent = create_deep_agent(\n  model='anthropic:claude-sonnet-4', skills=['./skills'],\n  memory=['./AGENTS.md'], permissions=[...]\n)",
+          children: [
+            {
+              id: "da_create", label: "deepagents.graph.create_deep_agent", color: "#10b981",
+              desc: "深层 Agent 核心构造入口（16 个参数），内置 ls/read/write/edit/glob/grep、execute、task 工具。",
+              children: [
+                { id: "da_model", label: "model", desc: "str ('provider:model') 或 BaseChatModel。" },
+                { id: "da_tools", label: "tools", desc: "额外工具（与内置工具叠加，不覆盖）。" },
+                { id: "da_sys", label: "system_prompt", desc: "拼装顺序：USER -> BASE -> SUFFIX。" },
+                { id: "da_mw", label: "middleware", desc: "默认含 Filesystem / SubAgent / Summarization / PatchToolCalls。" },
+                { id: "da_sub", label: "subagents", desc: "Sequence[SubAgent | CompiledSubAgent | AsyncSubAgent]。" },
+                { id: "da_skills", label: "skills", desc: "list[str] 技能目录路径（POSIX 路径）。" },
+                { id: "da_mem", label: "memory", desc: "list[str] 记忆文件路径（如 ['./AGENTS.md']）。" },
+                { id: "da_perm", label: "permissions", desc: "list[FilesystemPermission] 按声明顺序首条匹配。" },
+                { id: "da_int", label: "interrupt_on", desc: "人工审批中断配置（按工具名配置）。" },
+                { id: "da_back", label: "backend", desc: "文件后端实例或工厂函数。" },
+                { id: "da_cp", label: "checkpointer", desc: "状态持久化检查点。" },
+                { id: "da_store", label: "store", desc: "BaseStore 跨会话长期记忆存储。" },
+                { id: "da_ss", label: "state_schema", desc: "type[DeepAgentState] | None（保留 DeltaChannel）。" },
+                { id: "da_cs", label: "context_schema", desc: "运行时上下文 schema。" },
+                { id: "da_rf", label: "response_format", desc: "结构化输出格式。" },
+                { id: "da_name", label: "name", desc: "Agent 名称。" }
+              ]
+            },
+            {
+              id: "da_backends", label: "deepagents.backends", color: "#10b981",
+              desc: "可插拔文件存储后端。",
+              children: [
+                { id: "bk_state", label: "StateBackend", desc: "基于图状态的文件存储后端。" },
+                { id: "bk_fs", label: "FilesystemBackend", desc: "基于本地文件系统的后端。" },
+                { id: "bk_comp", label: "CompositeBackend", desc: "多路径组合路由后端。" }
+              ]
+            },
+            {
+              id: "da_profiles", label: "deepagents.profiles (beta)", color: "#10b981",
+              desc: "两阶段配置 Profile（beta）。",
+              children: [
+                { id: "pf_prov", label: "ProviderProfile", desc: "建模型阶段配置。" },
+                { id: "pf_harn", label: "HarnessProfile", desc: "运行时阶段配置。" }
+              ]
+            }
+          ]
+        }
+      ]
+    };
+
+    // =========================================================================
+    // 2. 扁平化节点图与祖先/后代索引
+    // =========================================================================
+    const nodes = [];
+    const nodeById = new Map();
+    const edges = [];
+
+    function flatten(node, parent = null, depth = 0, branchIdx = -1) {
+      const bIdx = depth === 1 ? TREE_DATA.children.indexOf(node) : branchIdx;
+      const item = {
+        id: node.id,
+        label: node.label,
+        color: node.color || (parent ? parent.color : "#e0f2fe"),
+        desc: node.desc || "",
+        code: node.code || "",
+        depth,
+        branchIdx: bIdx,
+        parentId: parent ? parent.id : null,
+        childIds: (node.children || []).map(c => c.id),
+        isLeaf: !node.children || node.children.length === 0,
+        targetPos: new THREE.Vector3(),
+        currentPos: new THREE.Vector3(),
+        mesh: null,
+        glow: null,
+        labelEl: null
+      };
+      nodes.push(item);
+      nodeById.set(item.id, item);
+      if (parent) {
+        edges.push({ from: parent.id, to: item.id, color: item.color });
+      }
+      (node.children || []).forEach(c => flatten(c, item, depth + 1, bIdx));
+    }
+    flatten(TREE_DATA);
+
+    function getAncestorIds(id) {
+      const set = new Set();
+      let cur = nodeById.get(id);
+      while (cur && cur.parentId) {
+        set.add(cur.parentId);
+        cur = nodeById.get(cur.parentId);
+      }
+      return set;
+    }
+
+    function getDescendantIds(id) {
+      const set = new Set();
+      const stack = [...(nodeById.get(id)?.childIds || [])];
+      while (stack.length) {
+        const cid = stack.pop();
+        if (!set.has(cid)) {
+          set.add(cid);
+          const cn = nodeById.get(cid);
+          if (cn) stack.push(...cn.childIds);
+        }
+      }
+      return set;
+    }
+
+    // =========================================================================
+    // 3. 三种 3D 布局坐标计算（星系 / 金字塔 / DNA 螺旋）
+    // =========================================================================
+    function computeGalaxyLayout() {
+      const root = nodeById.get("root");
+      root.targetPos.set(0, 0, 0);
+
+      const branches = root.childIds.map(id => nodeById.get(id));
+      branches.forEach((b, bi) => {
+        const theta = (bi / branches.length) * Math.PI * 2;
+        const elev = (bi % 2 === 0 ? 0.34 : -0.34);
+        const r1 = 15.5;
+        b.targetPos.set(
+          Math.cos(theta) * Math.cos(elev) * r1,
+          Math.sin(elev) * r1,
+          Math.sin(theta) * Math.cos(elev) * r1
+        );
+
+        const dir = b.targetPos.clone().normalize();
+        const up = Math.abs(dir.y) > 0.85 ? new THREE.Vector3(1, 0, 0) : new THREE.Vector3(0, 1, 0);
+        const right = new THREE.Vector3().crossVectors(up, dir).normalize();
+        const ortho = new THREE.Vector3().crossVectors(dir, right).normalize();
+
+        const subs = b.childIds.map(id => nodeById.get(id));
+        subs.forEach((s, si) => {
+          const spread = (si - (subs.length - 1) / 2);
+          const angle = spread * 0.44;
+          const r2 = 12.0 + (si % 2) * 2.2;
+          const offset = dir.clone().multiplyScalar(r2 * Math.cos(angle * 0.7))
+            .add(right.clone().multiplyScalar(Math.sin(angle) * 10.5))
+            .add(ortho.clone().multiplyScalar((si % 2 === 0 ? 1 : -1) * Math.min(subs.length * 0.8, 4.2)));
+          s.targetPos.copy(b.targetPos).add(offset);
+
+          const leaves = s.childIds.map(id => nodeById.get(id));
+          leaves.forEach((lf, li) => {
+            const la = (li / Math.max(1, leaves.length)) * Math.PI * 2;
+            const lr = leaves.length > 8 ? 6.8 : 4.8;
+            const lOff = right.clone().multiplyScalar(Math.cos(la) * lr)
+              .add(ortho.clone().multiplyScalar(Math.sin(la) * lr))
+              .add(dir.clone().multiplyScalar(4.8 + (li % 2) * 1.4));
+            lf.targetPos.copy(s.targetPos).add(lOff);
+          });
+        });
+      });
+    }
+
+    function computePyramidLayout() {
+      const root = nodeById.get("root");
+      root.targetPos.set(0, 20, 0);
+      const yLevels = [20, 10, -2, -16];
+
+      const branches = root.childIds.map(id => nodeById.get(id));
+      branches.forEach((b, bi) => {
+        const theta = (bi / branches.length) * Math.PI * 2;
+        const r1 = 15;
+        b.targetPos.set(Math.cos(theta) * r1, yLevels[1], Math.sin(theta) * r1);
+
+        const subs = b.childIds.map(id => nodeById.get(id));
+        subs.forEach((s, si) => {
+          const a = theta + (si - (subs.length - 1) / 2) * 0.28;
+          const r2 = 24 + (si % 2) * 4;
+          s.targetPos.set(Math.cos(a) * r2, yLevels[2], Math.sin(a) * r2);
+
+          const leaves = s.childIds.map(id => nodeById.get(id));
+          leaves.forEach((lf, li) => {
+            const la = a + (li - (leaves.length - 1) / 2) * 0.09;
+            const r3 = 34 + (li % 3) * 3.5;
+            lf.targetPos.set(Math.cos(la) * r3, yLevels[3] - (li % 2) * 2.5, Math.sin(la) * r3);
+          });
+        });
+      });
+    }
+
+    function computeHelixLayout() {
+      const root = nodeById.get("root");
+      root.targetPos.set(0, 24, 0);
+
+      const nonRoot = nodes.filter(n => n.id !== "root");
+      const total = nonRoot.length;
+      const yStart = 20, yEnd = -24;
+
+      nonRoot.forEach((n, i) => {
+        const t = i / Math.max(1, total - 1);
+        const y = yStart + (yEnd - yStart) * t;
+        const strand = n.branchIdx % 2 === 0 ? 0 : Math.PI;
+        const angle = t * Math.PI * 7.5 + strand;
+        const radius = n.depth === 1 ? 10 : (n.depth === 2 ? 16.5 : 22.5);
+        n.targetPos.set(Math.cos(angle) * radius, y, Math.sin(angle) * radius);
+      });
+    }
+
+    function setLayout(mode) {
+      currentLayout = mode;
+      if (mode === "galaxy") computeGalaxyLayout();
+      else if (mode === "pyramid") computePyramidLayout();
+      else computeHelixLayout();
+      document.querySelectorAll(".layout-btn").forEach(b => b.classList.toggle("active", b.dataset.layout === mode));
+    }
+
+    // =========================================================================
+    // 4. Three.js 深空星系场景与发光等离子球体
+    // =========================================================================
+    const container = document.getElementById("canvas-container");
+    const labelsLayer = document.getElementById("labels-layer");
+    const scene = new THREE.Scene();
+    scene.fog = new THREE.FogExp2(0x03060f, 0.0085);
+
+    const camera = new THREE.PerspectiveCamera(48, window.innerWidth / window.innerHeight, 0.1, 400);
+    const DEFAULT_CAM_POS = new THREE.Vector3(0, 22, 62);
+    const DEFAULT_TARGET = new THREE.Vector3(0, 0, 0);
+    camera.position.copy(DEFAULT_CAM_POS);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    container.appendChild(renderer.domElement);
+
+    const controls = new THREE.OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.06;
+    controls.autoRotate = true;
+    controls.autoRotateSpeed = 0.42;
+    controls.minDistance = 8;
+    controls.maxDistance = 140;
+
+    scene.add(new THREE.AmbientLight(0x94a3b8, 0.7));
+    const coreLight = new THREE.PointLight(0x38bdf8, 2.2, 120);
+    scene.add(coreLight);
+
+    // 漂浮星尘粒子背景
+    const starCount = 1600;
+    const starGeo = new THREE.BufferGeometry();
+    const starPos = new Float32Array(starCount * 3);
+    for (let i = 0; i < starCount; i++) {
+      const r = 55 + Math.random() * 140;
+      const th = Math.random() * Math.PI * 2;
+      const ph = Math.acos(2 * Math.random() - 1);
+      starPos[i * 3] = r * Math.sin(ph) * Math.cos(th);
+      starPos[i * 3 + 1] = r * Math.cos(ph);
+      starPos[i * 3 + 2] = r * Math.sin(ph) * Math.sin(th);
+    }
+    starGeo.setAttribute("position", new THREE.BufferAttribute(starPos, 3));
+    const starMat = new THREE.PointsMaterial({ color: 0xcbe8ff, size: 0.45, transparent: true, opacity: 0.68 });
+    const stars = new THREE.Points(starGeo, starMat);
+    scene.add(stars);
+
+    // 生成软光晕贴图（仅用于球体背面光晕，不用于文字）
+    function makeGlowTexture() {
+      const c = document.createElement("canvas");
+      c.width = c.height = 128;
+      const ctx = c.getContext("2d");
+      const grad = ctx.createRadialGradient(64, 64, 2, 64, 64, 62);
+      grad.addColorStop(0, "rgba(255,255,255,0.95)");
+      grad.addColorStop(0.28, "rgba(255,255,255,0.45)");
+      grad.addColorStop(0.65, "rgba(255,255,255,0.08)");
+      grad.addColorStop(1, "rgba(255,255,255,0)");
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, 128, 128);
+      return new THREE.CanvasTexture(c);
+    }
+    const glowTex = makeGlowTexture();
+
+    // 初始化默认布局坐标并创建 3D 节点球与 HTML 标签
+    let currentLayout = "galaxy";
+    computeGalaxyLayout();
+
+    const sphereGeo = new THREE.SphereGeometry(1, 20, 20);
+    const pickableMeshes = [];
+
+    nodes.forEach(n => {
+      n.currentPos.copy(n.targetPos);
+      const radius = n.depth === 0 ? 1.75 : (n.depth === 1 ? 1.05 : (n.depth === 2 ? 0.62 : 0.36));
+      const c = new THREE.Color(n.color);
+
+      const mat = new THREE.MeshStandardMaterial({
+        color: c, emissive: c, emissiveIntensity: n.depth === 0 ? 1.4 : (n.depth === 1 ? 0.95 : 0.7),
+        roughness: 0.18, metalness: 0.25, transparent: true, opacity: 0.96
+      });
+      const mesh = new THREE.Mesh(sphereGeo, mat);
+      mesh.scale.setScalar(radius);
+      mesh.position.copy(n.currentPos);
+      mesh.userData.nodeId = n.id;
+      scene.add(mesh);
+      pickableMeshes.push(mesh);
+
+      const glow = new THREE.Sprite(new THREE.SpriteMaterial({
+        map: glowTex, color: c, transparent: true, opacity: n.depth === 0 ? 0.9 : 0.55,
+        blending: THREE.AdditiveBlending, depthWrite: false
+      }));
+      glow.scale.setScalar(radius * (n.depth === 0 ? 6.5 : 4.8));
+      glow.position.copy(n.currentPos);
+      scene.add(glow);
+
+      const el = document.createElement("div");
+      el.className = `node-label lvl-${n.depth}`;
+      el.textContent = n.label;
+      el.style.borderColor = n.depth <= 1 ? n.color : "rgba(148,163,184,0.28)";
+      el.style.color = n.depth === 0 ? "#ffffff" : "#f1f5f9";
+      el.onclick = (e) => { e.stopPropagation(); selectNode(n.id); };
+      labelsLayer.appendChild(el);
+
+      n.mesh = mesh;
+      n.glow = glow;
+      n.labelEl = el;
+    });
+
+    // 弯曲发光星丝连线与流动脉冲光点
+    const edgeObjects = edges.map((e, i) => {
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute("position", new THREE.BufferAttribute(new Float32Array(25 * 3), 3));
+      const mat = new THREE.LineBasicMaterial({
+        color: new THREE.Color(e.color), transparent: true, opacity: 0.28,
+        blending: THREE.AdditiveBlending
+      });
+      const line = new THREE.Line(geo, mat);
+      scene.add(line);
+
+      const spark = new THREE.Mesh(
+        new THREE.SphereGeometry(0.16, 8, 8),
+        new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0 })
+      );
+      scene.add(spark);
+
+      return { ...e, line, geo, mat, spark, t: (i * 0.13) % 1 };
+    });
+
+    function updateEdgeCurves(time) {
+      const p0 = new THREE.Vector3(), p1 = new THREE.Vector3(), mid = new THREE.Vector3(), pt = new THREE.Vector3();
+      edgeObjects.forEach(e => {
+        const a = nodeById.get(e.from);
+        const b = nodeById.get(e.to);
+        p0.copy(a.currentPos);
+        p1.copy(b.currentPos);
+        mid.copy(p0).lerp(p1, 0.5);
+        const dist = p0.distanceTo(p1);
+        mid.y += Math.min(3.5, dist * 0.14);
+
+        const attr = e.geo.attributes.position;
+        for (let i = 0; i <= 24; i++) {
+          const u = i / 24;
+          const inv = 1 - u;
+          pt.set(
+            inv * inv * p0.x + 2 * inv * u * mid.x + u * u * p1.x,
+            inv * inv * p0.y + 2 * inv * u * mid.y + u * u * p1.y,
+            inv * inv * p0.z + 2 * inv * u * mid.z + u * u * p1.z
+          );
+          attr.setXYZ(i, pt.x, pt.y, pt.z);
+        }
+        attr.needsUpdate = true;
+
+        const isActive = activeSet && activeSet.has(e.from) && activeSet.has(e.to);
+        if (isActive) {
+          e.mat.opacity = 0.88;
+          e.t = (e.t + 0.012) % 1;
+          const u = e.t, inv = 1 - u;
+          e.spark.position.set(
+            inv * inv * p0.x + 2 * inv * u * mid.x + u * u * p1.x,
+            inv * inv * p0.y + 2 * inv * u * mid.y + u * u * p1.y,
+            inv * inv * p0.z + 2 * inv * u * mid.z + u * u * p1.z
+          );
+          e.spark.material.opacity = 0.95;
+        } else {
+          e.mat.opacity = activeSet ? 0.07 : 0.28;
+          e.spark.material.opacity = 0;
+        }
+      });
+    }
+
+    // =========================================================================
+    // 5. 交互状态、分支聚光灯与悬浮详情卡片
+    // =========================================================================
+    let selectedId = null;
+    let activeSet = null;
+    let showAllLeaves = false;
+    let targetCamPos = null;
+    let targetLookAt = null;
+
+    function selectNode(id, fly = true) {
+      selectedId = id;
+      const n = nodeById.get(id);
+      if (!n) return;
+
+      activeSet = new Set([id, ...getAncestorIds(id), ...getDescendantIds(id)]);
+      nodes.forEach(item => {
+        const hit = activeSet.has(item.id);
+        item.mesh.material.opacity = hit ? 1.0 : 0.16;
+        item.glow.material.opacity = hit ? (item.depth === 0 ? 0.95 : 0.72) : 0.06;
+        item.labelEl.classList.toggle("selected", item.id === id);
+      });
+
+      if (fly) {
+        const offsetDist = n.depth === 0 ? 52 : (n.depth === 1 ? 30 : 20);
+        const dir = n.targetPos.lengthSq() > 0.1 ? n.targetPos.clone().normalize() : new THREE.Vector3(0, 0.3, 1);
+        targetLookAt = n.targetPos.clone();
+        targetCamPos = n.targetPos.clone().add(dir.multiplyScalar(offsetDist * 0.55)).add(new THREE.Vector3(0, offsetDist * 0.42, offsetDist * 0.65));
+      }
+
+      renderDetailCard(n);
+      document.getElementById("detail-card").classList.remove("translate-x-[420px]");
+    }
+
+    function clearSelection() {
+      selectedId = null;
+      activeSet = null;
+      nodes.forEach(item => {
+        item.mesh.material.opacity = 0.96;
+        item.glow.material.opacity = item.depth === 0 ? 0.9 : 0.55;
+        item.labelEl.classList.remove("selected");
+      });
+      document.getElementById("detail-card").classList.add("translate-x-[420px]");
+    }
+
+    function renderDetailCard(n) {
+      const chain = [];
+      let cur = n;
+      while (cur) { chain.unshift(cur); cur = cur.parentId ? nodeById.get(cur.parentId) : null; }
+
+      const bc = document.getElementById("card-breadcrumb");
+      bc.innerHTML = chain.map((c, i) => `
+        <button data-bc="${c.id}" class="hover:text-sky-300 cursor-pointer ${i === chain.length - 1 ? "text-slate-200 font-medium" : ""}">${c.label}</button>
+        ${i < chain.length - 1 ? `<span class="text-slate-600">/</span>` : ""}
+      `).join("");
+      bc.querySelectorAll("button").forEach(b => b.onclick = () => selectNode(b.dataset.bc));
+
+      document.getElementById("card-dot").style.background = n.color;
+      document.getElementById("card-dot").style.boxShadow = `0 0 10px ${n.color}`;
+      document.getElementById("card-title").textContent = n.label;
+      document.getElementById("card-desc").textContent = n.desc || "该节点属于 LangChain 生态包参数/成员节点。";
+
+      const codeWrap = document.getElementById("card-code-wrap");
+      if (n.code) {
+        codeWrap.classList.remove("hidden");
+        document.getElementById("card-code").textContent = n.code;
+      } else {
+        codeWrap.classList.add("hidden");
+      }
+
+      const childWrap = document.getElementById("card-children-wrap");
+      const childBox = document.getElementById("card-children");
+      if (n.childIds.length) {
+        childWrap.classList.remove("hidden");
+        document.getElementById("card-children-title").textContent = `子节点 / 参数 (${n.childIds.length})`;
+        childBox.innerHTML = n.childIds.map(cid => {
+          const cn = nodeById.get(cid);
+          return `<button data-cid="${cid}" class="px-2.5 py-1 rounded-full text-[11px] font-mono bg-slate-900/90 border border-slate-700 hover:border-sky-400 text-slate-200 hover:text-white transition cursor-pointer">${cn.label}</button>`;
+        }).join("");
+        childBox.querySelectorAll("button").forEach(b => b.onclick = () => selectNode(b.dataset.cid));
+      } else {
+        childWrap.classList.add("hidden");
+      }
+
+      const parentWrap = document.getElementById("card-parent-wrap");
+      if (n.parentId) {
+        parentWrap.classList.remove("hidden");
+        document.getElementById("card-parent-btn").onclick = () => selectNode(n.parentId);
+      } else {
+        parentWrap.classList.add("hidden");
+      }
+    }
+
+    // 搜索过滤与瞬移
+    const searchInput = document.getElementById("search-input");
+    const searchClear = document.getElementById("search-clear");
+    const searchResults = document.getElementById("search-results");
+
+    searchInput.addEventListener("input", () => {
+      const q = searchInput.value.trim().toLowerCase();
+      searchClear.classList.toggle("hidden", !q);
+      if (!q) { searchResults.classList.add("hidden"); return; }
+
+      const matches = nodes.filter(n => n.label.toLowerCase().includes(q) || n.desc.toLowerCase().includes(q)).slice(0, 14);
+      searchResults.classList.remove("hidden");
+      searchResults.innerHTML = matches.length
+        ? matches.map(m => `
+            <button data-mid="${m.id}" class="w-full text-left px-3 py-1.5 rounded-xl hover:bg-slate-800/85 flex items-center justify-between gap-2 cursor-pointer">
+              <span class="flex items-center gap-2 truncate">
+                <span class="w-2 h-2 rounded-full shrink-0" style="background:${m.color}"></span>
+                <span class="font-mono text-[11px] text-slate-100 truncate">${m.label}</span>
+              </span>
+              <span class="text-[9.5px] text-slate-400 shrink-0">${m.isLeaf ? "参数" : "模块"}</span>
+            </button>`).join("")
+        : `<div class="px-3 py-2 text-slate-400 text-center">未找到匹配项</div>`;
+
+      searchResults.querySelectorAll("button").forEach(b => {
+        b.onclick = () => {
+          selectNode(b.dataset.mid);
+          searchResults.classList.add("hidden");
+        };
+      });
+    });
+
+    searchClear.onclick = () => {
+      searchInput.value = "";
+      searchClear.classList.add("hidden");
+      searchResults.classList.add("hidden");
+    };
+
+    // 底部胶囊 Dock 按钮
+    document.querySelectorAll(".layout-btn").forEach(btn => {
+      btn.onclick = () => setLayout(btn.dataset.layout);
+    });
+
+    document.getElementById("btn-toggle-leaves").onclick = (e) => {
+      showAllLeaves = !showAllLeaves;
+      e.currentTarget.classList.toggle("active", showAllLeaves);
+    };
+
+    document.getElementById("btn-toggle-rotate").onclick = (e) => {
+      controls.autoRotate = !controls.autoRotate;
+      e.currentTarget.classList.toggle("active", controls.autoRotate);
+    };
+
+    document.getElementById("btn-reset-view").onclick = () => {
+      clearSelection();
+      targetLookAt = DEFAULT_TARGET.clone();
+      targetCamPos = DEFAULT_CAM_POS.clone();
+    };
+
+    document.getElementById("card-close").onclick = clearSelection;
+
+    // 3D 点击拾取
+    const raycaster = new THREE.Raycaster();
+    const pointer = new THREE.Vector2();
+    let downPos = { x: 0, y: 0 };
+    renderer.domElement.addEventListener("pointerdown", e => {
+      downPos = { x: e.clientX, y: e.clientY };
+      targetCamPos = null; targetLookAt = null;
+    });
+    renderer.domElement.addEventListener("pointerup", e => {
+      if (Math.hypot(e.clientX - downPos.x, e.clientY - downPos.y) > 6) return;
+      pointer.x = (e.clientX / window.innerWidth) * 2 - 1;
+      pointer.y = -(e.clientY / window.innerHeight) * 2 + 1;
+      raycaster.setFromCamera(pointer, camera);
+      const hits = raycaster.intersectObjects(pickableMeshes);
+      if (hits.length) selectNode(hits[0].object.userData.nodeId);
+      else clearSelection();
+    });
+
+    window.addEventListener("resize", () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    // =========================================================================
+    // 6. 动画循环 + 高清 3D→2D HTML 标签投影与智能 LOD 裁剪
+    // =========================================================================
+    const proj = new THREE.Vector3();
+    const clock = new THREE.Clock();
+
+    function animate() {
+      requestAnimationFrame(animate);
+      const dt = Math.min(clock.getDelta(), 0.08);
+      const t = clock.elapsedTime;
+
+      if (targetCamPos && targetLookAt) {
+        camera.position.lerp(targetCamPos, Math.min(1, dt * 4.5));
+        controls.target.lerp(targetLookAt, Math.min(1, dt * 4.5));
+        if (camera.position.distanceTo(targetCamPos) < 0.15) {
+          targetCamPos = null; targetLookAt = null;
+        }
+      }
+      controls.update();
+      stars.rotation.y += dt * 0.015;
+
+      // 平滑插值到目标布局坐标
+      const lerpAmt = Math.min(1, dt * 5.2);
+      const w = window.innerWidth, h = window.innerHeight;
+
+      nodes.forEach(n => {
+        n.currentPos.lerp(n.targetPos, lerpAmt);
+        n.mesh.position.copy(n.currentPos);
+        n.glow.position.copy(n.currentPos);
+
+        // 投影到屏幕坐标
+        proj.copy(n.currentPos).project(camera);
+        const inFront = proj.z < 1 && proj.x > -1.08 && proj.x < 1.08 && proj.y > -1.08 && proj.y < 1.08;
+        const dist = camera.position.distanceTo(n.currentPos);
+
+        // 智能 LOD：概览保持干净，靠近或选中分支时自动显示叶子参数
+        let visible = inFront;
+        if (visible) {
+          if (activeSet) {
+            visible = activeSet.has(n.id) || n.depth <= 1;
+          } else if (n.depth >= 3) {
+            visible = showAllLeaves || dist < 28;
+          } else if (n.depth === 2) {
+            visible = dist < 76;
+          }
+        }
+
+        if (visible) {
+          const sx = (proj.x * 0.5 + 0.5) * w;
+          const sy = (-proj.y * 0.5 + 0.5) * h;
+          n.labelEl.style.transform = `translate3d(${sx}px, ${sy}px, 0) translate(-50%, -145%)`;
+          n.labelEl.style.opacity = activeSet && !activeSet.has(n.id) ? "0.28" : "1";
+        } else {
+          n.labelEl.style.opacity = "0";
+          n.labelEl.style.pointerEvents = "none";
+          return;
+        }
+        n.labelEl.style.pointerEvents = "auto";
+      });
+
+      updateEdgeCurves(t);
+      renderer.render(scene, camera);
+    }
+
+    window.onload = function () {
+      animate();
+    };
+  </script>
+</body>
+</html>
