@@ -1,0 +1,198 @@
+/**
+ * 大数据 3D 知识沙盘场景
+ * 组织主线：一条数据的处理之旅 —— 采集 → 存储(HDFS) → 计算(批/流) → 调度 → 服务/OLAP
+ * 数据来源：5-bigdata 目录笔记（Flink / Spark / Hadoop）
+ */
+export const BIGDATA_SCENE = {
+  meta: {
+    id: 'bigdata-core',
+    title: '大数据计算引擎全景',
+    subtitle: '数据采集 / HDFS / MapReduce / Spark / Flink / 调度 / OLAP',
+  },
+  zones: [
+    { id: 'z_ingest', name: '① 数据采集层', x: -15.0, z: -2.4, w: 4.6, d: 8.4, color: '#22c55e' },
+    { id: 'z_store', name: '② 存储层', x: -5.8, z: -3.0, w: 10.4, d: 9.2, color: '#16a34a' },
+    { id: 'z_compute', name: '③ 计算引擎层', x: 5.8, z: -3.0, w: 9.4, d: 9.2, color: '#38bdf8' },
+    { id: 'z_serve', name: '④ 调度与服务层', x: 0.0, z: 6.3, w: 18.0, d: 5.6, color: '#a855f7' },
+  ],
+  nodes: [
+    {
+      id: 'source', name: '数据源 Source', zone: 'z_ingest', pos: [-15.0, 1.0, -2.4],
+      modelType: 'holo_screen', color: '#22c55e', protocol: '日志 / 埋点 / 业务库',
+      metaphor: '各种原材料产地',
+      role: '大数据处理的数据来源：用户行为日志、业务数据库（CDC）、传感器数据、第三方数据。数据规模大、产生快、类型杂。',
+      params: '日志埋点 · CDC · 消息队列',
+      pitfalls: '数据源 schema 变更要能兼容；采集要保证不丢不重，为后续计算打基础。',
+      voiceText: '数据源提供日志、埋点、业务库变更等原始数据。',
+    },
+    {
+      id: 'kafka', name: '数据缓冲 Kafka', zone: 'z_ingest', pos: [-12.0, 1.0, -5.2],
+      modelType: 'turbine_ring', color: '#0ea5e9', protocol: '削峰填谷 / 数据总线',
+      metaphor: '连接产地和工厂的传送带',
+      role: 'Kafka 作为数据总线缓冲采集的数据，削峰填谷、解耦生产与消费。下游 Spark/Flink 从 Topic 订阅数据，支持回放。',
+      params: 'Topic · 分区 · 消费者组 · 保留策略',
+      pitfalls: '分区数决定消费并行度；数据保留期要够长以支持回溯重算。',
+      voiceText: 'Kafka作为数据总线缓冲数据，解耦采集与计算。',
+    },
+    {
+      id: 'hdfs', name: 'HDFS 分布式存储', zone: 'z_store', pos: [-8.0, 1.05, -5.2],
+      modelType: 'disk_stack', color: '#16a34a', protocol: 'NameNode / DataNode / 分块',
+      metaphor: '超大的分布式仓库',
+      role: 'HDFS 把大文件切块（默认 128MB）分散存到多台 DataNode，NameNode 管理元数据。通过多副本实现容错，适合高吞吐批量读写。',
+      params: 'block 128MB · 副本数 3 · NameNode/DataNode',
+      pitfalls: 'NameNode 是单点（HA 方案解决）；HDFS 适合大文件批处理，不适合大量小文件与随机读写。',
+      voiceText: 'HDFS把大文件分块存储，靠多副本容错，适合批处理。',
+      subModules: [
+        { id: 'h-block', name: '分块与副本', role: '分布式存储', detail: '文件切成 block 分散存到不同 DataNode，每块默认 3 副本防故障。', params: 'dfs.blocksize', color: '#86efac', offset: [-1.5, 2.3, -0.8] },
+      ],
+    },
+    {
+      id: 'metastore', name: '元数据 Metastore', zone: 'z_store', pos: [-4.0, 1.0, -5.2],
+      modelType: 'chip_router', color: '#4ade80', protocol: 'Hive Metastore / Catalog',
+      metaphor: '仓库的货物清单',
+      role: 'Metastore 管理表结构、分区、位置等元数据，让 Spark/Hive/Flink 能统一读写同一份数据。是数据湖/湖仓的元数据核心。',
+      params: 'database/table/partition · catalog',
+      pitfalls: '元数据与实际数据不一致会导致查询错误；分区过多会给 Metastore 带来压力。',
+      voiceText: 'Metastore管理表和分区元数据，让各引擎统一访问数据。',
+    },
+    {
+      id: 'mapreduce', name: 'MapReduce', zone: 'z_store', pos: [-5.8, 1.0, -0.6],
+      modelType: 'glass_pod', color: '#65a30d', protocol: 'Map → Shuffle → Reduce',
+      metaphor: '分组统计的手工流水线',
+      role: 'MapReduce 是 Hadoop 的批处理计算模型：Map 阶段并行处理并输出键值对，Shuffle 按 key 聚合，Reduce 阶段汇总结果。稳定但较慢（中间结果落磁盘）。',
+      params: 'Mapper · Shuffle · Reducer',
+      pitfalls: 'Shuffle 是性能瓶颈（大量磁盘 IO 和网络传输）；数据倾斜会让某些 Reduce 特别慢。',
+      voiceText: 'MapReduce用Map-Shuffle-Reduce做批处理，稳定但较慢。',
+    },
+    {
+      id: 'spark', name: 'Spark 批计算', zone: 'z_compute', pos: [4.0, 1.05, -5.2],
+      modelType: 'crystal_core', color: '#f97316', protocol: 'RDD / DataFrame / 内存计算',
+      metaphor: '用内存加速的高效工厂',
+      role: 'Spark 用 RDD/DataFrame 抽象做内存计算，比 MapReduce 快很多。支持批处理、SQL、机器学习（MLlib）、图计算，DAG 调度优化执行。',
+      params: 'RDD · DataFrame · Spark SQL · DAG · 缓存',
+      pitfalls: '内存不足会 spill 到磁盘；数据倾斜、shuffle 是常见性能问题；合理分区与缓存很关键。',
+      voiceText: 'Spark用内存计算和DAG调度，比MapReduce快很多。',
+      subModules: [
+        { id: 's-rdd', name: 'RDD', role: '弹性分布式数据集', detail: '不可变、可分区、可并行的数据集，通过血缘（lineage）实现容错。', params: 'lineage / 宽窄依赖', color: '#fdba74', offset: [-1.5, 2.3, -0.8] },
+        { id: 's-sql', name: 'Spark SQL', role: '结构化查询', detail: '用 DataFrame/Dataset 做结构化计算，Catalyst 优化器生成高效执行计划。', params: 'Catalyst / Tungsten', color: '#f97316', offset: [1.5, 2.3, -0.8] },
+      ],
+    },
+    {
+      id: 'flink', name: 'Flink 流计算', zone: 'z_compute', pos: [8.6, 1.0, -5.2],
+      modelType: 'turbine_ring', color: '#0ea5e9', protocol: '真实流 / 事件时间 / 状态',
+      metaphor: '流水线实时加工',
+      role: 'Flink 是真正的流处理引擎，把批看作流的特例。支持事件时间、水位线（watermark）处理乱序，有状态计算与精确一次（exactly-once）语义。',
+      params: 'DataStream · event time · watermark · checkpoint',
+      pitfalls: '乱序数据要用 watermark 权衡延迟与正确性；状态管理与 checkpoint 影响性能与恢复。',
+      voiceText: 'Flink是真正的流计算，用事件时间和水位线处理乱序。',
+      subModules: [
+        { id: 'f-wm', name: 'Watermark', role: '处理乱序', detail: '水位线表示事件时间进展，容忍一定程度的迟到数据，平衡延迟与正确性。', params: 'allowedLateness', color: '#7dd3fc', offset: [-1.5, 2.3, -0.8] },
+        { id: 'f-ck', name: 'Checkpoint', role: '容错恢复', detail: '定期快照状态，故障时可恢复到一致状态，配合两阶段提交实现 exactly-once。', params: 'checkpoint / savepoint', color: '#38bdf8', offset: [1.5, 2.3, -0.8] },
+      ],
+    },
+    {
+      id: 'flinksql', name: 'Flink SQL / 表', zone: 'z_compute', pos: [6.2, 1.0, -0.6],
+      modelType: 'holo_screen', color: '#22d3ee', protocol: '流批一体 Table API',
+      metaphor: '用SQL操作实时数据流',
+      role: 'Flink SQL 让用户用 SQL 写流处理任务，流批一体（同一 SQL 可跑在流或批上），动态表与连续查询是核心概念。',
+      params: 'Dynamic Table · Continuous Query · CDC',
+      pitfalls: '流表与批表语义差异（如 join、聚合）要理解；无界流上的聚合需要状态与窗口。',
+      voiceText: 'Flink SQL用SQL做流批一体计算，核心是动态表。',
+    },
+    {
+      id: 'schedule', name: '任务调度', zone: 'z_serve', pos: [-6.0, 1.0, 6.3],
+      modelType: 'chip_router', color: '#a855f7', protocol: 'DolphinScheduler / Airflow',
+      metaphor: '工厂的排班调度员',
+      role: '调度系统按 DAG 依赖定时触发计算任务，管理重试、告警、补数。离线数仓的 ETL 任务依赖调度编排。',
+      params: 'DAG · cron · 依赖 · 重试告警',
+      pitfalls: '任务依赖要避免循环；补数与重跑要幂等，防止数据重复写入。',
+      voiceText: '调度系统按DAG依赖编排定时任务，管理重试告警。',
+    },
+    {
+      id: 'olap', name: 'OLAP 引擎', zone: 'z_serve', pos: [-1.5, 1.0, 6.3],
+      modelType: 'crystal_core', color: '#c084fc', protocol: 'ClickHouse / Doris / Druid',
+      metaphor: '快速 answering 的分析柜台',
+      role: 'OLAP 引擎用列式存储、向量化执行、预聚合等技术支撑海量数据的交互式分析查询，把计算结果以亚秒级返回给 BI 与报表。',
+      params: '列式存储 · 向量化 · 预聚合 · MPP',
+      pitfalls: 'OLAP 与 OLTP 场景不同，别用 OLAP 做事务；建模方式（星型/宽表）影响查询性能。',
+      voiceText: 'OLAP引擎用列存和向量化支撑交互式分析查询。',
+    },
+    {
+      id: 'bi', name: '数据应用 BI', zone: 'z_serve', pos: [4.5, 1.0, 6.3],
+      modelType: 'holo_screen', color: '#818cf8', protocol: '报表 / 大屏 / 推荐',
+      metaphor: '把结果展示给决策者',
+      role: '数据最终服务于业务：报表、可视化大屏、推荐系统、风控模型。数据价值通过应用层体现。',
+      params: 'BI 报表 · 大屏 · 推荐 · 特征',
+      pitfalls: '指标口径要统一（避免数出多门）；数据质量直接决定应用效果。',
+      voiceText: '数据最终以报表、大屏、推荐等形式服务业务决策。',
+    },
+  ],
+  edges: [
+    ['source', 'kafka', '#22c55e'],
+    ['kafka', 'hdfs', '#0ea5e9'],
+    ['hdfs', 'metastore', '#16a34a'],
+    ['metastore', 'mapreduce', '#65a30d'],
+    ['metastore', 'spark', '#f97316'],
+    ['kafka', 'flink', '#38bdf8'],
+    ['flink', 'flinksql', '#22d3ee'],
+    ['spark', 'schedule', '#a855f7'],
+    ['flink', 'olap', '#c084fc'],
+    ['olap', 'bi', '#818cf8'],
+  ],
+  scenarios: [
+    {
+      id: 'bd-v1', name: 'v1.0 离线批处理链路',
+      aiSummary: '演示数据从采集、入湖存储到 Spark 批处理、调度、最终写入 OLAP 与报表的完整离线链路。',
+      steps: [
+        { from: 'source', to: 'kafka', badge: '① 采集', title: '1. 数据接入总线', desc: '日志与 CDC 数据进入 Kafka 缓冲，削峰填谷。', voice: '数据接入Kafka缓冲。' },
+        { from: 'kafka', to: 'hdfs', badge: '② 入湖', title: '2. 落入 HDFS 数据湖', desc: '数据按分区写入 HDFS，Metastore 登记元数据供计算引擎访问。', voice: '数据落入HDFS数据湖。' },
+        { from: 'hdfs', to: 'spark', badge: '③ 计算', title: '3. Spark 批处理计算', desc: 'Spark SQL 读表做清洗聚合，内存计算加速，结果写回存储。', voice: 'Spark做批量计算。' },
+        { from: 'spark', to: 'olap', badge: '④ 服务', title: '4. 写入 OLAP 供查询', desc: '计算结果写入 OLAP 引擎，支撑 BI 报表交互式查询。', voice: '结果写入OLAP供分析。' },
+      ],
+    },
+    {
+      id: 'bd-v2', name: 'v2.0 实时流处理链路',
+      aiSummary: '演示 Flink 从 Kafka 消费实时数据、用事件时间处理乱序、状态计算并输出到 OLAP 的实时链路。',
+      steps: [
+        { from: 'kafka', to: 'flink', badge: '① 消费', title: '1. Flink 消费实时流', desc: 'Flink 从 Kafka Topic 持续消费事件，按分区并行处理。', voice: 'Flink消费实时数据流。' },
+        { from: 'flink', to: 'flink', badge: '② 时间', title: '2. 事件时间与水位线', desc: '用 event time 与 watermark 处理乱序事件，开窗做聚合。', voice: '用事件时间处理乱序。' },
+        { from: 'flink', to: 'flink', badge: '③ 状态', title: '3. 状态与 Checkpoint', desc: '有状态计算靠 checkpoint 容错，实现 exactly-once。', voice: '用checkpoint保证状态容错。' },
+        { from: 'flink', to: 'bi', badge: '④ 输出', title: '4. 实时写入与大屏', desc: '结果实时写入 OLAP，驱动实时大屏与监控告警。', voice: '实时结果驱动大屏展示。' },
+      ],
+    },
+    {
+      id: 'bd-v3', name: 'v3.0 批流一体趋势',
+      aiSummary: '演示同一份数据如何同时支撑离线与实时链路（Lambda 到 Kappa 的演进）。',
+      steps: [
+        { from: 'kafka', to: 'spark', badge: '① 批', title: '1. 离线链路（批）', desc: 'Spark 定期批量计算全量数据，保证准确与可回溯。', voice: '离线链路批量计算。' },
+        { from: 'kafka', to: 'flink', badge: '② 流', title: '2. 实时链路（流）', desc: 'Flink 实时计算增量数据，保证低延迟。', voice: '实时链路低延迟计算。' },
+        { from: 'flink', to: 'flinksql', badge: '③ 一体', title: '3. 流批一体', desc: 'Flink SQL 同一套逻辑跑批和流，Kappa 架构简化双链路维护。', voice: '流批一体简化架构。' },
+      ],
+    },
+  ],
+  cheatsheet: [
+    { title: '批 vs 流', headers: ['维度', '批处理', '流处理'], rows: [
+      ['数据', '有界、静态', '无界、持续'],
+      ['引擎', 'Spark / MapReduce', 'Flink'],
+      ['延迟', '分钟~小时', '毫秒~秒'],
+      ['时间语义', '处理时间', '事件时间 + watermark'],
+    ] },
+    { title: '核心组件职责', headers: ['组件', '职责'], rows: [
+      ['Kafka', '数据总线、削峰填谷'],
+      ['HDFS', '分布式存储'],
+      ['Metastore', '元数据管理'],
+      ['Spark', '内存批计算'],
+      ['Flink', '流批一体计算'],
+      ['OLAP', '交互式分析'],
+    ] },
+    { title: '易混概念', text: 'Flink 是真流处理，Spark 本质是批（微批模拟流）。事件时间是数据产生时间，处理时间是系统处理时间，乱序要用 watermark。MapReduce 中间结果落磁盘所以慢，Spark 走内存更快。' },
+  ],
+  quizzes: [
+    { q: '1. 处理乱序事件主要靠什么？', opts: ['加大批次', '事件时间 + Watermark'], ans: 1, highlightNodeId: 'flink', exp: 'Flink 用事件时间和水位线在处理延迟与乱序正确性间平衡。' },
+    { q: '2. Spark 比 MapReduce 快的主要原因是？', opts: ['语言不同', '基于内存计算、DAG 优化'], ans: 1, highlightNodeId: 'spark', exp: 'Spark 用内存计算和 DAG 调度避免 MapReduce 频繁落磁盘。' },
+    { q: '3. exactly-once 在 Flink 中靠什么实现？', opts: ['重试', 'Checkpoint + 两阶段提交'], ans: 1, highlightNodeId: 'flink', exp: 'Flink 用 checkpoint 快照状态和两阶段提交实现精确一次。' },
+    { q: '4. OLAP 引擎的典型特征是？', opts: ['行式存储、强事务', '列式存储、向量化、MPP'], ans: 1, highlightNodeId: 'olap', exp: 'OLAP 用列存、向量化执行和 MPP 支撑交互式分析，不适合事务。' },
+  ],
+}
+
+export default BIGDATA_SCENE
