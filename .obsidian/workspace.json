@@ -245,8 +245,7 @@
       }
     ],
     "direction": "horizontal",
-    "width": 768.3984375,
-    "collapsed": true
+    "width": 768.3984375
   },
   "left-ribbon": {
     "hiddenItems": {
@@ -271,6 +270,7 @@
   },
   "active": "e7a7b303c61786dc",
   "lastOpenFiles": [
+    "18-LangChain/langchain.excalidraw.md",
     "6-ai/LLM大模型Agent应用开发实战课程/05-第39章起 RAG企业知识库/RAG.excalidraw.md",
     "14-AI agent/1-LangChain/3-RAG进阶.vector.drawio",
     "14-AI agent/1-LangChain/4-生产化改造.vector.drawio",
@@ -286,7 +286,6 @@
     "deliberate-vue/dist/assets/LangChainApiView-CakvCENN.js",
     "deliberate-vue/dist/assets/K8sSandbox3D-B-UCQ3Qx.js",
     "deliberate-vue/dist/assets/K8sView-DOvCdqoz.js",
-    "18-LangChain/langchain.excalidraw.md",
     "18-LangChain/Markdown 图像_8.md",
     "18-LangChain/Markdown 图像_0.md",
     "18-LangChain/Markdown 图像_2.md",
