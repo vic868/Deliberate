@@ -161,7 +161,7 @@
             "state": {
               "type": "outline",
               "state": {
-                "file": "9-k8s/k8s-port-metaphor-detailed.drawio",
+                "file": "6-ai/LLM大模型Agent应用开发实战课程/03-第20-28章 LangChain/langchain_api.md",
                 "followCursor": false,
                 "showSearch": false,
                 "searchQuery": ""
@@ -243,7 +243,7 @@
             }
           }
         ],
-        "currentTab": 11
+        "currentTab": 4
       }
     ],
     "direction": "horizontal",
@@ -270,7 +270,7 @@
       "templater-obsidian:Templater": false
     }
   },
-  "active": "e7a7b303c61786dc",
+  "active": "ecf36b4732fa4f93",
   "lastOpenFiles": [
     "6-ai/LLM大模型Agent应用开发实战课程/05-第39章起 RAG企业知识库/RAG 项目架构分层图.excalidraw.md",
     "6-ai/LLM大模型Agent应用开发实战课程/05-第39章起 RAG企业知识库/RAG 开发指南（uv + FastAPI 面向开发）.md",
