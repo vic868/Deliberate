@@ -1,0 +1,1120 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LangChain · LangGraph · DeepAgents 核心类继承与 3D MRO 探针</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
+      background: radial-gradient(circle at 45% 35%, #111f3d 0%, #070d1b 58%, #03060d 100%);
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+      color: #e2e8f0;
+      user-select: none;
+    }
+    .font-mono-code {
+      font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+    #canvas-container { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 1; }
+    #labels-layer { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 2; pointer-events: none; overflow: hidden; }
+
+    .glass-panel {
+      background: rgba(8, 14, 28, 0.84);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid rgba(148, 163, 184, 0.22);
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.56), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+    }
+
+    /* 3D 投影高清悬浮节点标签 */
+    .node-badge {
+      position: absolute;
+      left: 0; top: 0;
+      transform: translate(-50%, -115%);
+      pointer-events: auto;
+      cursor: pointer;
+      padding: 5px 10px;
+      border-radius: 12px;
+      background: rgba(7, 13, 27, 0.86);
+      border: 1px solid rgba(148, 163, 184, 0.32);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      box-shadow: 0 8px 22px rgba(0, 0, 0, 0.52);
+      transition: border-color 0.2s, box-shadow 0.2s, background 0.2s, opacity 0.25s;
+      min-width: 146px;
+      max-width: 220px;
+    }
+    .node-badge:hover {
+      background: rgba(15, 23, 42, 0.96);
+      border-color: #38bdf8;
+      z-index: 30;
+    }
+    .node-badge.selected {
+      background: rgba(15, 23, 42, 0.98);
+      border-color: #ffffff;
+      box-shadow: 0 0 22px rgba(56, 189, 248, 0.6);
+      z-index: 40;
+    }
+    .node-badge.dimmed {
+      opacity: 0.22 !important;
+    }
+    .node-badge.mro-traversing {
+      border-color: #fbbf24 !important;
+      box-shadow: 0 0 24px rgba(251, 191, 36, 0.78) !important;
+      z-index: 45;
+    }
+    .node-badge.mro-hit {
+      border-color: #34d399 !important;
+      background: rgba(6, 46, 32, 0.95) !important;
+      box-shadow: 0 0 28px rgba(52, 211, 153, 0.88) !important;
+      z-index: 50;
+    }
+
+    .pill-btn {
+      border: 1px solid rgba(148, 163, 184, 0.24);
+      background: rgba(15, 23, 42, 0.78);
+      color: #cbd5e1;
+      transition: all 0.18s ease;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .pill-btn:hover { background: rgba(30, 41, 59, 0.95); color: #fff; border-color: rgba(148, 163, 184, 0.45); }
+    .pill-btn.active {
+      background: linear-gradient(90deg, rgba(14, 165, 233, 0.3), rgba(99, 102, 241, 0.3));
+      border-color: rgba(56, 189, 248, 0.75);
+      color: #fff;
+      box-shadow: 0 0 14px rgba(56, 189, 248, 0.28);
+    }
+
+    .mro-btn {
+      border: 1px solid rgba(148, 163, 184, 0.24);
+      background: rgba(15, 23, 42, 0.86);
+      color: #e2e8f0;
+      transition: all 0.18s ease;
+      cursor: pointer;
+    }
+    .mro-btn:hover {
+      border-color: #38bdf8;
+      background: rgba(14, 165, 233, 0.2);
+      transform: translateY(-1px);
+    }
+    .mro-btn.active {
+      border-color: #34d399;
+      background: rgba(16, 185, 129, 0.24);
+      color: #ecfdf5;
+      box-shadow: 0 0 14px rgba(16, 185, 129, 0.35);
+    }
+
+    .method-card {
+      border: 1px solid rgba(148, 163, 184, 0.16);
+      background: rgba(15, 23, 42, 0.66);
+      transition: border-color 0.2s, background 0.2s, box-shadow 0.2s;
+    }
+    .method-card:hover {
+      border-color: rgba(148, 163, 184, 0.36);
+      background: rgba(30, 41, 59, 0.74);
+    }
+    .method-card.highlighted {
+      border-color: #34d399;
+      background: rgba(6, 78, 59, 0.38);
+      box-shadow: 0 0 0 1px rgba(52, 211, 153, 0.55), 0 0 18px rgba(16, 185, 129, 0.28);
+    }
+
+    pre, code, input { user-select: text; }
+    ::-webkit-scrollbar { width: 5px; height: 5px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(100, 116, 139, 0.45); border-radius: 999px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(148, 163, 184, 0.75); }
+  </style>
+</head>
+<body>
+  <!-- Three.js 3D 渲染画布 -->
+  <div id="canvas-container"></div>
+  <!-- 高清 3D→2D 投影 HTML 标签层 -->
+  <div id="labels-layer"></div>
+
+  <!-- 顶部悬浮导航栏 -->
+  <header class="fixed top-3 left-3 right-3 z-30 flex flex-wrap items-center justify-between gap-2 pointer-events-none">
+    <div class="glass-panel rounded-2xl px-3.5 py-2 flex items-center gap-3 pointer-events-auto">
+      <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-sky-400 via-purple-500 to-emerald-400 flex items-center justify-center font-bold text-[11px] text-slate-950 shadow-[0_0_16px_rgba(56,189,248,0.5)]">
+        UML
+      </div>
+      <div>
+        <h1 class="text-xs sm:text-sm font-bold text-white tracking-tight leading-tight">LangChain · LangGraph · DeepAgents 核心类继承与 3D MRO 探针</h1>
+        <p class="text-[10.5px] text-slate-400 leading-tight mt-0.5">18 核心节点 · 实线继承 (is-a) / 虚线工厂与依赖 (uses/returns) · 实时方法查找追踪</p>
+      </div>
+    </div>
+
+    <div class="flex flex-wrap items-center gap-2 pointer-events-auto">
+      <!-- 领域聚焦 Tabs -->
+      <div class="glass-panel rounded-2xl p-1 flex items-center gap-1">
+        <button data-domain="all" type="button" class="pill-btn domain-btn active px-2.5 py-1.5 rounded-xl text-[11px] font-medium">全景 (All)</button>
+        <button data-domain="langchain" type="button" class="pill-btn domain-btn px-2.5 py-1.5 rounded-xl text-[11px] font-medium">LangChain 核心</button>
+        <button data-domain="langgraph" type="button" class="pill-btn domain-btn px-2.5 py-1.5 rounded-xl text-[11px] font-medium">LangGraph 引擎</button>
+        <button data-domain="deepagents" type="button" class="pill-btn domain-btn px-2.5 py-1.5 rounded-xl text-[11px] font-medium">DeepAgents 框架</button>
+      </div>
+
+      <!-- 布局与视角控制 -->
+      <div class="glass-panel rounded-2xl p-1 flex items-center gap-1">
+        <button data-layout="tower" type="button" class="pill-btn layout-btn active px-2.5 py-1.5 rounded-xl text-[11px] font-medium">分层继承塔 (Tower)</button>
+        <button data-layout="helix" type="button" class="pill-btn layout-btn px-2.5 py-1.5 rounded-xl text-[11px] font-medium">立体螺旋环 (Helix)</button>
+        <button id="btn-flip-y" type="button" class="pill-btn active px-2.5 py-1.5 rounded-xl text-[11px] font-medium" title="切换基类在顶/基类在底">⇅ UML 标准 (基类在顶)</button>
+        <button id="btn-reset-cam" type="button" class="pill-btn px-2.5 py-1.5 rounded-xl text-[11px] font-medium">↺ 重置视角</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- MRO 动态解析路径横幅 -->
+  <div id="mro-banner" class="hidden fixed top-20 left-1/2 -translate-x-1/2 z-30 glass-panel rounded-2xl px-4 py-2.5 border border-emerald-400/45 max-w-[92vw]">
+    <div class="flex flex-wrap items-center gap-2 text-xs">
+      <span class="px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 font-semibold text-[10.5px]">3D 探针路径</span>
+      <span id="mro-banner-call" class="font-mono-code text-sky-300 font-semibold"></span>
+      <span class="text-slate-500">⇒</span>
+      <div id="mro-banner-path" class="flex flex-wrap items-center gap-1.5 text-[11px]"></div>
+    </div>
+  </div>
+
+  <!-- 左下角：3D MRO 与调用链探针栏 -->
+  <section class="fixed bottom-3 left-3 z-30 glass-panel rounded-2xl p-3 w-[calc(100vw-24px)] sm:w-[460px] max-w-[94vw]">
+    <div class="flex items-center justify-between gap-2 mb-2">
+      <div class="flex items-center gap-2">
+        <span class="w-2 h-2 rounded-full bg-emerald-400 shadow-[0_0_8px_#34d399]"></span>
+        <span class="text-xs font-semibold text-white">3D MRO 与调用链探针（点击发射能量球）</span>
+      </div>
+      <div class="flex items-center gap-2 text-[10px] text-slate-400">
+        <span class="flex items-center gap-1"><i class="inline-block w-3 h-0.5 bg-sky-400"></i>继承</span>
+        <span class="flex items-center gap-1"><i class="inline-block w-3 h-0.5 border-t border-dashed border-amber-300"></i>依赖/返回</span>
+      </div>
+    </div>
+    <div id="mro-buttons" class="flex flex-wrap gap-1.5">
+      <button data-mro="astream" type="button" class="mro-btn px-2.5 py-1.5 rounded-xl text-[11px] font-mono-code">graph.astream()</button>
+      <button data-mro="with_retry" type="button" class="mro-btn px-2.5 py-1.5 rounded-xl text-[11px] font-mono-code">graph.with_retry()</button>
+      <button data-mro="bind_tools" type="button" class="mro-btn px-2.5 py-1.5 rounded-xl text-[11px] font-mono-code">chat.bind_tools()</button>
+      <button data-mro="aget_tuple" type="button" class="mro-btn px-2.5 py-1.5 rounded-xl text-[11px] font-mono-code">pg_saver.aget_tuple()</button>
+      <button data-mro="create_agent_chain" type="button" class="mro-btn px-2.5 py-1.5 rounded-xl text-[11px] font-mono-code">create_agent() 链路</button>
+      <button data-mro="create_deep_agent_chain" type="button" class="mro-btn px-2.5 py-1.5 rounded-xl text-[11px] font-mono-code">create_deep_agent() 链路</button>
+    </div>
+  </section>
+
+  <!-- 右侧：可折叠检查器抽屉 -->
+  <aside id="inspector-drawer" class="fixed top-[72px] right-3 bottom-3 z-30 w-[340px] sm:w-[420px] max-w-[calc(100vw-24px)] glass-panel rounded-2xl flex flex-col overflow-hidden transition-transform duration-300">
+    <!-- 顶部全局搜索 + 折叠按钮 -->
+    <div class="p-3 border-b border-slate-700/60 space-y-2 bg-slate-900/45">
+      <div class="flex items-center justify-between gap-2">
+        <span class="text-xs font-semibold text-slate-200">类与参数检查器 (Inspector)</span>
+        <button id="btn-collapse-inspector" type="button" class="text-slate-400 hover:text-white text-xs px-2 py-0.5 rounded-lg hover:bg-slate-800 cursor-pointer">收起 ▶</button>
+      </div>
+      <div class="relative">
+        <input id="global-search" type="text" placeholder="全局搜索 18 个类、方法或参数 (如 skills, astream, checkpointer)..." class="w-full rounded-xl bg-slate-950/90 border border-slate-700/80 px-3 py-1.5 text-[11.5px] text-slate-100 placeholder-slate-500 focus:outline-none focus:border-sky-400" />
+        <button id="global-search-clear" type="button" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white text-xs cursor-pointer">✕</button>
+        <div id="global-search-results" class="hidden absolute left-0 right-0 top-9 z-50 glass-panel rounded-xl p-1.5 max-h-64 overflow-y-auto space-y-1 text-xs"></div>
+      </div>
+    </div>
+
+    <!-- 当前选中节点摘要 -->
+    <div id="class-summary" class="p-3.5 border-b border-slate-700/60 space-y-2 bg-slate-950/35"></div>
+
+    <!-- 方法与参数列表 -->
+    <div id="methods-list" class="p-3 overflow-y-auto flex-1 space-y-2"></div>
+  </aside>
+
+  <button id="btn-expand-inspector" type="button" class="hidden fixed top-[72px] right-3 z-30 glass-panel rounded-xl px-3 py-2 text-xs font-semibold text-sky-300 hover:text-white cursor-pointer">
+    ◀ 类与参数检查器
+  </button>
+
+  <script>
+    // =========================================================================
+    // 1. 18 个核心节点数据（4 大支柱：共享基座 / LangChain / LangGraph / DeepAgents）
+    // =========================================================================
+    const NODES = [
+      // Layer 0-1: Shared Foundation
+      {
+        id: "object", name: "object", pkg: "builtins", domain: "shared", kind: "Root Class",
+        color: "#64748b", size: [3.2, 0.72, 2.1],
+        summary: "Python 所有类的终极根基类，提供对象实例化、字符串表示、哈希与相等性判断。",
+        methods: [
+          { name: "__init__", sig: "__init__(self) -> None", desc: "对象默认初始化方法。" },
+          { name: "__repr__", sig: "__repr__(self) -> str", desc: "面向开发者的调试字符串表示。" },
+          { name: "__str__", sig: "__str__(self) -> str", desc: "面向用户的字符串表示。" },
+          { name: "__hash__", sig: "__hash__(self) -> int", desc: "返回对象默认哈希值。" },
+          { name: "__eq__", sig: "__eq__(self, value: object) -> bool", desc: "默认相等性比较。" }
+        ]
+      },
+      {
+        id: "ABC", name: "ABC", pkg: "abc", domain: "shared", kind: "Abstract Base",
+        color: "#94a3b8", size: [3.0, 0.68, 2.0],
+        summary: "抽象基类标记，元类为 ABCMeta，使子类可通过 @abstractmethod 声明接口契约。",
+        methods: [
+          { name: "metaclass", sig: "metaclass = ABCMeta", desc: "支持抽象方法检查与 register() 虚拟子类注册。" }
+        ]
+      },
+      {
+        id: "Runnable", name: "Runnable", pkg: "langchain_core.runnables", domain: "shared", kind: "LCEL 核心接口",
+        color: "#38bdf8", size: [4.2, 0.96, 2.5],
+        summary: "LangChain 与 LangGraph 共同的统一执行与编排基类，提供同步/异步/批量/流式调用及重试降级能力。",
+        methods: [
+          { name: "invoke", sig: "invoke(input, config=None) -> Output", desc: "单次同步执行。" },
+          { name: "ainvoke", sig: "ainvoke(input, config=None) -> Output", desc: "单次异步执行。" },
+          { name: "batch", sig: "batch(inputs, config=None) -> list[Output]", desc: "批量并发执行。" },
+          { name: "stream", sig: "stream(input, config=None) -> Iterator[Output]", desc: "同步流式输出。" },
+          { name: "astream", sig: "astream(input, config=None) -> AsyncIterator[Output]", desc: "异步流式输出。" },
+          { name: "astream_events", sig: "astream_events(input, version='v2') -> AsyncIterator[StreamEvent]", desc: "全链路细粒度事件流。" },
+          { name: "with_retry", sig: "with_retry(stop_after_attempt=3) -> Runnable", desc: "自动指数退避重试包装器。" },
+          { name: "with_fallbacks", sig: "with_fallbacks(fallbacks) -> Runnable", desc: "主备模型/链路自动降级。" },
+          { name: "__or__", sig: "__or__(other) -> RunnableSequence", desc: "LCEL 管道操作符 `|`。" }
+        ]
+      },
+
+      // Branch A: LangChain
+      {
+        id: "BaseChatModel", name: "BaseChatModel", pkg: "langchain_core.language_models", domain: "langchain", kind: "Abstract Class",
+        color: "#0ea5e9", size: [3.5, 0.84, 2.2],
+        summary: "所有对话模型（OpenAI / Anthropic / Gemini 等）的统一抽象基类，继承自 Runnable。",
+        methods: [
+          { name: "invoke", sig: "invoke(input) -> AIMessage", desc: "对话模型统一调用，返回 AIMessage。" },
+          { name: "bind_tools", sig: "bind_tools(tools) -> Runnable", desc: "绑定工具 Schema 供 Function Calling。" },
+          { name: "with_structured_output", sig: "with_structured_output(schema) -> Runnable", desc: "强制结构化 JSON / Pydantic 输出。" }
+        ]
+      },
+      {
+        id: "ChatOpenAI", name: "ChatOpenAI", pkg: "langchain_openai", domain: "langchain", kind: "Partner Class",
+        color: "#3b82f6", size: [3.3, 0.82, 2.1],
+        summary: "OpenAI 及兼容 OpenAI 协议网关的官方独立模型实现类。",
+        methods: [
+          { name: "__init__", sig: "__init__(model, temperature, api_key, base_url, timeout) -> ChatOpenAI", desc: "构造 OpenAI 及兼容协议模型实例。" },
+          { name: "_generate", sig: "_generate(messages) -> ChatResult", desc: "底层 API 请求与响应封装实现。" }
+        ]
+      },
+      {
+        id: "ChatPromptTemplate", name: "ChatPromptTemplate", pkg: "langchain_core.prompts", domain: "langchain", kind: "Class",
+        color: "#0ea5e9", size: [3.4, 0.78, 2.1],
+        summary: "多角色对话提示词模板类，继承自 Runnable，可直接通过 `|` 与模型串联。",
+        methods: [
+          { name: "from_messages", sig: "from_messages(messages) -> ChatPromptTemplate", desc: "构造多角色消息模板（system / human / placeholder）。" },
+          { name: "invoke", sig: "invoke(input: dict) -> ChatPromptValue", desc: "按变量字典渲染对话消息。" }
+        ]
+      },
+      {
+        id: "BaseTool", name: "BaseTool", pkg: "langchain_core.tools", domain: "langchain", kind: "Abstract Class",
+        color: "#0ea5e9", size: [3.1, 0.78, 2.0],
+        summary: "供大模型调用的外部工具抽象基类，继承自 Runnable。",
+        methods: [
+          { name: "args_schema", sig: "args_schema: type[BaseModel]", desc: "入参 Pydantic 校验模型，自动生成工具 JSON Schema。" },
+          { name: "invoke", sig: "invoke(input) -> Any | ToolMessage", desc: "执行工具核心业务逻辑。" }
+        ]
+      },
+      {
+        id: "StructuredTool", name: "StructuredTool", pkg: "langchain_core.tools", domain: "langchain", kind: "Class",
+        color: "#3b82f6", size: [3.2, 0.78, 2.0],
+        summary: "支持多参数结构化校验的工具实现类，是 `@tool` 装饰器的默认产物。",
+        methods: [
+          { name: "from_function", sig: "from_function(func, args_schema) / @tool", desc: "将普通 Python 函数封装为结构化工具对象。" }
+        ]
+      },
+      {
+        id: "create_agent", name: "create_agent()", pkg: "langchain.agents", domain: "langchain", kind: "<<factory>>",
+        color: "#6366f1", size: [3.8, 0.92, 2.4],
+        summary: "标准工具调用循环 Agent 工厂函数，接收 14 个核心参数，返回编译好的 CompiledStateGraph。",
+        methods: [
+          { name: "model", sig: "model: str | BaseChatModel", desc: "模型标识（如 'openai:gpt-4o'）或模型实例。" },
+          { name: "tools", sig: "tools: Sequence[BaseTool | Callable]", desc: "Agent 可调用的工具集合。" },
+          { name: "system_prompt", sig: "system_prompt: str | SystemMessage | None", desc: "系统级角色指令。" },
+          { name: "middleware", sig: "middleware: Sequence[AgentMiddleware]", desc: "拦截中间件（@before_model / @after_model / @wrap_*）。" },
+          { name: "response_format", sig: "response_format: ToolStrategy | ProviderStrategy | Pydantic", desc: "强制结构化输出格式约束。" },
+          { name: "state_schema", sig: "state_schema: type[AgentState] | None", desc: "自定义 Agent 状态结构。" },
+          { name: "context_schema", sig: "context_schema: type[ContextT] | None", desc: "运行时只读上下文结构。" },
+          { name: "checkpointer", sig: "checkpointer: BaseCheckpointSaver | None", desc: "单线程状态/短期记忆持久化。" },
+          { name: "store", sig: "store: BaseStore | None", desc: "跨线程长期记忆存储。" },
+          { name: "interrupt_before", sig: "interrupt_before: list[str] | None", desc: "指定节点执行前中断（人工审批 HITL）。" },
+          { name: "interrupt_after", sig: "interrupt_after: list[str] | None", desc: "指定节点执行后中断（人工审批 HITL）。" },
+          { name: "debug", sig: "debug: bool = False", desc: "是否开启详细调试日志。" },
+          { name: "name", sig: "name: str | None", desc: "作为子图节点嵌入时的名称标识。" },
+          { name: "cache", sig: "cache: BaseCache | None", desc: "节点级计算结果缓存。" },
+          { name: "returns", sig: "-> CompiledStateGraph", desc: "返回编译好的可执行 LangGraph 状态图。" }
+        ]
+      },
+
+      // Branch B: LangGraph
+      {
+        id: "PregelProtocol", name: "PregelProtocol", pkg: "langgraph.pregel.protocol", domain: "langgraph", kind: "Protocol Class",
+        color: "#8b5cf6", size: [3.5, 0.82, 2.2],
+        summary: "继承自 Runnable，定义 LangGraph 运行时必须实现的流式执行与状态快照读写协议。",
+        methods: [
+          { name: "stream / astream", sig: "stream(input, config, stream_mode) / astream(...)", desc: "图同步/异步流式执行协议签名。" },
+          { name: "get_state / aget_state", sig: "get_state(config) / aget_state(config)", desc: "按 thread_id 读取当前检查点状态快照。" },
+          { name: "update_state", sig: "update_state(config, values, as_node)", desc: "外部注入或修改图状态（人工介入）。" }
+        ]
+      },
+      {
+        id: "Pregel", name: "Pregel", pkg: "langgraph.pregel", domain: "langgraph", kind: "Core Engine",
+        color: "#a855f7", size: [3.9, 0.96, 2.4],
+        summary: "LangGraph 底层核心执行引擎，真正实现了 invoke / ainvoke / stream / astream 与时间旅行快照。",
+        methods: [
+          { name: "invoke / ainvoke", sig: "invoke(input, config) / ainvoke(input, config)", desc: "同步/异步运行完整状态图直到结束或中断。" },
+          { name: "astream", sig: "astream(input, config, stream_mode=['messages','updates'])", desc: "多模式异步流式输出引擎（FastAPI SSE 核心入口）。" },
+          { name: "get_state_history", sig: "get_state_history(config)", desc: "回溯历史时间旅行快照列表。" },
+          { name: "clear_cache", sig: "clear_cache(nodes)", desc: "清理指定节点或全图的节点级缓存。" }
+        ]
+      },
+      {
+        id: "CompiledStateGraph", name: "CompiledStateGraph", pkg: "langgraph.graph.state", domain: "langgraph", kind: "Compiled Graph",
+        color: "#a855f7", size: [3.8, 0.9, 2.4],
+        summary: "StateGraph.compile() 返回的可执行图，继承自 Pregel，自身专注节点/边挂载与 Schema 映射。",
+        methods: [
+          { name: "attach_node", sig: "attach_node(key, node)", desc: "将 StateGraph 节点挂载到 Pregel 通道。" },
+          { name: "attach_edge / attach_branch", sig: "attach_edge(starts, end) / attach_branch(...)", desc: "挂载静态边与条件路由分支。" },
+          { name: "_migrate_checkpoint", sig: "_migrate_checkpoint(checkpoint)", desc: "检查点历史版本迁移逻辑。" },
+          { name: "get_input_jsonschema", sig: "get_input_jsonschema() / get_output_jsonschema()", desc: "导出图输入/输出 JSON Schema。" }
+        ]
+      },
+      {
+        id: "StateGraph", name: "StateGraph", pkg: "langgraph.graph", domain: "langgraph", kind: "<<builder>>",
+        color: "#c084fc", size: [3.5, 0.84, 2.2],
+        summary: "有状态图构建器，通过 compile() 编译生成 CompiledStateGraph。",
+        methods: [
+          { name: "__init__", sig: "__init__(state_schema, context_schema, input_schema, output_schema)", desc: "定义图状态结构（含 reducer）与不可变上下文契约。" },
+          { name: "add_node", sig: "add_node(node, action, destinations, timeout)", desc: "注册图执行节点。" },
+          { name: "add_edge / add_conditional_edges", sig: "add_edge(start_key, end_key) / add_conditional_edges(source, path)", desc: "添加静态有向边与条件动态路由边。" },
+          { name: "compile", sig: "compile(checkpointer, store, interrupt_before, interrupt_after) -> CompiledStateGraph", desc: "编译状态图为可执行 CompiledStateGraph。" }
+        ]
+      },
+      {
+        id: "BaseCheckpointSaver", name: "BaseCheckpointSaver", pkg: "langgraph.checkpoint.base", domain: "langgraph", kind: "Abstract Class",
+        color: "#ec4899", size: [3.6, 0.84, 2.2],
+        summary: "短期记忆与状态快照持久化的抽象基类，继承自 ABC。",
+        methods: [
+          { name: "put / aput", sig: "put(config, checkpoint, metadata) / aput(...)", desc: "写入新状态快照。" },
+          { name: "aget_tuple", sig: "get_tuple(config) / aget_tuple(config)", desc: "按 thread_id 读取最新或指定版本状态快照。" },
+          { name: "list / delete_thread", sig: "list(config) / delete_thread(thread_id)", desc: "枚举历史快照与清理指定会话线程。" }
+        ]
+      },
+      {
+        id: "PostgresSaver", name: "PostgresSaver", pkg: "langgraph-checkpoint-postgres", domain: "langgraph", kind: "Production Saver",
+        color: "#f472b6", size: [3.5, 0.84, 2.2],
+        summary: "PostgreSQL 生产级持久化实现（同级还有测试用 InMemorySaver 与本地 SqliteSaver）。",
+        methods: [
+          { name: "from_conn_string", sig: "from_conn_string(conn_string, serde=EncryptedSerializer)", desc: "通过 PG 连接串初始化，支持 AES 加密落盘。" },
+          { name: "setup", sig: "setup() -> None", desc: "首次运行时自动创建检查点数据表。" }
+        ]
+      },
+
+      // Branch C: DeepAgents
+      {
+        id: "BackendProtocol", name: "BackendProtocol", pkg: "deepagents.backends", domain: "deepagents", kind: "Abstract Protocol",
+        color: "#14b8a6", size: [3.4, 0.82, 2.1],
+        summary: "DeepAgents 可插拔文件存储后端的统一抽象协议，继承自 ABC。",
+        methods: [
+          { name: "ls / read / write", sig: "ls(path) / read(path) / write(path, content)", desc: "统一目录列表、文件读取与写入接口。" },
+          { name: "edit / glob / grep", sig: "edit(...) / glob(pattern) / grep(query)", desc: "统一文件局部编辑、路径通配与全文检索接口。" }
+        ]
+      },
+      {
+        id: "FilesystemBackend", name: "FilesystemBackend", pkg: "deepagents.backends", domain: "deepagents", kind: "Backend Class",
+        color: "#10b981", size: [3.5, 0.84, 2.1],
+        summary: "本地磁盘文件存储后端（同级还有 StateBackend 内存状态后端与 CompositeBackend 路由组合后端）。",
+        methods: [
+          { name: "__init__", sig: "__init__(root_dir: str) -> FilesystemBackend", desc: "绑定本地工作根目录，为深层 Agent 提供真实文件读写。" }
+        ]
+      },
+      {
+        id: "create_deep_agent", name: "create_deep_agent()", pkg: "deepagents.graph", domain: "deepagents", kind: "<<factory>>",
+        color: "#10b981", size: [4.0, 0.96, 2.5],
+        summary: "开箱即用的深层 Agent Harness 工厂函数，含 16 个核心参数，返回内置文件/Shell/SubAgent 工具的 CompiledStateGraph。",
+        methods: [
+          { name: "model", sig: "model: str | BaseChatModel", desc: "驱动模型（如 'provider:model'）。" },
+          { name: "tools", sig: "tools: Sequence | None", desc: "额外业务工具（与内置 ls/read/write/edit/glob/grep/execute/task 叠加）。" },
+          { name: "system_prompt", sig: "system_prompt: str | SystemMessage | None", desc: "系统指令（拼装顺序：USER -> BASE -> SUFFIX）。" },
+          { name: "middleware", sig: "middleware: Sequence | None", desc: "默认含 Filesystem / SubAgent / Summarization / PatchToolCalls。" },
+          { name: "subagents", sig: "subagents: Sequence[SubAgent | CompiledSubAgent | AsyncSubAgent]", desc: "子代理任务委派列表。" },
+          { name: "skills", sig: "skills: list[str] | None", desc: "技能目录路径列表（POSIX 路径）。" },
+          { name: "memory", sig: "memory: list[str] | None", desc: "长期记忆文件路径（如 ['./AGENTS.md']）。" },
+          { name: "permissions", sig: "permissions: list[FilesystemPermission]", desc: "文件权限规则（按声明顺序首条匹配）。" },
+          { name: "interrupt_on", sig: "interrupt_on: dict | None", desc: "人工审批中断配置（按工具名拦截）。" },
+          { name: "backend", sig: "backend: BackendProtocol | Callable", desc: "文件后端实例或工厂（StateBackend / FilesystemBackend）。" },
+          { name: "checkpointer", sig: "checkpointer: BaseCheckpointSaver | None", desc: "状态持久化检查点。" },
+          { name: "store", sig: "store: BaseStore | None", desc: "跨会话长期记忆存储。" },
+          { name: "state_schema", sig: "state_schema: type[DeepAgentState] | None", desc: "自定义状态结构（保留 DeltaChannel）。" },
+          { name: "context_schema", sig: "context_schema: type | None", desc: "运行时只读上下文 schema。" },
+          { name: "response_format", sig: "response_format: Any", desc: "强制结构化输出格式。" },
+          { name: "name", sig: "name: str | None", desc: "Agent 名称标识。" },
+          { name: "returns", sig: "-> CompiledStateGraph", desc: "返回内置深层工具链的可执行 CompiledStateGraph。" }
+        ]
+      }
+    ];
+
+    const nodeById = new Map(NODES.map(n => [n.id, n]));
+
+    // 继承 (inherit) 与 依赖/返回 (dep) 边定义
+    const EDGES = [
+      // 共享基座继承
+      { from: "object", to: "ABC", type: "inherit" },
+      { from: "ABC", to: "Runnable", type: "inherit" },
+      // Branch A: LangChain 继承
+      { from: "Runnable", to: "BaseChatModel", type: "inherit" },
+      { from: "BaseChatModel", to: "ChatOpenAI", type: "inherit" },
+      { from: "Runnable", to: "ChatPromptTemplate", type: "inherit" },
+      { from: "Runnable", to: "BaseTool", type: "inherit" },
+      { from: "BaseTool", to: "StructuredTool", type: "inherit" },
+      // Branch B: LangGraph 继承
+      { from: "Runnable", to: "PregelProtocol", type: "inherit" },
+      { from: "PregelProtocol", to: "Pregel", type: "inherit" },
+      { from: "Pregel", to: "CompiledStateGraph", type: "inherit" },
+      { from: "ABC", to: "BaseCheckpointSaver", type: "inherit" },
+      { from: "BaseCheckpointSaver", to: "PostgresSaver", type: "inherit" },
+      // Branch C: DeepAgents 继承
+      { from: "ABC", to: "BackendProtocol", type: "inherit" },
+      { from: "BackendProtocol", to: "FilesystemBackend", type: "inherit" },
+      // 虚线：工厂返回 / 组合 / 依赖
+      { from: "StateGraph", to: "CompiledStateGraph", type: "dep", label: "compile()" },
+      { from: "create_agent", to: "CompiledStateGraph", type: "dep", label: "returns" },
+      { from: "create_agent", to: "BaseChatModel", type: "dep", label: "uses" },
+      { from: "create_agent", to: "BaseTool", type: "dep", label: "uses" },
+      { from: "create_deep_agent", to: "CompiledStateGraph", type: "dep", label: "returns" },
+      { from: "create_deep_agent", to: "BackendProtocol", type: "dep", label: "uses" },
+      { from: "create_deep_agent", to: "BaseCheckpointSaver", type: "dep", label: "uses" }
+    ];
+
+    // 6 条 3D MRO 与调用链探针
+    const MRO_PROBES = {
+      astream: {
+        call: "await graph.astream(input, stream_mode=['messages','updates'])",
+        method: "astream",
+        path: ["CompiledStateGraph", "Pregel"],
+        target: "Pregel"
+      },
+      with_retry: {
+        call: "graph.with_retry(stop_after_attempt=3)",
+        method: "with_retry",
+        path: ["CompiledStateGraph", "Pregel", "PregelProtocol", "Runnable"],
+        target: "Runnable"
+      },
+      bind_tools: {
+        call: "chat.bind_tools([search_tool])",
+        method: "bind_tools",
+        path: ["ChatOpenAI", "BaseChatModel"],
+        target: "BaseChatModel"
+      },
+      aget_tuple: {
+        call: "await pg_saver.aget_tuple(config)",
+        method: "aget_tuple",
+        path: ["PostgresSaver", "BaseCheckpointSaver"],
+        target: "BaseCheckpointSaver"
+      },
+      create_agent_chain: {
+        call: "create_agent(model, tools) -> CompiledStateGraph -> Pregel",
+        method: "returns",
+        path: ["create_agent", "CompiledStateGraph", "Pregel"],
+        target: "Pregel"
+      },
+      create_deep_agent_chain: {
+        call: "create_deep_agent(backend=FilesystemBackend(...))",
+        method: "ls / read / write",
+        path: ["create_deep_agent", "FilesystemBackend", "BackendProtocol"],
+        target: "BackendProtocol"
+      }
+    };
+
+    // =========================================================================
+    // 2. 两种 3D 空间布局坐标（默认 UML 标准：基类在顶，子类/工厂在底）
+    // =========================================================================
+    const TOWER_POS = {
+      // Layer 0-2: Shared Top
+      object:               new THREE.Vector3(0, 12.2, -2.0),
+      ABC:                  new THREE.Vector3(0, 8.6, -1.2),
+      Runnable:             new THREE.Vector3(-4.2, 5.0, -0.4),
+
+      // Branch A: LangChain (Left Pillar)
+      BaseChatModel:        new THREE.Vector3(-13.8, 0.8, 0.8),
+      ChatOpenAI:           new THREE.Vector3(-15.5, -3.6, 2.2),
+      ChatPromptTemplate:   new THREE.Vector3(-10.2, 0.8, 3.6),
+      BaseTool:             new THREE.Vector3(-8.2, 0.8, -2.2),
+      StructuredTool:       new THREE.Vector3(-9.2, -3.6, -2.6),
+      create_agent:         new THREE.Vector3(-11.2, -8.0, 1.0),
+
+      // Branch B: LangGraph (Center Pillar)
+      PregelProtocol:       new THREE.Vector3(-0.6, 0.8, 0.2),
+      Pregel:               new THREE.Vector3(-0.6, -3.4, 0.6),
+      CompiledStateGraph:   new THREE.Vector3(-0.6, -7.8, 1.2),
+      StateGraph:           new THREE.Vector3(-5.0, -7.8, 3.4),
+      BaseCheckpointSaver:  new THREE.Vector3(5.6, 1.2, -1.6),
+      PostgresSaver:        new THREE.Vector3(6.2, -3.4, -2.0),
+
+      // Branch C: DeepAgents (Right Pillar)
+      BackendProtocol:      new THREE.Vector3(12.2, 1.2, 0.4),
+      FilesystemBackend:    new THREE.Vector3(13.2, -3.4, 1.4),
+      create_deep_agent:    new THREE.Vector3(10.8, -8.0, 2.2)
+    };
+
+    const HELIX_POS = {};
+    NODES.forEach((n, idx) => {
+      const t = idx / (NODES.length - 1);
+      const angle = t * Math.PI * 3.4;
+      const radius = n.domain === "shared" ? 4.5 : 12.5;
+      const y = 12.0 - t * 20.5;
+      HELIX_POS[n.id] = new THREE.Vector3(Math.cos(angle) * radius, y, Math.sin(angle) * radius);
+    });
+
+    const DOMAIN_CAM = {
+      all:        { pos: new THREE.Vector3(0, 5.5, 36.5),    target: new THREE.Vector3(0, 0.8, 0.5) },
+      langchain:  { pos: new THREE.Vector3(-13.5, 2.5, 22.0), target: new THREE.Vector3(-10.5, -1.8, 0.5) },
+      langgraph:  { pos: new THREE.Vector3(2.5, 2.0, 22.5),  target: new THREE.Vector3(1.0, -2.2, 0.2) },
+      deepagents: { pos: new THREE.Vector3(15.5, 2.0, 21.0), target: new THREE.Vector3(11.5, -2.2, 1.0) }
+    };
+
+    let currentLayout = "tower";
+    let currentDomain = "all";
+    let isYFlipped = false; // false = UML 标准 (基类在顶)
+    let selectedNodeId = "CompiledStateGraph";
+    let highlightedMethod = null;
+    let targetCamPos = null;
+    let targetLookAt = null;
+
+    function getTargetPos(id) {
+      const src = currentLayout === "tower" ? TOWER_POS[id] : HELIX_POS[id];
+      const v = src.clone();
+      if (isYFlipped) v.y = -v.y + 3.2;
+      return v;
+    }
+
+    // =========================================================================
+    // 3. Three.js 场景搭建（严格使用 new THREE.OrbitControls）
+    // =========================================================================
+    const container = document.getElementById("canvas-container");
+    const labelsLayer = document.getElementById("labels-layer");
+
+    const scene = new THREE.Scene();
+    scene.fog = new THREE.FogExp2(0x040814, 0.011);
+
+    const camera = new THREE.PerspectiveCamera(44, window.innerWidth / window.innerHeight, 0.1, 260);
+    camera.position.copy(DOMAIN_CAM.all.pos);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.15;
+    container.appendChild(renderer.domElement);
+
+    const controls = new THREE.OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.06;
+    controls.minDistance = 8;
+    controls.maxDistance = 85;
+    controls.target.copy(DOMAIN_CAM.all.target);
+
+    scene.add(new THREE.HemisphereLight(0xcbe8ff, 0x0f172a, 0.88));
+    const dirLight = new THREE.DirectionalLight(0xe0f2fe, 1.2);
+    dirLight.position.set(18, 30, 22);
+    scene.add(dirLight);
+    const rimLeft = new THREE.PointLight(0x38bdf8, 1.6, 65); rimLeft.position.set(-18, 6, 12); scene.add(rimLeft);
+    const rimMid = new THREE.PointLight(0xa855f7, 1.5, 65); rimMid.position.set(0, 4, -12); scene.add(rimMid);
+    const rimRight = new THREE.PointLight(0x10b981, 1.6, 65); rimRight.position.set(18, 6, 12); scene.add(rimRight);
+
+    const grid = new THREE.GridHelper(86, 60, 0x1e3a5f, 0x0e1930);
+    grid.position.y = -11.2;
+    scene.add(grid);
+
+    // 微光星尘
+    const pCount = 700;
+    const pGeo = new THREE.BufferGeometry();
+    const pPos = new Float32Array(pCount * 3);
+    for (let i = 0; i < pCount; i++) {
+      pPos[i * 3] = (Math.random() - 0.5) * 84;
+      pPos[i * 3 + 1] = (Math.random() - 0.5) * 38;
+      pPos[i * 3 + 2] = (Math.random() - 0.5) * 64;
+    }
+    pGeo.setAttribute("position", new THREE.BufferAttribute(pPos, 3));
+    const stars = new THREE.Points(pGeo, new THREE.PointsMaterial({ color: 0x7dd3fc, size: 0.14, transparent: true, opacity: 0.52 }));
+    scene.add(stars);
+
+    // =========================================================================
+    // 4. 构建 18 个 3D 玻璃棱柱节点与 2D 投影标签
+    // =========================================================================
+    const nodeVisuals = new Map();
+    const pickableMeshes = [];
+
+    NODES.forEach((n, idx) => {
+      const group = new THREE.Group();
+      const startPos = getTargetPos(n.id);
+      group.position.copy(startPos);
+
+      const [w, h, d] = n.size;
+      const color = new THREE.Color(n.color);
+
+      const boxGeo = new THREE.BoxGeometry(w, h, d);
+      const bodyMat = new THREE.MeshStandardMaterial({
+        color: 0x0f172a,
+        emissive: color,
+        emissiveIntensity: 0.25,
+        roughness: 0.2,
+        metalness: 0.65,
+        transparent: true,
+        opacity: 0.8
+      });
+      const mesh = new THREE.Mesh(boxGeo, bodyMat);
+      mesh.userData.nodeId = n.id;
+      group.add(mesh);
+      pickableMeshes.push(mesh);
+
+      const edgeMat = new THREE.LineBasicMaterial({ color, transparent: true, opacity: 0.92 });
+      group.add(new THREE.LineSegments(new THREE.EdgesGeometry(boxGeo), edgeMat));
+
+      const topPlate = new THREE.Mesh(
+        new THREE.PlaneGeometry(w * 0.88, d * 0.88),
+        new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.14, side: THREE.DoubleSide })
+      );
+      topPlate.rotation.x = -Math.PI / 2;
+      topPlate.position.y = h / 2 + 0.02;
+      group.add(topPlate);
+
+      const burstRing = new THREE.Mesh(
+        new THREE.RingGeometry(Math.max(w, d) * 0.55, Math.max(w, d) * 0.66, 48),
+        new THREE.MeshBasicMaterial({ color: 0x34d399, side: THREE.DoubleSide, transparent: true, opacity: 0 })
+      );
+      burstRing.rotation.x = -Math.PI / 2;
+      burstRing.position.y = -h / 2 - 0.04;
+      group.add(burstRing);
+
+      scene.add(group);
+
+      const badge = document.createElement("div");
+      badge.className = "node-badge";
+      badge.style.borderColor = `${n.color}88`;
+      badge.innerHTML = `
+        <div class="flex items-center justify-between gap-1.5">
+          <span class="font-mono-code text-[11px] font-bold text-white truncate">${n.name}</span>
+          <span class="text-[9px] font-semibold px-1.5 py-0.5 rounded-full shrink-0" style="background:${n.color}28;color:${n.color}">${n.methods.length}项</span>
+        </div>
+        <div class="text-[9.5px] font-mono-code text-slate-400 truncate mt-0.5">${n.pkg}</div>
+      `;
+      badge.onclick = (e) => {
+        e.stopPropagation();
+        selectNode(n.id, true);
+      };
+      labelsLayer.appendChild(badge);
+
+      nodeVisuals.set(n.id, {
+        node: n, group, bodyMat, edgeMat, burstRing, badge,
+        basePos: startPos.clone(),
+        targetPos: startPos.clone(),
+        phase: idx * 0.65,
+        burstProgress: -1
+      });
+    });
+
+    // =========================================================================
+    // 5. 构建继承实线（带流动粒子）与依赖虚线
+    // =========================================================================
+    const edgeVisuals = EDGES.map((e, i) => {
+      const a = nodeVisuals.get(e.from);
+      const b = nodeVisuals.get(e.to);
+      const color = new THREE.Color(e.type === "inherit" ? b.node.color : "#fbbf24");
+
+      const geo = new THREE.BufferGeometry().setFromPoints([a.basePos, b.basePos]);
+      if (e.type === "inherit") {
+        const mat = new THREE.LineBasicMaterial({ color, transparent: true, opacity: 0.72 });
+        const line = new THREE.Line(geo, mat);
+        scene.add(line);
+
+        const particle = new THREE.Mesh(
+          new THREE.SphereGeometry(0.13, 10, 10),
+          new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.92 })
+        );
+        scene.add(particle);
+        return { ...e, line, geo, mat, particle, t: (i * 0.17) % 1 };
+      } else {
+        const mat = new THREE.LineDashedMaterial({ color, dashSize: 0.45, gapSize: 0.3, transparent: true, opacity: 0.7 });
+        const line = new THREE.Line(geo, mat);
+        line.computeLineDistances();
+        scene.add(line);
+        return { ...e, line, geo, mat };
+      }
+    });
+
+    // =========================================================================
+    // 6. 3D MRO 探针能量球动画
+    // =========================================================================
+    const mroOrb = new THREE.Mesh(
+      new THREE.SphereGeometry(0.32, 18, 18),
+      new THREE.MeshBasicMaterial({ color: 0xfef08a })
+    );
+    mroOrb.add(new THREE.Mesh(
+      new THREE.SphereGeometry(0.58, 14, 14),
+      new THREE.MeshBasicMaterial({ color: 0x34d399, transparent: true, opacity: 0.42 })
+    ));
+    mroOrb.visible = false;
+    scene.add(mroOrb);
+
+    let mroAnim = null;
+
+    function clearMroHighlights() {
+      nodeVisuals.forEach(v => {
+        v.badge.classList.remove("mro-traversing", "mro-hit");
+        v.bodyMat.emissiveIntensity = v.node.id === selectedNodeId ? 0.55 : 0.25;
+      });
+    }
+
+    function runMroProbe(key) {
+      const probe = MRO_PROBES[key];
+      if (!probe) return;
+
+      document.querySelectorAll(".mro-btn").forEach(b => b.classList.toggle("active", b.dataset.mro === key));
+      setDomainFocus("all", false);
+      clearMroHighlights();
+
+      const banner = document.getElementById("mro-banner");
+      banner.classList.remove("hidden");
+      document.getElementById("mro-banner-call").textContent = probe.call;
+      document.getElementById("mro-banner-path").innerHTML = probe.path.map((id, idx) => {
+        const isLast = idx === probe.path.length - 1;
+        return `
+          <span class="px-2 py-0.5 rounded-lg font-mono-code ${isLast ? "bg-emerald-500/25 text-emerald-200 border border-emerald-400/60 font-bold" : "bg-amber-500/15 text-amber-200 border border-amber-400/35"}">
+            ${id}${isLast ? " (命中!)" : ""}
+          </span>
+          ${!isLast ? `<span class="text-slate-400">→</span>` : ""}
+        `;
+      }).join("");
+
+      const startV = nodeVisuals.get(probe.path[0]);
+      mroOrb.visible = true;
+      mroOrb.position.copy(startV.group.position);
+      startV.badge.classList.add("mro-traversing");
+      startV.bodyMat.emissiveIntensity = 0.85;
+
+      mroAnim = { probe, path: probe.path, segIndex: 0, segProgress: 0, finished: false };
+    }
+
+    function finishMroProbe(probe) {
+      const targetV = nodeVisuals.get(probe.target);
+      targetV.badge.classList.remove("mro-traversing");
+      targetV.badge.classList.add("mro-hit");
+      targetV.bodyMat.emissiveIntensity = 1.15;
+      targetV.burstProgress = 0;
+
+      highlightedMethod = probe.method;
+      selectNode(probe.target, true, true);
+    }
+
+    // =========================================================================
+    // 7. 领域聚焦、节点选中与右侧检查器
+    // =========================================================================
+    function setDomainFocus(domain, moveCam = true) {
+      currentDomain = domain;
+      document.querySelectorAll(".domain-btn").forEach(b => b.classList.toggle("active", b.dataset.domain === domain));
+
+      nodeVisuals.forEach(v => {
+        const visible = domain === "all" || v.node.domain === domain || v.node.domain === "shared";
+        v.badge.classList.toggle("dimmed", !visible);
+        v.bodyMat.opacity = visible ? 0.8 : 0.16;
+        v.edgeMat.opacity = visible ? 0.92 : 0.16;
+      });
+
+      edgeVisuals.forEach(e => {
+        const aDom = nodeById.get(e.from).domain;
+        const bDom = nodeById.get(e.to).domain;
+        const active = domain === "all" ||
+          ((aDom === domain || aDom === "shared") && (bDom === domain || bDom === "shared"));
+        e.mat.opacity = active ? 0.72 : 0.1;
+        if (e.particle) e.particle.visible = active;
+      });
+
+      if (moveCam && DOMAIN_CAM[domain]) {
+        targetCamPos = DOMAIN_CAM[domain].pos.clone();
+        targetLookAt = DOMAIN_CAM[domain].target.clone();
+      }
+    }
+
+    function selectNode(id, fly = false, keepHighlight = false) {
+      selectedNodeId = id;
+      if (!keepHighlight) highlightedMethod = null;
+
+      nodeVisuals.forEach(v => {
+        const isSel = v.node.id === id;
+        v.badge.classList.toggle("selected", isSel);
+        if (!v.badge.classList.contains("mro-hit") && !v.badge.classList.contains("mro-traversing")) {
+          v.bodyMat.emissiveIntensity = isSel ? 0.55 : 0.25;
+        }
+      });
+
+      if (fly) {
+        const v = nodeVisuals.get(id);
+        if (v) {
+          targetLookAt = v.targetPos.clone();
+          targetCamPos = v.targetPos.clone().add(new THREE.Vector3(0, 3.0, 14.5));
+        }
+      }
+
+      renderInspector();
+    }
+
+    function renderInspector() {
+      const n = nodeById.get(selectedNodeId);
+      if (!n) return;
+
+      const parents = EDGES.filter(e => e.to === n.id && e.type === "inherit").map(e => e.from);
+      const children = EDGES.filter(e => e.from === n.id && e.type === "inherit").map(e => e.to);
+      const deps = EDGES.filter(e => e.from === n.id && e.type === "dep").map(e => ({ id: e.to, label: e.label }));
+
+      document.getElementById("class-summary").innerHTML = `
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2 min-w-0">
+            <span class="w-3 h-3 rounded-full shrink-0" style="background:${n.color};box-shadow:0 0 10px ${n.color}"></span>
+            <h2 class="font-mono-code text-base font-bold text-white truncate">${n.name}</h2>
+          </div>
+          <span class="font-mono-code text-[10px] px-2 py-0.5 rounded-lg bg-slate-800 text-sky-300 border border-slate-700 shrink-0">${n.kind}</span>
+        </div>
+        <div class="text-[11px] font-mono-code text-slate-400 truncate">${n.pkg}</div>
+        <p class="text-[11.5px] text-slate-300 leading-relaxed">${n.summary}</p>
+        <div class="flex flex-wrap gap-1.5 pt-0.5 text-[10.5px]">
+          ${parents.map(pid => `<button data-jump="${pid}" class="jump-pill px-2 py-0.5 rounded-md bg-sky-500/15 text-sky-300 border border-sky-500/35 hover:bg-sky-500/25 cursor-pointer">父类: ${pid} ↑</button>`).join("")}
+          ${children.map(cid => `<button data-jump="${cid}" class="jump-pill px-2 py-0.5 rounded-md bg-purple-500/15 text-purple-300 border border-purple-500/35 hover:bg-purple-500/25 cursor-pointer">子类: ${cid} ↓</button>`).join("")}
+          ${deps.map(d => `<button data-jump="${d.id}" class="jump-pill px-2 py-0.5 rounded-md bg-amber-500/15 text-amber-300 border border-amber-500/35 hover:bg-amber-500/25 cursor-pointer">${d.label}: ${d.id} ↗</button>`).join("")}
+        </div>
+      `;
+
+      document.querySelectorAll(".jump-pill").forEach(btn => {
+        btn.onclick = () => selectNode(btn.dataset.jump, true);
+      });
+
+      const list = document.getElementById("methods-list");
+      list.innerHTML = n.methods.map(m => {
+        const isHl = highlightedMethod && (m.name === highlightedMethod || m.name.includes(highlightedMethod));
+        return `
+          <div class="method-card rounded-xl p-2.5 space-y-1.5 ${isHl ? "highlighted" : ""}" data-mname="${m.name}">
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-mono-code text-xs font-semibold ${isHl ? "text-emerald-300" : "text-sky-300"}">${m.name}</span>
+            </div>
+            <p class="text-[11px] text-slate-300 leading-snug">${m.desc}</p>
+            <pre class="font-mono-code text-[10px] text-emerald-300/95 bg-slate-950/85 border border-slate-800 rounded-lg p-2 overflow-x-auto whitespace-pre-wrap leading-relaxed">${m.sig}</pre>
+          </div>
+        `;
+      }).join("");
+
+      if (highlightedMethod) {
+        const el = list.querySelector(".method-card.highlighted");
+        if (el) setTimeout(() => el.scrollIntoView({ behavior: "smooth", block: "center" }), 60);
+      }
+    }
+
+    // 全局搜索
+    const searchInput = document.getElementById("global-search");
+    const searchClear = document.getElementById("global-search-clear");
+    const searchResults = document.getElementById("global-search-results");
+
+    const searchIndex = [];
+    NODES.forEach(n => {
+      searchIndex.push({ nodeId: n.id, label: n.name, sub: n.pkg, color: n.color, method: null, text: `${n.name} ${n.pkg} ${n.summary}`.toLowerCase() });
+      n.methods.forEach(m => {
+        searchIndex.push({ nodeId: n.id, label: `${n.name}.${m.name}`, sub: m.desc, color: n.color, method: m.name, text: `${n.name} ${m.name} ${m.sig} ${m.desc}`.toLowerCase() });
+      });
+    });
+
+    searchInput.addEventListener("input", () => {
+      const q = searchInput.value.trim().toLowerCase();
+      searchClear.classList.toggle("hidden", !q);
+      if (!q) { searchResults.classList.add("hidden"); return; }
+
+      const hits = searchIndex.filter(x => x.text.includes(q)).slice(0, 18);
+      searchResults.classList.remove("hidden");
+      searchResults.innerHTML = hits.length
+        ? hits.map((h, i) => `
+            <button data-hi="${i}" type="button" class="w-full text-left px-2.5 py-1.5 rounded-lg hover:bg-slate-800/90 flex items-center justify-between gap-2 cursor-pointer">
+              <span class="font-mono-code text-[11px] text-sky-300 truncate">${h.label}</span>
+              <span class="text-[9.5px] px-1.5 py-0.5 rounded shrink-0" style="background:${h.color}25;color:${h.color}">${h.nodeId}</span>
+            </button>
+          `).join("")
+        : `<div class="text-center text-slate-400 py-3 text-[11px]">未找到匹配项</div>`;
+
+      searchResults.querySelectorAll("button").forEach(b => {
+        b.onclick = () => {
+          const hit = hits[Number(b.dataset.hi)];
+          highlightedMethod = hit.method;
+          selectNode(hit.nodeId, true, Boolean(hit.method));
+          searchResults.classList.add("hidden");
+        };
+      });
+    });
+
+    searchClear.onclick = () => {
+      searchInput.value = "";
+      searchClear.classList.add("hidden");
+      searchResults.classList.add("hidden");
+    };
+
+    // =========================================================================
+    // 8. 控件事件绑定
+    // =========================================================================
+    function refreshLayoutTargets() {
+      nodeVisuals.forEach(v => v.targetPos.copy(getTargetPos(v.node.id)));
+    }
+
+    document.querySelectorAll(".domain-btn").forEach(btn => {
+      btn.onclick = () => setDomainFocus(btn.dataset.domain, true);
+    });
+
+    document.querySelectorAll(".layout-btn").forEach(btn => {
+      btn.onclick = () => {
+        currentLayout = btn.dataset.layout;
+        document.querySelectorAll(".layout-btn").forEach(b => b.classList.toggle("active", b === btn));
+        refreshLayoutTargets();
+      };
+    });
+
+    document.getElementById("btn-flip-y").onclick = (e) => {
+      isYFlipped = !isYFlipped;
+      e.currentTarget.textContent = isYFlipped ? "⇅ 地基视角 (基类在底)" : "⇅ UML 标准 (基类在顶)";
+      e.currentTarget.classList.toggle("active", !isYFlipped);
+      refreshLayoutTargets();
+    };
+
+    document.getElementById("btn-reset-cam").onclick = () => {
+      setDomainFocus("all", true);
+    };
+
+    document.querySelectorAll(".mro-btn").forEach(btn => {
+      btn.onclick = () => runMroProbe(btn.dataset.mro);
+    });
+
+    const drawer = document.getElementById("inspector-drawer");
+    const expandBtn = document.getElementById("btn-expand-inspector");
+    document.getElementById("btn-collapse-inspector").onclick = () => {
+      drawer.classList.add("translate-x-[460px]");
+      expandBtn.classList.remove("hidden");
+    };
+    expandBtn.onclick = () => {
+      drawer.classList.remove("translate-x-[460px]");
+      expandBtn.classList.add("hidden");
+    };
+
+    // 3D 点击拾取
+    const raycaster = new THREE.Raycaster();
+    const pointer = new THREE.Vector2();
+    let downPos = { x: 0, y: 0 };
+
+    renderer.domElement.addEventListener("pointerdown", e => {
+      downPos = { x: e.clientX, y: e.clientY };
+      targetCamPos = null;
+      targetLookAt = null;
+    });
+    renderer.domElement.addEventListener("pointerup", e => {
+      if (Math.hypot(e.clientX - downPos.x, e.clientY - downPos.y) > 6) return;
+      pointer.x = (e.clientX / window.innerWidth) * 2 - 1;
+      pointer.y = -(e.clientY / window.innerHeight) * 2 + 1;
+      raycaster.setFromCamera(pointer, camera);
+      const hits = raycaster.intersectObjects(pickableMeshes);
+      if (hits.length) selectNode(hits[0].object.userData.nodeId, true);
+    });
+
+    window.addEventListener("resize", () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    // =========================================================================
+    // 9. 主渲染循环（window.onload 启动）
+    // =========================================================================
+    const clock = new THREE.Clock();
+    const projVec = new THREE.Vector3();
+
+    function animate() {
+      requestAnimationFrame(animate);
+      const dt = Math.min(clock.getDelta(), 0.08);
+      const elapsed = clock.elapsedTime;
+
+      if (targetCamPos && targetLookAt) {
+        camera.position.lerp(targetCamPos, Math.min(1, dt * 4.2));
+        controls.target.lerp(targetLookAt, Math.min(1, dt * 4.2));
+        if (camera.position.distanceTo(targetCamPos) < 0.14) {
+          targetCamPos = null;
+          targetLookAt = null;
+        }
+      }
+      controls.update();
+      stars.rotation.y += dt * 0.014;
+
+      const w = window.innerWidth;
+      const h = window.innerHeight;
+      const lerpAmt = Math.min(1, dt * 4.8);
+
+      nodeVisuals.forEach(v => {
+        v.basePos.lerp(v.targetPos, lerpAmt);
+        const bob = Math.sin(elapsed * 1.35 + v.phase) * 0.15;
+        v.group.position.set(v.basePos.x, v.basePos.y + bob, v.basePos.z);
+
+        if (v.burstProgress >= 0) {
+          v.burstProgress += dt * 1.35;
+          const s = 1 + v.burstProgress * 1.65;
+          v.burstRing.scale.set(s, s, 1);
+          v.burstRing.material.opacity = Math.max(0, 1 - v.burstProgress);
+          if (v.burstProgress >= 1) v.burstProgress = -1;
+        }
+
+        projVec.set(v.group.position.x, v.group.position.y + v.node.size[1] / 2 + 0.3, v.group.position.z).project(camera);
+        if (projVec.z < 1) {
+          const sx = (projVec.x * 0.5 + 0.5) * w;
+          const sy = (-projVec.y * 0.5 + 0.5) * h;
+          v.badge.style.transform = `translate3d(${sx}px, ${sy}px, 0) translate(-50%, -105%)`;
+          v.badge.style.opacity = v.badge.classList.contains("dimmed") ? "0.22" : "1";
+          v.badge.style.pointerEvents = "auto";
+        } else {
+          v.badge.style.opacity = "0";
+          v.badge.style.pointerEvents = "none";
+        }
+      });
+
+      edgeVisuals.forEach(e => {
+        const pA = nodeVisuals.get(e.from).group.position;
+        const pB = nodeVisuals.get(e.to).group.position;
+        const attr = e.geo.attributes.position;
+        attr.setXYZ(0, pA.x, pA.y, pA.z);
+        attr.setXYZ(1, pB.x, pB.y, pB.z);
+        attr.needsUpdate = true;
+
+        if (e.type === "inherit") {
+          e.t = (e.t + dt * 0.3) % 1;
+          e.particle.position.lerpVectors(pB, pA, e.t);
+        } else {
+          e.line.computeLineDistances();
+        }
+      });
+
+      if (mroAnim && !mroAnim.finished && mroAnim.path.length > 1) {
+        mroAnim.segProgress += dt * 1.9;
+        const fromId = mroAnim.path[mroAnim.segIndex];
+        const toId = mroAnim.path[mroAnim.segIndex + 1];
+        const pFrom = nodeVisuals.get(fromId).group.position;
+        const pTo = nodeVisuals.get(toId).group.position;
+
+        if (mroAnim.segProgress >= 1) {
+          mroAnim.segIndex++;
+          mroAnim.segProgress = 0;
+          const arrivedV = nodeVisuals.get(toId);
+          if (mroAnim.segIndex >= mroAnim.path.length - 1) {
+            mroAnim.finished = true;
+            mroOrb.position.copy(arrivedV.group.position);
+            finishMroProbe(mroAnim.probe);
+          } else {
+            arrivedV.badge.classList.add("mro-traversing");
+            arrivedV.bodyMat.emissiveIntensity = 0.85;
+          }
+        } else {
+          mroOrb.position.lerpVectors(pFrom, pTo, mroAnim.segProgress);
+        }
+      }
+
+      renderer.render(scene, camera);
+    }
+
+    window.onload = function () {
+      selectNode("CompiledStateGraph", false);
+      animate();
+    };
+  </script>
+</body>
+</html>
