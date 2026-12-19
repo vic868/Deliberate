@@ -11,10 +11,12 @@
             "id": "e7a7b303c61786dc",
             "type": "leaf",
             "state": {
-              "type": "empty",
-              "state": {},
-              "icon": "lucide-file",
-              "title": "新标签页"
+              "type": "excalidraw",
+              "state": {
+                "file": "6-ai/LLM大模型Agent应用开发实战课程/05-第39章起 RAG企业知识库/RAG.excalidraw.md"
+              },
+              "icon": "excalidraw-icon",
+              "title": "RAG.excalidraw"
             }
           }
         ]
@@ -79,8 +81,7 @@
       }
     ],
     "direction": "horizontal",
-    "width": 341.1171875,
-    "collapsed": true
+    "width": 341.1171875
   },
   "right": {
     "id": "a9504c882bd2a911",
@@ -244,7 +245,8 @@
       }
     ],
     "direction": "horizontal",
-    "width": 768.3984375
+    "width": 768.3984375,
+    "collapsed": true
   },
   "left-ribbon": {
     "hiddenItems": {
@@ -269,6 +271,13 @@
   },
   "active": "e7a7b303c61786dc",
   "lastOpenFiles": [
+    "14-AI agent/1-LangChain/3-RAG进阶.vector.drawio",
+    "14-AI agent/1-LangChain/4-生产化改造.vector.drawio",
+    "14-AI agent/未命名.md",
+    "14-AI agent/1-LangChain/1-LangChain进阶.drawio",
+    "14-AI agent/1-LangChain/1-LangChain-create_agent配方.png",
+    "14-AI agent/1-LangChain/1-LangChain-知识地图.png",
+    "14-AI agent/1-LangChain/1-LangChain-全景与8周路线.png",
     "deliberate-vue/dist/assets/SceneSandboxView-CNGC6D14.js",
     "deliberate-vue/dist/assets/LangChainCourseView-Bo1Fn4F5.js",
     "deliberate-vue/dist/assets/LangChainSceneView-DRit1cBy.js",
@@ -277,9 +286,6 @@
     "deliberate-vue/dist/assets/K8sSandbox3D-B-UCQ3Qx.js",
     "deliberate-vue/dist/assets/K8sView-DOvCdqoz.js",
     "deliberate-vue/dist/assets/index-DLPvaDav.js",
-    "deliberate-vue/dist/index.html",
-    "deliberate-vue/dist/redis-sandbox.html",
-    "deliberate-vue/dist/postgres-sandbox.html",
     "18-LangChain/langchain.excalidraw.md",
     "18-LangChain/Markdown 图像_8.md",
     "18-LangChain/Markdown 图像_0.md",
@@ -311,10 +317,6 @@
     "3-mq/2-Kafka/0-概念脑图.excalidraw.md",
     "1-java/1-juc/虚拟线程凭什么扛住万级并发.md",
     "Pasted image 20261217192937.png",
-    "9-k8s/k8s.excalidraw.md",
-    "Pasted image 20261217192703.png",
-    "deliberate-vue/src/assets/logo.svg",
-    "Pasted image 20261217104853.png",
     "8-spring/spring-logback/未命名.canvas",
     "未命名.canvas"
   ]
