@@ -11,12 +11,14 @@
             "id": "e7a7b303c61786dc",
             "type": "leaf",
             "state": {
-              "type": "excalidraw",
+              "type": "markdown",
               "state": {
-                "file": "18-LangChain/langchain.excalidraw.md"
+                "file": "18-LangChain/未命名.md",
+                "mode": "source",
+                "source": true
               },
-              "icon": "excalidraw-icon",
-              "title": "langchain.excalidraw"
+              "icon": "lucide-file",
+              "title": "未命名"
             }
           }
         ]
@@ -81,8 +83,7 @@
       }
     ],
     "direction": "horizontal",
-    "width": 341.1171875,
-    "collapsed": true
+    "width": 341.1171875
   },
   "right": {
     "id": "a9504c882bd2a911",
@@ -246,8 +247,7 @@
       }
     ],
     "direction": "horizontal",
-    "width": 768.3984375,
-    "collapsed": true
+    "width": 768.3984375
   },
   "left-ribbon": {
     "hiddenItems": {
@@ -273,6 +273,8 @@
   "active": "e7a7b303c61786dc",
   "lastOpenFiles": [
     "18-LangChain/langchain.excalidraw.md",
+    "18-LangChain/未命名.md",
+    "18-LangChain/Markdown 图像_9.md",
     "6-ai/LLM大模型Agent应用开发实战课程/05-第39章起 RAG企业知识库/RAG.excalidraw.md",
     "14-AI agent/1-LangChain/3-RAG进阶.vector.drawio",
     "14-AI agent/1-LangChain/4-生产化改造.vector.drawio",
@@ -315,7 +317,6 @@
     "3-mq/2-Kafka/0-一次了解 Kafka（详细整理版）.md",
     "18-LangChain/10-网上精选 中间件执行语义与工程化.md",
     "3-mq/2-Kafka/0-概念脑图.excalidraw.md",
-    "1-java/1-juc/虚拟线程凭什么扛住万级并发.md",
     "Pasted image 20261217192937.png",
     "8-spring/spring-logback/未命名.canvas",
     "未命名.canvas"
