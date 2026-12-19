@@ -1,0 +1,1441 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>主流 Agent 范式全景指南：从概念取舍到 LangGraph 工程落地</title>
+  <style>
+    :root {
+      --bg: #090d16;
+      --bg-subtle: #0f1523;
+      --surface: #131b2e;
+      --surface-hover: #19243d;
+      --surface-elevated: #162036;
+      --border: rgba(148, 163, 184, 0.16);
+      --border-strong: rgba(148, 163, 184, 0.28);
+      --text: #f1f5f9;
+      --text-secondary: #cbd5e1;
+      --text-muted: #8b9bb4;
+      --accent: #38bdf8;
+      --accent-2: #818cf8;
+      --accent-glow: rgba(56, 189, 248, 0.22);
+      --code-bg: #070b13;
+      --code-header: #0d1322;
+      --code-text: #e2e8f0;
+      --shadow: 0 12px 32px rgba(0, 0, 0, 0.42);
+      --nav-bg: rgba(9, 13, 22, 0.82);
+
+      /* 语义色 */
+      --green-bg: rgba(16, 185, 129, 0.15);
+      --green-fg: #34d399;
+      --green-bd: rgba(16, 185, 129, 0.35);
+      --blue-bg: rgba(56, 189, 248, 0.15);
+      --blue-fg: #38bdf8;
+      --blue-bd: rgba(56, 189, 248, 0.35);
+      --amber-bg: rgba(245, 158, 11, 0.15);
+      --amber-fg: #fbbf24;
+      --amber-bd: rgba(245, 158, 11, 0.35);
+      --rose-bg: rgba(244, 63, 94, 0.15);
+      --rose-fg: #fb7185;
+      --rose-bd: rgba(244, 63, 94, 0.35);
+      --purple-bg: rgba(168, 85, 247, 0.15);
+      --purple-fg: #c084fc;
+      --purple-bd: rgba(168, 85, 247, 0.35);
+
+      /* 语法高亮 */
+      --tok-kw: #c084fc;
+      --tok-fn: #60a5fa;
+      --tok-str: #6ee7b7;
+      --tok-cmt: #64748b;
+      --tok-num: #f472b6;
+      --tok-dec: #fbbf24;
+      --tok-cls: #38bdf8;
+    }
+
+    html[data-theme="light"] {
+      --bg: #f8fafc;
+      --bg-subtle: #f1f5f9;
+      --surface: #ffffff;
+      --surface-hover: #f1f5f9;
+      --surface-elevated: #ffffff;
+      --border: rgba(15, 23, 42, 0.1);
+      --border-strong: rgba(15, 23, 42, 0.2);
+      --text: #0f172a;
+      --text-secondary: #334155;
+      --text-muted: #64748b;
+      --accent: #0284c7;
+      --accent-2: #4f46e5;
+      --accent-glow: rgba(2, 132, 199, 0.14);
+      --code-bg: #0f172a;
+      --code-header: #1e293b;
+      --code-text: #e2e8f0;
+      --shadow: 0 8px 24px rgba(15, 23, 42, 0.06);
+      --nav-bg: rgba(248, 250, 252, 0.86);
+
+      --green-bg: rgba(16, 185, 129, 0.12);
+      --green-fg: #059669;
+      --green-bd: rgba(16, 185, 129, 0.3);
+      --blue-bg: rgba(2, 132, 199, 0.1);
+      --blue-fg: #0284c7;
+      --blue-bd: rgba(2, 132, 199, 0.28);
+      --amber-bg: rgba(217, 119, 6, 0.12);
+      --amber-fg: #b45309;
+      --amber-bd: rgba(217, 119, 6, 0.3);
+      --rose-bg: rgba(225, 29, 72, 0.1);
+      --rose-fg: #be123c;
+      --rose-bd: rgba(225, 29, 72, 0.28);
+      --purple-bg: rgba(147, 51, 234, 0.1);
+      --purple-fg: #7e22ce;
+      --purple-bd: rgba(147, 51, 234, 0.28);
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Segoe UI", sans-serif;
+      line-height: 1.65;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    code, pre, .mono {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    }
+
+    /* 吸顶导航栏 */
+    .navbar {
+      position: sticky; top: 0; z-index: 50;
+      background: var(--nav-bg);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border-bottom: 1px solid var(--border);
+    }
+    .nav-inner {
+      max-width: 1220px; margin: 0 auto; padding: 0 20px;
+      height: 60px; display: flex; align-items: center; justify-content: space-between; gap: 16px;
+    }
+    .brand {
+      display: flex; align-items: center; gap: 10px; text-decoration: none; color: var(--text);
+      font-weight: 700; font-size: 14.5px; letter-spacing: -0.01em; flex-shrink: 0;
+    }
+    .brand-badge {
+      width: 28px; height: 28px; border-radius: 8px;
+      display: grid; place-items: center;
+      background: linear-gradient(135deg, #0ea5e9, #6366f1);
+      color: #fff; font-size: 12px; font-weight: 800;
+      box-shadow: 0 4px 12px rgba(14, 165, 233, 0.35);
+    }
+    .nav-links {
+      display: flex; align-items: center; gap: 4px; overflow-x: auto;
+    }
+    .nav-link {
+      text-decoration: none; color: var(--text-muted);
+      font-size: 13px; font-weight: 500;
+      padding: 6px 11px; border-radius: 8px;
+      transition: color 0.15s, background 0.15s;
+      white-space: nowrap;
+    }
+    .nav-link:hover { color: var(--text); background: var(--surface-hover); }
+    .theme-btn {
+      border: 1px solid var(--border-strong);
+      background: var(--surface); color: var(--text-secondary);
+      height: 34px; padding: 0 12px; border-radius: 9px;
+      font-size: 12.5px; font-weight: 600; cursor: pointer;
+      display: inline-flex; align-items: center; gap: 6px;
+      transition: all 0.15s; flex-shrink: 0;
+    }
+    .theme-btn:hover { color: var(--text); border-color: var(--accent); }
+
+    /* 主容器 */
+    .container {
+      max-width: 1220px; margin: 0 auto; padding: 36px 20px 80px;
+      display: flex; flex-direction: column; gap: 64px;
+    }
+
+    /* Hero 头部 */
+    .hero {
+      position: relative;
+      padding: 36px 32px;
+      border-radius: 20px;
+      background: linear-gradient(135deg, rgba(14, 165, 233, 0.12), rgba(99, 102, 241, 0.1) 52%, rgba(16, 185, 129, 0.08));
+      border: 1px solid var(--border-strong);
+      overflow: hidden;
+    }
+    .hero-tag {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 4px 11px; border-radius: 999px;
+      background: var(--blue-bg); color: var(--blue-fg);
+      border: 1px solid var(--blue-bd);
+      font-size: 12px; font-weight: 600; margin-bottom: 14px;
+    }
+    .hero h1 {
+      margin: 0 0 12px; font-size: clamp(24px, 3.2vw, 34px);
+      line-height: 1.25; letter-spacing: -0.02em;
+    }
+    .hero p {
+      margin: 0; max-width: 780px; color: var(--text-secondary); font-size: 15px;
+    }
+
+    /* 板块标题 */
+    section { scroll-margin-top: 78px; }
+    .sec-head {
+      display: flex; align-items: flex-end; justify-content: space-between;
+      gap: 16px; margin-bottom: 20px; flex-wrap: wrap;
+    }
+    .sec-kicker {
+      font-size: 11.5px; font-weight: 700; text-transform: uppercase;
+      letter-spacing: 0.08em; color: var(--accent); margin-bottom: 4px;
+    }
+    .sec-title {
+      margin: 0; font-size: 22px; font-weight: 700; letter-spacing: -0.015em;
+    }
+    .sec-desc {
+      margin: 4px 0 0; font-size: 13.5px; color: var(--text-muted);
+    }
+
+    /* 通用卡片与标签 */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      box-shadow: var(--shadow);
+    }
+    .pill {
+      display: inline-flex; align-items: center; gap: 4px;
+      padding: 2px 9px; border-radius: 999px;
+      font-size: 11.5px; font-weight: 600; white-space: nowrap;
+      border: 1px solid transparent;
+    }
+    .pill-green { background: var(--green-bg); color: var(--green-fg); border-color: var(--green-bd); }
+    .pill-blue { background: var(--blue-bg); color: var(--blue-fg); border-color: var(--blue-bd); }
+    .pill-amber { background: var(--amber-bg); color: var(--amber-fg); border-color: var(--amber-bd); }
+    .pill-rose { background: var(--rose-bg); color: var(--rose-fg); border-color: var(--rose-bd); }
+    .pill-purple { background: var(--purple-bg); color: var(--purple-fg); border-color: var(--purple-bd); }
+
+    /* 板块 1：全景对比表 */
+    .table-wrap {
+      overflow-x: auto; border-radius: 16px;
+      border: 1px solid var(--border); background: var(--surface);
+      box-shadow: var(--shadow);
+    }
+    table.compare-table {
+      width: 100%; border-collapse: collapse; min-width: 760px; font-size: 13.5px;
+    }
+    table.compare-table th {
+      text-align: left; padding: 14px 16px;
+      font-size: 12px; font-weight: 700; color: var(--text-muted);
+      background: var(--bg-subtle); border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+    table.compare-table td {
+      padding: 15px 16px; border-bottom: 1px solid var(--border);
+      color: var(--text-secondary); vertical-align: middle;
+    }
+    table.compare-table tbody tr {
+      cursor: pointer; transition: background 0.15s;
+    }
+    table.compare-table tbody tr:last-child td { border-bottom: none; }
+    table.compare-table tbody tr:hover { background: var(--surface-hover); }
+    .paradigm-name {
+      font-weight: 700; color: var(--text);
+      display: flex; align-items: center; gap: 8px; white-space: nowrap;
+    }
+    .row-arrow {
+      font-size: 12px; color: var(--accent); opacity: 0; transition: opacity 0.15s, transform 0.15s;
+    }
+    table.compare-table tbody tr:hover .row-arrow { opacity: 1; transform: translateX(3px); }
+
+    /* 板块 2：破冰认知 Callout + 三列抽象卡片 */
+    .callout {
+      padding: 20px 24px; border-radius: 16px;
+      background: linear-gradient(90deg, rgba(56, 189, 248, 0.12), rgba(99, 102, 241, 0.08));
+      border: 1px solid var(--blue-bd);
+      border-left: 4px solid var(--accent);
+      margin-bottom: 20px;
+    }
+    .callout-title {
+      font-size: 15px; font-weight: 700; color: var(--text);
+      margin: 0 0 6px; display: flex; align-items: center; gap: 8px;
+    }
+    .callout p { margin: 0; font-size: 14px; color: var(--text-secondary); }
+
+    .grid-3 {
+      display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px;
+    }
+    .layer-card {
+      padding: 20px; border-radius: 16px;
+      background: var(--surface); border: 1px solid var(--border);
+      border-top: 3px solid var(--accent);
+      display: flex; flex-direction: column; gap: 10px;
+      box-shadow: var(--shadow);
+    }
+    .layer-card.l2 { border-top-color: #a855f7; }
+    .layer-card.l3 { border-top-color: #10b981; }
+    .layer-card h3 {
+      margin: 0; font-size: 16px; font-weight: 700;
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    }
+    .layer-card p { margin: 0; font-size: 13.5px; color: var(--text-secondary); }
+    .layer-mini-flow {
+      margin-top: auto; padding: 10px 12px; border-radius: 10px;
+      background: var(--bg-subtle); border: 1px solid var(--border);
+      font-size: 12px; color: var(--text-muted);
+    }
+
+    /* 板块 3：五大范式 Tabs + 动态 SVG + 代码骨架 */
+    .tabs-bar {
+      display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px;
+    }
+    .tab-btn {
+      border: 1px solid var(--border);
+      background: var(--surface); color: var(--text-secondary);
+      padding: 9px 15px; border-radius: 11px;
+      font-size: 13px; font-weight: 600; cursor: pointer;
+      transition: all 0.16s;
+    }
+    .tab-btn:hover { background: var(--surface-hover); color: var(--text); border-color: var(--border-strong); }
+    .tab-btn.active {
+      background: linear-gradient(135deg, rgba(14, 165, 233, 0.22), rgba(99, 102, 241, 0.2));
+      border-color: var(--accent); color: var(--text);
+      box-shadow: 0 0 0 1px var(--accent-glow);
+    }
+
+    .paradigm-stage {
+      display: grid; grid-template-columns: minmax(0, 1.02fr) minmax(0, 1.08fr);
+      gap: 20px; align-items: start;
+    }
+    .stage-left, .stage-right {
+      display: flex; flex-direction: column; gap: 16px; min-width: 0;
+    }
+
+    /* SVG 拓扑画板 */
+    .topo-card {
+      padding: 16px; border-radius: 16px;
+      background: var(--surface); border: 1px solid var(--border);
+      box-shadow: var(--shadow);
+    }
+    .topo-header {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      margin-bottom: 12px; flex-wrap: wrap;
+    }
+    .topo-title { font-size: 13.5px; font-weight: 700; color: var(--text); }
+    .play-btn {
+      border: none; border-radius: 9px;
+      padding: 7px 13px; font-size: 12.5px; font-weight: 600;
+      background: linear-gradient(90deg, #0284c7, #4f46e5);
+      color: #fff; cursor: pointer;
+      display: inline-flex; align-items: center; gap: 6px;
+      box-shadow: 0 4px 14px rgba(2, 132, 199, 0.35);
+      transition: transform 0.12s, filter 0.15s;
+    }
+    .play-btn:hover { filter: brightness(1.08); }
+    .play-btn:active { transform: scale(0.97); }
+    .play-btn:disabled { opacity: 0.65; cursor: not-allowed; }
+
+    .svg-box {
+      width: 100%; border-radius: 12px;
+      background: var(--bg-subtle); border: 1px solid var(--border);
+      overflow: hidden; position: relative;
+    }
+    .svg-box svg { display: block; width: 100%; height: auto; }
+    .step-status {
+      margin-top: 10px; padding: 8px 12px; border-radius: 9px;
+      background: var(--bg-subtle); border: 1px solid var(--border);
+      font-size: 12.5px; color: var(--text-secondary);
+      min-height: 38px; display: flex; align-items: center; gap: 8px;
+    }
+    .step-dot {
+      width: 8px; height: 8px; border-radius: 50%; background: var(--accent); flex-shrink: 0;
+    }
+
+    /* 后端类比 & 优缺点卡片 */
+    .analogy-card {
+      padding: 14px 16px; border-radius: 14px;
+      background: var(--purple-bg); border: 1px solid var(--purple-bd);
+      font-size: 13.5px; color: var(--text);
+    }
+    .analogy-card strong { color: var(--purple-fg); }
+
+    .detail-card {
+      padding: 16px 18px; border-radius: 14px;
+      background: var(--surface); border: 1px solid var(--border);
+      display: flex; flex-direction: column; gap: 12px;
+      font-size: 13.5px;
+    }
+    .detail-block h4 {
+      margin: 0 0 6px; font-size: 12.5px; font-weight: 700;
+      color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.04em;
+    }
+    .detail-block ul {
+      margin: 0; padding-left: 18px; color: var(--text-secondary);
+      display: flex; flex-direction: column; gap: 4px;
+    }
+    .extra-note {
+      padding: 12px 14px; border-radius: 12px;
+      background: var(--bg-subtle); border: 1px solid var(--border);
+      font-size: 13px; color: var(--text-secondary);
+    }
+    .extra-note strong { color: var(--text); }
+
+    /* 代码块 */
+    .code-card {
+      border-radius: 16px; overflow: hidden;
+      background: var(--code-bg); border: 1px solid var(--border-strong);
+      box-shadow: var(--shadow);
+    }
+    .code-header {
+      padding: 10px 14px; background: var(--code-header);
+      border-bottom: 1px solid rgba(148, 163, 184, 0.14);
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    }
+    .code-lang {
+      font-size: 12px; font-weight: 600; color: #94a3b8;
+      display: flex; align-items: center; gap: 8px;
+    }
+    .code-dots { display: flex; gap: 5px; }
+    .code-dots span { width: 9px; height: 9px; border-radius: 50%; }
+    .copy-btn {
+      border: 1px solid rgba(148, 163, 184, 0.28);
+      background: rgba(30, 41, 59, 0.85); color: #e2e8f0;
+      padding: 4px 10px; border-radius: 7px; font-size: 11.5px; font-weight: 600;
+      cursor: pointer; transition: all 0.15s;
+    }
+    .copy-btn:hover { background: #0284c7; border-color: transparent; color: #fff; }
+    pre.code-pre {
+      margin: 0; padding: 16px; overflow-x: auto;
+      font-size: 12.5px; line-height: 1.65; color: var(--code-text);
+    }
+    .tok-kw { color: var(--tok-kw); }
+    .tok-fn { color: var(--tok-fn); }
+    .tok-str { color: var(--tok-str); }
+    .tok-cmt { color: var(--tok-cmt); font-style: italic; }
+    .tok-num { color: var(--tok-num); }
+    .tok-dec { color: var(--tok-dec); }
+    .tok-cls { color: var(--tok-cls); }
+
+    /* 板块 4：交互式选型助手 + 4 原则 + 3 兜底 */
+    .selector-grid {
+      display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+      gap: 20px; margin-bottom: 24px;
+    }
+    .check-list {
+      display: flex; flex-direction: column; gap: 10px; padding: 20px;
+    }
+    .check-item {
+      display: flex; align-items: flex-start; gap: 12px;
+      padding: 12px 14px; border-radius: 12px;
+      background: var(--bg-subtle); border: 1px solid var(--border);
+      cursor: pointer; transition: border-color 0.15s, background 0.15s;
+    }
+    .check-item:hover { border-color: var(--accent); }
+    .check-item.checked {
+      background: var(--blue-bg); border-color: var(--blue-bd);
+    }
+    .check-item input {
+      margin-top: 3px; width: 16px; height: 16px; accent-color: var(--accent); cursor: pointer;
+    }
+    .check-title { font-size: 13.5px; font-weight: 600; color: var(--text); }
+    .check-sub { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+
+    .result-box {
+      padding: 22px; display: flex; flex-direction: column; justify-content: space-between; gap: 14px;
+      background: linear-gradient(145deg, rgba(14, 165, 233, 0.1), rgba(16, 185, 129, 0.06));
+      border: 1px solid var(--blue-bd); border-radius: 16px;
+    }
+    .result-paradigm {
+      font-size: 22px; font-weight: 800; color: var(--text); margin: 6px 0;
+    }
+    .result-reason { font-size: 13.5px; color: var(--text-secondary); margin: 0; }
+    .jump-btn {
+      align-self: flex-start;
+      border: 1px solid var(--accent); background: var(--surface); color: var(--accent);
+      padding: 8px 14px; border-radius: 9px; font-size: 12.5px; font-weight: 600;
+      cursor: pointer; transition: all 0.15s;
+    }
+    .jump-btn:hover { background: var(--accent); color: #fff; }
+
+    .principles-grid {
+      display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px;
+      margin-bottom: 20px;
+    }
+    .principle-card {
+      padding: 18px 20px; border-radius: 14px;
+      background: var(--surface); border: 1px solid var(--border);
+      display: flex; gap: 14px; align-items: flex-start;
+    }
+    .step-num {
+      width: 28px; height: 28px; border-radius: 8px; flex-shrink: 0;
+      display: grid; place-items: center; font-weight: 800; font-size: 13px;
+      background: var(--blue-bg); color: var(--blue-fg); border: 1px solid var(--blue-bd);
+    }
+    .principle-card h4 { margin: 0 0 4px; font-size: 14.5px; color: var(--text); }
+    .principle-card p { margin: 0; font-size: 13px; color: var(--text-secondary); }
+
+    .safeguard-bar {
+      padding: 20px 22px; border-radius: 16px;
+      background: var(--surface); border: 1px solid var(--amber-bd);
+      border-left: 4px solid var(--amber-fg);
+    }
+    .safeguard-grid {
+      display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-top: 12px;
+    }
+    .sg-item {
+      padding: 12px 14px; border-radius: 10px;
+      background: var(--bg-subtle); border: 1px solid var(--border);
+      font-size: 13px; color: var(--text-secondary);
+    }
+    .sg-item strong { display: block; color: var(--text); margin-bottom: 4px; font-size: 13.5px; }
+
+    /* Toast */
+    .toast {
+      position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%) translateY(12px);
+      background: #0f172a; color: #f8fafc; border: 1px solid #38bdf8;
+      padding: 8px 16px; border-radius: 999px; font-size: 12.5px; font-weight: 600;
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.45);
+      opacity: 0; pointer-events: none; transition: all 0.2s; z-index: 100;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    /* 响应式 */
+    @media (max-width: 960px) {
+      .grid-3, .paradigm-stage, .selector-grid, .principles-grid, .safeguard-grid {
+        grid-template-columns: 1fr;
+      }
+      .nav-links { display: none; }
+      .hero { padding: 26px 20px; }
+    }
+  </style>
+</head>
+<body>
+  <!-- 顶部吸顶导航栏 -->
+  <header class="navbar">
+    <div class="nav-inner">
+      <a href="#top" class="brand">
+        <span class="brand-badge">AG</span>
+        <span>Agent 范式全景指南</span>
+      </a>
+      <nav class="nav-links" aria-label="快速锚点导航">
+        <a class="nav-link" href="#sec-compare">全景对比</a>
+        <a class="nav-link" href="#sec-cognition">三层抽象认知</a>
+        <a class="nav-link" href="#sec-paradigms">五大范式与代码拓扑</a>
+        <a class="nav-link" href="#sec-decision">工程选型决策</a>
+      </nav>
+      <button id="theme-toggle" class="theme-btn" type="button">☀️ 浅色模式</button>
+    </div>
+  </header>
+
+  <main id="top" class="container">
+    <!-- Hero -->
+    <div class="hero">
+      <div class="hero-tag">LangChain · LangGraph · DeepAgents 工程落地手册</div>
+      <h1>主流 Agent 范式全景指南：从概念取舍到 LangGraph 工程落地</h1>
+      <p>主流 Agent 范式的本质，是在<strong>「模型自主权」</strong>与<strong>「系统可控性 / 成本 / 延迟」</strong>之间做权衡。本指南从后端开发视角拆解五大范式，直击代码拓扑与生产选型。</p>
+    </div>
+
+    <!-- 板块 1：全景对比表 -->
+    <section id="sec-compare">
+      <div class="sec-head">
+        <div>
+          <div class="sec-kicker">Section 01 · Overview</div>
+          <h2 class="sec-title">主流 Agent 范式全景对比表</h2>
+          <p class="sec-desc">点击任意一行，即可平滑跳转并切换到下方对应的范式拓扑与 LangGraph 代码骨架。</p>
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table class="compare-table">
+          <thead>
+            <tr>
+              <th>范式</th>
+              <th>核心机制</th>
+              <th>延迟 &amp; Token 成本</th>
+              <th>可控性</th>
+              <th>典型适用场景</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr data-jump-tab="workflow">
+              <td><div class="paradigm-name">Workflow / Routing <span class="row-arrow">→</span></div></td>
+              <td>预设 DAG 流程 + 轻量 LLM 路由分发</td>
+              <td><span class="pill pill-green">极低（1~2 次调用）</span></td>
+              <td><span class="pill pill-green">极高</span></td>
+              <td>客服意图分流、固定审批流、标准 RAG</td>
+            </tr>
+            <tr data-jump-tab="react">
+              <td><div class="paradigm-name">ReAct <span class="row-arrow">→</span></div></td>
+              <td><code>思考 → 调工具 → 观察</code> 单步循环</td>
+              <td><span class="pill pill-blue">中（随步数线性增长）</span></td>
+              <td><span class="pill pill-amber">中</span></td>
+              <td>通用问答、动态查库、3~5 步内的轻量任务</td>
+            </tr>
+            <tr data-jump-tab="plan">
+              <td><div class="paradigm-name">Plan-and-Execute <span class="row-arrow">→</span></div></td>
+              <td>先出全局计划 → 逐步执行 → 动态重规划</td>
+              <td><span class="pill pill-amber">较高（规划 + 多步执行）</span></td>
+              <td><span class="pill pill-blue">中高</span></td>
+              <td>深度调研、跨系统多步骤长任务、代码重构</td>
+            </tr>
+            <tr data-jump-tab="reflexion">
+              <td><div class="paradigm-name">Reflection / Reflexion <span class="row-arrow">→</span></div></td>
+              <td><code>生成 → 评估/外部反馈 → 反思重写</code></td>
+              <td><span class="pill pill-amber">高（多轮迭代打磨）</span></td>
+              <td><span class="pill pill-green">高</span></td>
+              <td>代码生成与单测修复、高质量文案/报告、SQL 纠错</td>
+            </tr>
+            <tr data-jump-tab="multi">
+              <td><div class="paradigm-name">Multi-Agent 协作 <span class="row-arrow">→</span></div></td>
+              <td>角色拆分（Supervisor / 网状 / 层级）</td>
+              <td><span class="pill pill-rose">极高（多上下文同步）</span></td>
+              <td><span class="pill pill-rose">中低</span></td>
+              <td>复杂研发流水线、多领域工具隔离（&gt;15 个工具）</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 板块 2：面向开发的破冰认知 -->
+    <section id="sec-cognition">
+      <div class="sec-head">
+        <div>
+          <div class="sec-kicker">Section 02 · Mental Model</div>
+          <h2 class="sec-title">面向开发的破冰认知 —— 为什么不是配参数？</h2>
+          <p class="sec-desc">用后端工程架构的思维理解 LangChain、LangGraph 与 DeepAgents 三层抽象。</p>
+        </div>
+      </div>
+
+      <div class="callout">
+        <div class="callout-title">💡 核心认知：Agent 范式本质上是「设计模式 / 架构拓扑」，而不是 <code>create_agent()</code> 里的某个配置开关</div>
+        <p><code>create_agent()</code> 里并没有 <code>mode="plan_and_execute"</code> 这种参数。就像 Spring 里没有 <code>new Service(mode="责任链模式")</code> 一样，不同的范式对应的是<strong>你在 <code>LangGraph</code> 里如何编排节点（Node）与连线（Edge）</strong>。</p>
+      </div>
+
+      <div class="grid-3">
+        <div class="layer-card">
+          <h3><span>1. <code>create_agent()</code></span><span class="pill pill-blue">单机 ReAct 版</span></h3>
+          <p>开箱即用的标准 ReAct 快捷工厂函数。底层帮你写死了一个只有 2 个节点的 <code>StateGraph</code>：模型思考输出 <code>tool_calls</code> → 执行工具 → 结果塞回 <code>messages</code> 继续循环。</p>
+          <div class="layer-mini-flow mono">START → [agent] ⇄ [tools] → END</div>
+        </div>
+
+        <div class="layer-card l2">
+          <h3><span>2. <code>StateGraph</code></span><span class="pill pill-purple">乐高积木</span></h3>
+          <p><strong>Plan-and-Execute / Reflexion / Multi-Agent</strong> 全都是拿 <code>StateGraph</code> 自己拼节点（Node）和边（Edge）出来的；而 <code>create_agent()</code> 经常作为其中一个“干活的节点”塞进大图里。</p>
+          <div class="layer-mini-flow mono">add_node() + add_conditional_edges()</div>
+        </div>
+
+        <div class="layer-card l3">
+          <h3><span>3. <code>create_deep_agent()</code></span><span class="pill pill-green">高阶重型组合版</span></h3>
+          <p>来自 <code>deepagents</code> 框架，官方帮你预先拼装好的复杂 <code>CompiledStateGraph</code>：内置 Plan 规划中间件 + SubAgent <code>task</code> 委派 + 文件系统与 Shell 执行工具。</p>
+          <div class="layer-mini-flow mono">Plan + SubAgent + Filesystem Harness</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 板块 3：五大范式深度拆解 + 动态 SVG 拓扑图 + LangGraph 代码骨架 -->
+    <section id="sec-paradigms">
+      <div class="sec-head">
+        <div>
+          <div class="sec-kicker">Section 03 · Deep Dive &amp; Code</div>
+          <h2 class="sec-title">五大范式深度拆解、动态拓扑与 LangGraph 代码骨架</h2>
+          <p class="sec-desc">切换下方 Tab 查看每种范式的架构拓扑，点击「▶ 演示执行流」直观观察数据流转与循环回跳。</p>
+        </div>
+      </div>
+
+      <div class="tabs-bar" role="tablist">
+        <button class="tab-btn active" data-tab="react" type="button">1. ReAct</button>
+        <button class="tab-btn" data-tab="plan" type="button">2. Plan-and-Execute</button>
+        <button class="tab-btn" data-tab="reflexion" type="button">3. Reflection / Reflexion</button>
+        <button class="tab-btn" data-tab="multi" type="button">4. Multi-Agent 协作</button>
+        <button class="tab-btn" data-tab="workflow" type="button">5. Workflow / Routing</button>
+      </div>
+
+      <div id="paradigm-stage" class="paradigm-stage"></div>
+    </section>
+
+    <!-- 板块 4：工程选型决策阶梯与生产必加兜底 -->
+    <section id="sec-decision">
+      <div class="sec-head">
+        <div>
+          <div class="sec-kicker">Section 04 · Decision &amp; Production</div>
+          <h2 class="sec-title">工程选型决策阶梯与生产必加兜底</h2>
+          <p class="sec-desc">勾选你的真实业务特征，实时获取架构选型建议，并对照生产上线前的三件必加兜底。</p>
+        </div>
+      </div>
+
+      <!-- 交互式场景选型助手 -->
+      <div class="selector-grid">
+        <div class="card check-list">
+          <div style="font-size:13px;font-weight:700;color:var(--text-muted);margin-bottom:2px;">交互式场景选型助手（可多选业务特征）</div>
+          <label class="check-item" id="lbl-fixed">
+            <input type="checkbox" id="chk-fixed" />
+            <div>
+              <div class="check-title">业务流程固定、SOP 明确，合规与延迟要求高</div>
+              <div class="check-sub">例如标准客服分流、固定审批流、常规 RAG 问答</div>
+            </div>
+          </label>
+          <label class="check-item" id="lbl-tools">
+            <input type="checkbox" id="chk-tools" />
+            <div>
+              <div class="check-title">挂载工具数量 &gt; 15 个，或需要上下文/权限隔离</div>
+              <div class="check-sub">单 Agent 工具过多容易选错工具、Prompt 职责冲突</div>
+            </div>
+          </label>
+          <label class="check-item" id="lbl-steps">
+            <input type="checkbox" id="chk-steps" />
+            <div>
+              <div class="check-title">任务链条长（执行步数 &gt; 5 步），容易遗忘初始目标</div>
+              <div class="check-sub">例如深度调研、跨系统多步编排、大型代码重构</div>
+            </div>
+          </label>
+          <label class="check-item" id="lbl-verify">
+            <input type="checkbox" id="chk-verify" />
+            <div>
+              <div class="check-title">存在客观确定性校验手段（单测 / 编译器 / SQL 执行）</div>
+              <div class="check-sub">对准确率要求极高，允许通过多轮试错迭代打磨</div>
+            </div>
+          </label>
+        </div>
+
+        <div class="result-box" id="selector-result">
+          <div>
+            <span class="pill pill-blue" id="res-badge">推荐范式</span>
+            <div class="result-paradigm" id="res-title">ReAct（单 Agent 循环）</div>
+            <p class="result-reason" id="res-reason">当前场景无极端复杂约束，工具数与步数适中。优先使用 <code>create_agent()</code> 快速落地，开发成本最低、响应灵活。</p>
+          </div>
+          <button id="res-jump-btn" class="jump-btn" type="button">查看对应拓扑与代码骨架 ↑</button>
+        </div>
+      </div>
+
+      <!-- 4 条工程选型阶梯原则 -->
+      <div class="principles-grid">
+        <div class="principle-card">
+          <div class="step-num">1</div>
+          <div>
+            <h4>优先评估确定性 Workflow</h4>
+            <p>如果业务流程能画成固定流程图，直接用 <code>StateGraph</code> 写死节点和条件边，不要强行上自主 Agent，换取极高的稳定性与低成本。</p>
+          </div>
+        </div>
+        <div class="principle-card">
+          <div class="step-num">2</div>
+          <div>
+            <h4>单 Agent 够用就别上 Multi-Agent</h4>
+            <p>工具数在 10 个以内、任务在 5 步以内，优先使用 <strong>ReAct</strong>（配合清晰的 System Prompt 和高质量工具描述），避免多 Agent 通信损耗。</p>
+          </div>
+        </div>
+        <div class="principle-card">
+          <div class="step-num">3</div>
+          <div>
+            <h4>遇到具体瓶颈再按需升级</h4>
+            <p>长链条易忘目标 → 升级 <strong>Plan-and-Execute / deepagents</strong>；有客观校验 → 加 <strong>Reflexion 质检闭环</strong>；工具 &gt;15 或需隔离 → 拆 <strong>Supervisor Multi-Agent</strong>。</p>
+          </div>
+        </div>
+        <div class="principle-card">
+          <div class="step-num">4</div>
+          <div>
+            <h4>生产必加三件兜底（见下方）</h4>
+            <p>无论采用哪种范式，上线前必须补齐最大步数限制、工具异常捕获回传以及高危动作的人工审批中断，防止死循环烧干 Token 或误操作。</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- 生产必加 3 件兜底 -->
+      <div class="safeguard-bar">
+        <div style="font-size:15px;font-weight:700;color:var(--text);">🛡️ 生产环境必加 3 件兜底</div>
+        <div class="safeguard-grid">
+          <div class="sg-item">
+            <strong>1. 最大步数限制（<code>recursion_limit</code>）</strong>
+            调用图时强制传入 <code>config={"recursion_limit": 10}</code>，防止模型反复调错工具陷入死循环烧干 Token。
+          </div>
+          <div class="sg-item">
+            <strong>2. 工具异常捕获回传（<code>ToolMessage</code>）</strong>
+            在工具内部捕获异常并将可读的错误提示作为 <code>ToolMessage</code> 返回给模型，让模型自我纠正，而不是直接抛 500 中断 SSE。
+          </div>
+          <div class="sg-item">
+            <strong>3. 高危动作人工审批（HITL / <code>interrupt</code>）</strong>
+            对删库、发邮件、资金写操作等高危工具通过 <code>interrupt()</code> 挂起流程并落库检查点，等待人工审批后再恢复执行。
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    // =========================================================================
+    // 1. 五大范式完整数据（拓扑、动画路径、后端类比、优缺点、代码骨架）
+    // =========================================================================
+    const PARADIGMS = {
+      react: {
+        title: "1. ReAct（Reasoning + Acting）",
+        analogy: "<strong>后端开发视角：</strong>就是一个写死的 <strong>2 节点 while 循环</strong>（<code>agent ⇄ tools</code>）。模型每一步交替输出思考与 <code>tool_calls</code>，后端执行完工具把结果塞回 <code>messages</code>，直到模型不再调用工具为止。",
+        useCases: [
+          "任务路径无法提前穷举、需要根据上一步查询结果动态决定下一步的轻量任务",
+          "例如：查订单 → 查物流 → 根据异常状态决定是否触发赔付，工具数 ≤ 10、步数 ≤ 5"
+        ],
+        pros: [
+          "实现极简（<code>langchain.agents.create_agent</code> 默认即 ReAct），响应灵活，适合冷启动"
+        ],
+        cons: [
+          "缺乏全局视野：步数超过 5~8 步后上下文迅速膨胀，容易陷入死循环或遗忘初始目标",
+          "每一步都必须由强模型推理，长任务下延迟和 Token 成本线性飙升"
+        ],
+        svgNodes: [
+          { id: "start", label: "START", x: 58, y: 110, w: 68, h: 34, type: "term" },
+          { id: "agent", label: "agent (LLM)", x: 195, y: 110, w: 120, h: 42, type: "llm" },
+          { id: "tools", label: "tools (执行工具)", x: 380, y: 110, w: 132, h: 42, type: "tool" },
+          { id: "end",   label: "END", x: 195, y: 205, w: 72, h: 34, type: "term" }
+        ],
+        svgEdges: [
+          { id: "e1", from: "start", to: "agent", d: "M 92 110 L 135 110", dashed: false },
+          { id: "e2", from: "agent", to: "tools", d: "M 255 100 Q 285 74 314 100", dashed: true, label: "有 tool_calls", lx: 285, ly: 76 },
+          { id: "e3", from: "tools", to: "agent", d: "M 314 122 Q 285 148 255 122", dashed: false, label: "ToolMessage 回传", lx: 285, ly: 150 },
+          { id: "e4", from: "agent", to: "end",   d: "M 195 131 L 195 188", dashed: true, label: "无 tool_calls", lx: 245, ly: 164 }
+        ],
+        animSteps: [
+          { node: "start", edge: null, text: "1. 用户问题进入图入口 START" },
+          { node: "agent", edge: "e1", text: "2. agent 节点调用 LLM 推理，决定需要查询外部工具" },
+          { node: "tools", edge: "e2", text: "3. 条件边命中 tool_calls → 路由至 tools 节点执行函数" },
+          { node: "agent", edge: "e3", text: "4. 工具结果包装为 ToolMessage 回传给 agent 继续思考" },
+          { node: "end",   edge: "e4", text: "5. 信息充足，LLM 生成最终回复（无 tool_calls）→ 到达 END" }
+        ],
+        codeTitle: "react_agent.py — create_agent() 与其底层等价的 2 节点 StateGraph",
+        code: `# 方式 A：官方快捷工厂（底层就是下面的 2 节点 ReAct 循环图）
+from langchain.agents import create_agent
+
+agent = create_agent(
+    model="openai:gpt-4o",
+    tools=[query_order, query_logistics],
+    system_prompt="你是电商售后助手，按需调用工具回答问题。"
+)
+
+# 方式 B：底层等价的 2 节点 StateGraph 结构
+from langgraph.graph import START, END, StateGraph, MessagesState
+from langgraph.prebuilt import ToolNode, tools_condition
+
+def agent_node(state: MessagesState):
+    response = llm_with_tools.invoke(state["messages"])
+    return {"messages": [response]}
+
+graph = StateGraph(MessagesState)
+graph.add_node("agent", agent_node)
+graph.add_node("tools", ToolNode([query_order, query_logistics]))
+
+graph.add_edge(START, "agent")
+# 有 tool_calls 去 tools，否则直接去 END
+graph.add_conditional_edges("agent", tools_condition)
+graph.add_edge("tools", "agent")  # 工具结果回传形成 ReAct 循环
+
+app = graph.compile()`
+      },
+
+      plan: {
+        title: "2. Plan-and-Execute（规划与执行）",
+        analogy: "<strong>后端开发视角：</strong>就是一个<strong>带动态任务队列的 while 循环</strong>（<code>State</code> 中维护 <code>plan: list[str]</code>），只是“拆解步骤”和“判断要不要改计划”交给了 LLM。",
+        useCases: [
+          "步骤明确但链条长的复杂任务（>5 步），如深度调研（Deep Research）、财报对比分析、跨系统长任务、大型代码重构"
+        ],
+        pros: [
+          "支持大小模型混搭降本：Planner 用强模型做全局规划，Executor 用快/便宜模型执行单步",
+          "全局目标清晰不易跑偏；相互独立的子步骤可进一步并发执行"
+        ],
+        cons: [
+          "首字延迟（TTFT）高：必须等全局计划生成完才能动手",
+          "若外部环境变化极快，频繁 Re-plan 反而比 ReAct 更费 Token"
+        ],
+        svgNodes: [
+          { id: "start",    label: "START", x: 52, y: 110, w: 64, h: 34, type: "term" },
+          { id: "planner",  label: "planner (出计划)", x: 168, y: 110, w: 120, h: 42, type: "llm" },
+          { id: "executor", label: "executor (执行)", x: 326, y: 110, w: 124, h: 42, type: "tool" },
+          { id: "replan",   label: "replanner (重规划)", x: 326, y: 205, w: 136, h: 42, type: "llm" },
+          { id: "end",      label: "END", x: 168, y: 205, w: 72, h: 34, type: "term" }
+        ],
+        svgEdges: [
+          { id: "e1", from: "start",    to: "planner",  d: "M 84 110 L 108 110", dashed: false },
+          { id: "e2", from: "planner",  to: "executor", d: "M 228 110 L 264 110", dashed: false },
+          { id: "e3", from: "executor", to: "replan",   d: "M 346 131 L 346 184", dashed: false },
+          { id: "e4", from: "replan",   to: "executor", d: "M 306 184 L 306 131", dashed: true, label: "继续执行", lx: 270, ly: 158 },
+          { id: "e5", from: "replan",   to: "end",      d: "M 258 205 L 204 205", dashed: true, label: "完成", lx: 232, ly: 196 }
+        ],
+        animSteps: [
+          { node: "start",    edge: null, text: "1. 复杂长任务进入 START" },
+          { node: "planner",  edge: "e1", text: "2. planner_node 调用强模型输出结构化步骤清单 plan" },
+          { node: "executor", edge: "e2", text: "3. execute_node 取出 plan[0]，交给内嵌的 create_agent 执行" },
+          { node: "replan",   edge: "e3", text: "4. replanner_node 检查 past_steps，判断剩余计划" },
+          { node: "executor", edge: "e4", text: "5. 计划未完成 → 条件边回跳 executor 执行下一步" },
+          { node: "replan",   edge: "e3", text: "6. 全部步骤执行完毕，replanner 汇总最终答案" },
+          { node: "end",      edge: "e5", text: "7. should_end 返回 END，任务结束" }
+        ],
+        codeTitle: "plan_and_execute.py — PlanState + 三节点动态规划循环",
+        code: `import operator
+from typing import Annotated, TypedDict
+from langgraph.graph import START, END, StateGraph
+from langchain.agents import create_agent
+
+# 1. 定义状态：比 ReAct 多了计划清单和已完成步骤
+class PlanState(TypedDict):
+    input: str
+    plan: list[str]
+    past_steps: Annotated[list[tuple], operator.add]
+    response: str
+
+# 内嵌一个普通 ReAct Agent 专门负责执行单步任务
+step_executor = create_agent(model="openai:gpt-4o-mini", tools=[...])
+
+def planner_node(state: PlanState):
+    # 调强模型 + structured_output 输出 ["步骤1", "步骤2", "步骤3"]
+    steps = planner_llm.invoke(state["input"])
+    return {"plan": steps.tasks}
+
+def execute_node(state: PlanState):
+    task = state["plan"][0]
+    res = step_executor.invoke({"messages": [("user", task)]})
+    return {"past_steps": [(task, res["messages"][-1].content)]}
+
+def replanner_node(state: PlanState):
+    # 结合 past_steps 决定直接输出 response 或更新剩余 plan
+    return replanner_llm.invoke(state)
+
+def should_end(state: PlanState):
+    return END if state.get("response") else "executor"
+
+graph = StateGraph(PlanState)
+graph.add_node("planner", planner_node)
+graph.add_node("executor", execute_node)
+graph.add_node("replanner", replanner_node)
+
+graph.add_edge(START, "planner")
+graph.add_edge("planner", "executor")
+graph.add_edge("executor", "replanner")
+graph.add_conditional_edges("replanner", should_end)
+
+app = graph.compile()`
+      },
+
+      reflexion: {
+        title: "3. Reflection / Reflexion（反思与自我修正）",
+        analogy: "<strong>后端开发视角：</strong>就是一个<strong>带外部校验的 <code>try-retry</code> 循环</strong>，把编译器报错、单测失败或 SQL 异常栈喂回给 LLM 让它改代码。",
+        useCases: [
+          "对输出质量要求极高、且存在客观验证标准的任务：代码生成与单测修复、Text-to-SQL 纠错、合规文档审核"
+        ],
+        pros: [
+          "显著拉高复杂任务的最终准确率，把「一次蒙对」变成「迭代做对」"
+        ],
+        cons: [
+          "延迟翻倍、Token 翻倍，不适合强实时对话场景",
+          "必须设置最大重试次数（如 <code>retry_count &gt;= 3</code>）；缺乏外部客观验证时，纯靠 LLM 自省容易陷入“胡说八道式自信”"
+        ],
+        extraNote: "<strong>Basic Reflection vs Reflexion：</strong>Basic Reflection 仅靠另一个批评者 LLM 打分提意见；进阶的 <strong>Reflexion</strong> 接入<strong>外部确定性反馈</strong>（单测结果、SQL 执行异常、Lint 报错），将失败教训写入记忆指导下一轮重写。",
+        svgNodes: [
+          { id: "start",  label: "START", x: 55, y: 115, w: 66, h: 34, type: "term" },
+          { id: "gen",    label: "generator (生成)", x: 185, y: 115, w: 128, h: 42, type: "llm" },
+          { id: "critic", label: "critic (校验/打分)", x: 368, y: 115, w: 138, h: 42, type: "tool" },
+          { id: "end",    label: "END", x: 368, y: 205, w: 72, h: 34, type: "term" }
+        ],
+        svgEdges: [
+          { id: "e1", from: "start",  to: "gen",    d: "M 88 115 L 121 115", dashed: false },
+          { id: "e2", from: "gen",    to: "critic", d: "M 249 104 Q 274 78 299 104", dashed: false, label: "提交初稿/代码", lx: 274, ly: 80 },
+          { id: "e3", from: "critic", to: "gen",    d: "M 299 126 Q 274 154 249 126", dashed: true, label: "报错打回 (retry+1)", lx: 274, ly: 156 },
+          { id: "e4", from: "critic", to: "end",    d: "M 368 136 L 368 188", dashed: true, label: "通过 / retry>=3", lx: 426, ly: 165 }
+        ],
+        animSteps: [
+          { node: "start",  edge: null, text: "1. 任务需求进入 START" },
+          { node: "gen",    edge: "e1", text: "2. generator_node 生成初版代码 / SQL" },
+          { node: "critic", edge: "e2", text: "3. critic_node 运行单元测试 / SQL 校验，捕获语法或逻辑报错" },
+          { node: "gen",    edge: "e3", text: "4. 校验未通过且 retry_count < 3 → 把报错栈打回 generator 重写" },
+          { node: "critic", edge: "e2", text: "5. generator 根据错误反馈修正后再次提交校验" },
+          { node: "end",    edge: "e4", text: "6. 校验通过（或达到最大重试上限）→ 到达 END 输出" }
+        ],
+        codeTitle: "reflexion_loop.py — 带外部校验与最大重试上限的纠错闭环",
+        code: `from typing import TypedDict
+from langgraph.graph import START, END, StateGraph
+
+class ReflectState(TypedDict):
+    messages: list
+    code: str
+    error: str | None
+    retry_count: int
+
+def generator_node(state: ReflectState):
+    # 将历史报错信息一并喂给 LLM 生成或修复代码/SQL
+    res = coder_llm.invoke(state["messages"])
+    return {"code": res.content, "messages": state["messages"] + [res]}
+
+def critic_node(state: ReflectState):
+    # 接入外部确定性反馈（跑单测 / EXPLAIN SQL / 或 Critic LLM 打分）
+    ok, err_msg = run_unit_test_or_sql_check(state["code"])
+    if ok:
+        return {"error": None}
+    return {
+        "error": err_msg,
+        "retry_count": state.get("retry_count", 0) + 1,
+        "messages": state["messages"] + [("user", f"校验失败，请修复：{err_msg}")]
+    }
+
+def check_quality(state: ReflectState):
+    # 校验通过 或 达到最大重试次数 -> END；否则打回重写
+    if not state.get("error") or state.get("retry_count", 0) >= 3:
+        return END
+    return "generator"
+
+graph = StateGraph(ReflectState)
+graph.add_node("generator", generator_node)
+graph.add_node("critic", critic_node)
+
+graph.add_edge(START, "generator")
+graph.add_edge("generator", "critic")
+graph.add_conditional_edges("critic", check_quality)
+
+app = graph.compile()`
+      },
+
+      multi: {
+        title: "4. Multi-Agent 协作（以 Supervisor 为例）",
+        analogy: "<strong>后端开发视角：</strong>这就是<strong>微服务网关（Supervisor） + 业务微服务（专职子 Agent）</strong>，只是网关路由规则不是写死 URL，而是由 LLM 根据语义动态转发。",
+        useCases: [
+          "单 Agent 挂载工具超过 10~15 个导致选错工具、Prompt 职责冲突的场景",
+          "跨领域复杂流水线（如产品→架构→编码→测试）或需要上下文/权限隔离的业务"
+        ],
+        pros: [
+          "每个子 Agent 的 System Prompt 和工具集极度精简，工具调用准确率大幅提升",
+          "模块解耦，易于团队按业务域独立开发和维护"
+        ],
+        cons: [
+          "信息传递损耗（传话筒效应）严重；跨 Agent 调试定位困难",
+          "路由与多上下文同步带来额外的延迟与 Token 开销"
+        ],
+        extraNote: "<strong>三种主流拓扑对比：</strong>① <strong>Supervisor（主从调度）</strong>：主管统一拆任务并汇总（最易落地）；② <strong>Network / Handoffs（网状交接）</strong>：子 Agent 平等，通过 <code>Command(goto=...)</code> 直接移交控制权；③ <strong>Hierarchical（多层树状）</strong>：主管下再挂子团队主管，适合超大型流水线。",
+        svgNodes: [
+          { id: "start", label: "START", x: 52, y: 120, w: 64, h: 34, type: "term" },
+          { id: "sup",   label: "supervisor (路由)", x: 195, y: 120, w: 134, h: 44, type: "llm" },
+          { id: "sql",   label: "sql_expert", x: 382, y: 62, w: 112, h: 38, type: "tool" },
+          { id: "rag",   label: "rag_expert", x: 382, y: 178, w: 112, h: 38, type: "tool" },
+          { id: "end",   label: "END", x: 195, y: 215, w: 72, h: 34, type: "term" }
+        ],
+        svgEdges: [
+          { id: "e1", from: "start", to: "sup", d: "M 84 120 L 128 120", dashed: false },
+          { id: "e2", from: "sup",   to: "sql", d: "M 248 98 L 326 68", dashed: true, label: "goto=sql", lx: 280, ly: 72 },
+          { id: "e3", from: "sql",   to: "sup", d: "M 326 80 L 262 110", dashed: false },
+          { id: "e4", from: "sup",   to: "rag", d: "M 248 142 L 326 172", dashed: true, label: "goto=rag", lx: 280, ly: 172 },
+          { id: "e5", from: "rag",   to: "sup", d: "M 326 160 L 262 130", dashed: false },
+          { id: "e6", from: "sup",   to: "end", d: "M 195 142 L 195 198", dashed: true, label: "FINISH", lx: 226, ly: 174 }
+        ],
+        animSteps: [
+          { node: "start", edge: null, text: "1. 复合查询请求进入 START" },
+          { node: "sup",   edge: "e1", text: "2. supervisor_node 分析意图，返回 Command(goto='sql_expert')" },
+          { node: "sql",   edge: "e2", text: "3. sql_expert 子 Agent 专注查库并返回数据结果" },
+          { node: "sup",   edge: "e3", text: "4. 控制权回到 supervisor，发现还需查阅知识库文档" },
+          { node: "rag",   edge: "e4", text: "5. supervisor 派发给 rag_expert 检索制度文档" },
+          { node: "sup",   edge: "e5", text: "6. rag_expert 返回结果，supervisor 整合双专家结论" },
+          { node: "end",   edge: "e6", text: "7. supervisor 返回 Command(goto=END)，结束协作" }
+        ],
+        codeTitle: "supervisor_multi_agent.py — Supervisor 网关 + 双专职子 Agent",
+        code: `from typing import Literal
+from langgraph.graph import START, END, StateGraph, MessagesState
+from langgraph.types import Command
+from langchain.agents import create_agent
+
+# 1. 用 create_agent 造出两个职责单一的专职子 Agent
+sql_agent = create_agent(model="openai:gpt-4o", tools=[query_db_tool], name="sql_expert")
+rag_agent = create_agent(model="openai:gpt-4o", tools=[search_doc_tool], name="rag_expert")
+
+# 2. 主管路由节点：根据语义返回 Command(goto=...) 动态分发
+def supervisor_node(
+    state: MessagesState,
+) -> Command[Literal["sql_expert", "rag_expert", "__end__"]]:
+    decision = router_llm.invoke(state["messages"])
+    if decision.next_worker == "FINISH":
+        return Command(goto=END)
+    return Command(goto=decision.next_worker)
+
+graph = StateGraph(MessagesState)
+graph.add_node("supervisor", supervisor_node)
+graph.add_node("sql_expert", sql_agent)
+graph.add_node("rag_expert", rag_agent)
+
+graph.add_edge(START, "supervisor")
+graph.add_edge("sql_expert", "supervisor")
+graph.add_edge("rag_expert", "supervisor")
+
+app = graph.compile()`
+      },
+
+      workflow: {
+        title: "5. Workflow / Routing（确定性工作流 + 路由）",
+        analogy: "<strong>后端开发视角：</strong>这就是<strong>确定性 DAG 业务编排 + 语义版 <code>switch-case</code></strong>。主干流程完全由代码写死，只在需要语义分类的入口调一次轻量 LLM。",
+        useCases: [
+          "SOP 明确、合规要求高、对延迟和成本极度敏感的核心业务链路",
+          "例如：客服意图分流、标准审批流、固定步骤的文档提取与 RAG 管道"
+        ],
+        pros: [
+          "延迟极低（通常仅 1~2 次 LLM 调用）、Token 成本完全可控",
+          "可控性与稳定性极高，是目前企业生产环境落地率最高的形态"
+        ],
+        cons: [
+          "牺牲了开放式探索能力，无法应对超出预设分支之外的未知复杂任务"
+        ],
+        svgNodes: [
+          { id: "start",  label: "START", x: 52, y: 120, w: 64, h: 34, type: "term" },
+          { id: "router", label: "intent_router (LLM)", x: 188, y: 120, w: 138, h: 42, type: "llm" },
+          { id: "refund", label: "refund_flow", x: 356, y: 62, w: 110, h: 36, type: "tool" },
+          { id: "faq",    label: "rag_faq_flow", x: 356, y: 178, w: 110, h: 36, type: "tool" },
+          { id: "end",    label: "END", x: 468, y: 120, w: 58, h: 34, type: "term" }
+        ],
+        svgEdges: [
+          { id: "e1", from: "start",  to: "router", d: "M 84 120 L 119 120", dashed: false },
+          { id: "e2", from: "router", to: "refund", d: "M 244 99 L 301 68", dashed: true, label: "退款", lx: 268, ly: 74 },
+          { id: "e3", from: "router", to: "faq",    d: "M 244 141 L 301 172", dashed: true, label: "咨询", lx: 268, ly: 170 },
+          { id: "e4", from: "refund", to: "end",    d: "M 411 68 L 448 103", dashed: false },
+          { id: "e5", from: "faq",    to: "end",    d: "M 411 172 L 448 137", dashed: false }
+        ],
+        animSteps: [
+          { node: "start",  edge: null, text: "1. 用户请求进入 START" },
+          { node: "router", edge: "e1", text: "2. 轻量 LLM 做意图分类，识别为「退款」意图" },
+          { node: "refund", edge: "e2", text: "3. 条件边精确路由至固定的 refund_flow 业务节点" },
+          { node: "end",    edge: "e4", text: "4. 确定性执行完毕直接到达 END，全程仅 1 次 LLM 调用" }
+        ],
+        codeTitle: "workflow_routing.py — StateGraph + LLM 意图路由确定性分发",
+        code: `from typing import TypedDict
+from langgraph.graph import START, END, StateGraph
+
+class WorkflowState(TypedDict):
+    query: str
+    intent: str
+    answer: str
+
+def intent_router_node(state: WorkflowState):
+    # 轻量 LLM 仅负责输出结构化意图标签："refund" 或 "faq"
+    intent = fast_llm.invoke(f"分类用户意图：{state['query']}")
+    return {"intent": intent.label}
+
+def refund_flow(state: WorkflowState):
+    return {"answer": "已触发标准退款 SOP 校验接口..."}
+
+def rag_faq_flow(state: WorkflowState):
+    return {"answer": "已通过标准知识库 RAG 检索生成答复..."}
+
+def route_by_intent(state: WorkflowState):
+    return "refund_flow" if state["intent"] == "refund" else "rag_faq_flow"
+
+graph = StateGraph(WorkflowState)
+graph.add_node("intent_router", intent_router_node)
+graph.add_node("refund_flow", refund_flow)
+graph.add_node("rag_faq_flow", rag_faq_flow)
+
+graph.add_edge(START, "intent_router")
+graph.add_conditional_edges("intent_router", route_by_intent)
+graph.add_edge("refund_flow", END)
+graph.add_edge("rag_faq_flow", END)
+
+app = graph.compile()`
+      }
+    };
+
+    // =========================================================================
+    // 2. 工具函数：Toast、剪贴板复制、轻量 Python 语法高亮
+    // =========================================================================
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => el.classList.remove("show"), 2000);
+    }
+
+    function copyText(text) {
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand("copy");
+        showToast("已复制代码到剪贴板");
+      } catch {
+        showToast("复制失败，请手动选中");
+      }
+      document.body.removeChild(ta);
+    }
+
+    function escapeHtml(str) {
+      return str.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    }
+
+    function highlightPython(code) {
+      return code.split("\n").map(line => {
+        const cmtIdx = line.indexOf("#");
+        const body = cmtIdx >= 0 ? line.slice(0, cmtIdx) : line;
+        const cmt = cmtIdx >= 0 ? `<span class="tok-cmt">${escapeHtml(line.slice(cmtIdx))}</span>` : "";
+        let out = escapeHtml(body);
+        out = out.replace(/(f?"[^"]*"|f?'[^']*')/g, '<span class="tok-str">$1</span>');
+        out = out.replace(/\b(from|import|def|class|return|if|else|for|in|not|or|and|None|True|False)\b/g, '<span class="tok-kw">$1</span>');
+        out = out.replace(/\b(StateGraph|MessagesState|PlanState|ReflectState|WorkflowState|ToolNode|Command|TypedDict|Annotated|Literal|START|END)\b/g, '<span class="tok-cls">$1</span>');
+        out = out.replace(/\b([a-zA-Z_][a-zA-Z0-9_]*)(?=\()/g, '<span class="tok-fn">$1</span>');
+        return out + cmt;
+      }).join("\n");
+    }
+
+    // =========================================================================
+    // 3. 渲染板块 3（SVG 拓扑 + 执行流脉冲动画 + 代码骨架）
+    // =========================================================================
+    let activeTab = "react";
+    let animTimer = null;
+
+    function buildSvg(p) {
+      const edgesHtml = p.svgEdges.map(e => `
+        <path id="edge-${e.id}" d="${e.d}" fill="none"
+          stroke="var(--border-strong)" stroke-width="2"
+          ${e.dashed ? 'stroke-dasharray="5 4"' : ""}
+          marker-end="url(#arrow-normal)"
+          style="transition: stroke 0.25s, stroke-width 0.25s;" />
+        ${e.label ? `<text x="${e.lx}" y="${e.ly}" text-anchor="middle" fill="var(--text-muted)" font-size="10.5" font-weight="600">${e.label}</text>` : ""}
+      `).join("");
+
+      const nodesHtml = p.svgNodes.map(n => {
+        const fill = n.type === "term" ? "var(--bg)" : n.type === "llm" ? "rgba(56,189,248,0.14)" : "rgba(168,85,247,0.14)";
+        const stroke = n.type === "term" ? "var(--border-strong)" : n.type === "llm" ? "#38bdf8" : "#a855f7";
+        const rx = n.type === "term" ? 17 : 10;
+        return `
+          <g id="node-${n.id}" style="transition: filter 0.25s;">
+            <rect x="${n.x - n.w / 2}" y="${n.y - n.h / 2}" width="${n.w}" height="${n.h}" rx="${rx}"
+              fill="${fill}" stroke="${stroke}" stroke-width="1.8" />
+            <text x="${n.x}" y="${n.y + 4}" text-anchor="middle" fill="var(--text)"
+              font-size="11.5" font-weight="700" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">${n.label}</text>
+          </g>
+        `;
+      }).join("");
+
+      return `
+        <svg viewBox="0 0 510 250" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${p.title} 拓扑图">
+          <defs>
+            <marker id="arrow-normal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--text-muted)" />
+            </marker>
+            <marker id="arrow-active" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#38bdf8" />
+            </marker>
+            <filter id="glow" x="-30%" y="-30%" width="160%" height="160%">
+              <feGaussianBlur stdDeviation="4" result="blur" />
+              <feMerge>
+                <feMergeNode in="blur" />
+                <feMergeNode in="SourceGraphic" />
+              </feMerge>
+            </filter>
+          </defs>
+          ${edgesHtml}
+          ${nodesHtml}
+          <circle id="pulse-dot" r="6" fill="#38bdf8" filter="url(#glow)" opacity="0" />
+        </svg>
+      `;
+    }
+
+    function renderParadigm(tabKey) {
+      if (animTimer) { clearInterval(animTimer); animTimer = null; }
+      activeTab = tabKey;
+
+      document.querySelectorAll(".tab-btn").forEach(btn => {
+        btn.classList.toggle("active", btn.dataset.tab === tabKey);
+      });
+
+      const p = PARADIGMS[tabKey];
+      const stage = document.getElementById("paradigm-stage");
+      stage.innerHTML = `
+        <div class="stage-left">
+          <div class="topo-card">
+            <div class="topo-header">
+              <span class="topo-title">${p.title} · 架构拓扑图</span>
+              <button id="btn-play-flow" class="play-btn" type="button">▶ 演示执行流</button>
+            </div>
+            <div class="svg-box">${buildSvg(p)}</div>
+            <div id="step-status" class="step-status">
+              <span class="step-dot"></span>
+              <span>点击右上角「▶ 演示执行流」查看该范式的动态运行路径。</span>
+            </div>
+          </div>
+
+          <div class="analogy-card">${p.analogy}</div>
+
+          <div class="detail-card">
+            <div class="detail-block">
+              <h4>典型适用场景</h4>
+              <ul>${p.useCases.map(i => `<li>${i}</li>`).join("")}</ul>
+            </div>
+            <div class="detail-block">
+              <h4>核心优势</h4>
+              <ul>${p.pros.map(i => `<li>${i}</li>`).join("")}</ul>
+            </div>
+            <div class="detail-block">
+              <h4>工程短板与注意点</h4>
+              <ul>${p.cons.map(i => `<li>${i}</li>`).join("")}</ul>
+            </div>
+            ${p.extraNote ? `<div class="extra-note">${p.extraNote}</div>` : ""}
+          </div>
+        </div>
+
+        <div class="stage-right">
+          <div class="code-card">
+            <div class="code-header">
+              <div class="code-lang">
+                <div class="code-dots">
+                  <span style="background:#f87171"></span>
+                  <span style="background:#fbbf24"></span>
+                  <span style="background:#34d399"></span>
+                </div>
+                <span class="mono">${p.codeTitle}</span>
+              </div>
+              <button id="btn-copy-code" class="copy-btn" type="button">一键复制</button>
+            </div>
+            <pre class="code-pre"><code>${highlightPython(p.code)}</code></pre>
+          </div>
+        </div>
+      `;
+
+      document.getElementById("btn-copy-code").onclick = () => copyText(p.code);
+      document.getElementById("btn-play-flow").onclick = () => playFlowAnimation(p);
+    }
+
+    function playFlowAnimation(p) {
+      if (animTimer) { clearInterval(animTimer); animTimer = null; }
+      const btn = document.getElementById("btn-play-flow");
+      const statusEl = document.getElementById("step-status");
+      const pulse = document.getElementById("pulse-dot");
+      btn.disabled = true;
+      btn.textContent = "演示中...";
+
+      let idx = 0;
+      function step() {
+        // 重置全部样式
+        p.svgNodes.forEach(n => {
+          const g = document.getElementById(`node-${n.id}`);
+          if (g) g.removeAttribute("filter");
+        });
+        p.svgEdges.forEach(e => {
+          const path = document.getElementById(`edge-${e.id}`);
+          if (path) {
+            path.setAttribute("stroke", "var(--border-strong)");
+            path.setAttribute("stroke-width", "2");
+            path.setAttribute("marker-end", "url(#arrow-normal)");
+          }
+        });
+
+        if (idx >= p.animSteps.length) {
+          clearInterval(animTimer);
+          animTimer = null;
+          pulse.setAttribute("opacity", "0");
+          btn.disabled = false;
+          btn.textContent = "▶ 重新演示";
+          return;
+        }
+
+        const cur = p.animSteps[idx];
+        const nodeObj = p.svgNodes.find(n => n.id === cur.node);
+        const nodeEl = document.getElementById(`node-${cur.node}`);
+        if (nodeEl) nodeEl.setAttribute("filter", "url(#glow)");
+        if (nodeObj) {
+          pulse.setAttribute("cx", nodeObj.x);
+          pulse.setAttribute("cy", nodeObj.y);
+          pulse.setAttribute("opacity", "0.95");
+        }
+        if (cur.edge) {
+          const edgeEl = document.getElementById(`edge-${cur.edge}`);
+          if (edgeEl) {
+            edgeEl.setAttribute("stroke", "#38bdf8");
+            edgeEl.setAttribute("stroke-width", "3");
+            edgeEl.setAttribute("marker-end", "url(#arrow-active)");
+          }
+        }
+        statusEl.innerHTML = `<span class="step-dot"></span><span>${cur.text}</span>`;
+        idx++;
+      }
+
+      step();
+      animTimer = setInterval(step, 1150);
+    }
+
+    // =========================================================================
+    // 4. 交互式场景选型助手
+    // =========================================================================
+    let recommendedTab = "react";
+
+    function updateSelector() {
+      const fixed = document.getElementById("chk-fixed").checked;
+      const tools = document.getElementById("chk-tools").checked;
+      const steps = document.getElementById("chk-steps").checked;
+      const verify = document.getElementById("chk-verify").checked;
+
+      document.getElementById("lbl-fixed").classList.toggle("checked", fixed);
+      document.getElementById("lbl-tools").classList.toggle("checked", tools);
+      document.getElementById("lbl-steps").classList.toggle("checked", steps);
+      document.getElementById("lbl-verify").classList.toggle("checked", verify);
+
+      let title = "ReAct（单 Agent 循环）";
+      let badge = "默认推荐 · 轻量灵活";
+      let reason = "工具数 ≤ 10、步数 ≤ 5 且流程需动态决策，直接使用 <code>create_agent()</code> 即可快速落地，成本与开发复杂度最低。";
+      recommendedTab = "react";
+
+      if (fixed && !tools && !steps) {
+        title = "Workflow / Routing（确定性工作流）";
+        badge = "生产首选 · 极高可控";
+        reason = "业务 SOP 明确且对延迟、合规要求高。直接用 <code>StateGraph</code> 写死主干流程，仅在入口用轻量 LLM 做意图路由，稳定且省 Token。";
+        recommendedTab = "workflow";
+      } else if (tools) {
+        title = "Multi-Agent 协作（Supervisor 模式）";
+        badge = "工具隔离 · 角色拆分";
+        reason = "工具超过 15 个或需要权限/上下文隔离时，单 Agent 极易选错工具。建议拆分为专职子 Agent，由 Supervisor 统一路由调度。";
+        recommendedTab = "multi";
+      } else if (verify) {
+        title = "Reflection / Reflexion（反思纠错闭环）";
+        badge = "质量优先 · 客观校验";
+        reason = "既然具备单测、编译器或 SQL 执行等客观校验手段，强烈推荐在 <code>StateGraph</code> 中加入 <code>critic_node</code> 与重试计数器，把报错反馈喂回模型自我修正。";
+        recommendedTab = "reflexion";
+      } else if (steps) {
+        title = "Plan-and-Execute（或 deepagents）";
+        badge = "长链条任务 · 全局视野";
+        reason = "超过 5 步的长链条任务用 ReAct 容易遗忘目标。先由强模型生成全局计划再逐步执行，或直接使用内置规划能力的 <code>create_deep_agent()</code>。";
+        recommendedTab = "plan";
+      }
+
+      document.getElementById("res-badge").textContent = badge;
+      document.getElementById("res-title").textContent = title;
+      document.getElementById("res-reason").innerHTML = reason;
+    }
+
+    ["chk-fixed", "chk-tools", "chk-steps", "chk-verify"].forEach(id => {
+      document.getElementById(id).addEventListener("change", updateSelector);
+    });
+
+    document.getElementById("res-jump-btn").onclick = () => {
+      renderParadigm(recommendedTab);
+      document.getElementById("sec-paradigms").scrollIntoView({ behavior: "smooth" });
+    };
+
+    // =========================================================================
+    // 5. 事件绑定：对比表点击跳转、Tab 切换、深浅色主题切换
+    // =========================================================================
+    document.querySelectorAll("tr[data-jump-tab]").forEach(row => {
+      row.onclick = () => {
+        renderParadigm(row.dataset.jumpTab);
+        document.getElementById("sec-paradigms").scrollIntoView({ behavior: "smooth" });
+      };
+    });
+
+    document.querySelectorAll(".tab-btn").forEach(btn => {
+      btn.onclick = () => renderParadigm(btn.dataset.tab);
+    });
+
+    const themeBtn = document.getElementById("theme-toggle");
+    themeBtn.onclick = () => {
+      const root = document.documentElement;
+      const isDark = root.getAttribute("data-theme") === "dark";
+      root.setAttribute("data-theme", isDark ? "light" : "dark");
+      themeBtn.textContent = isDark ? "🌙 深色模式" : "☀️ 浅色模式";
+    };
+
+    // 初始化
+    renderParadigm("react");
+    updateSelector();
+  </script>
+</body>
+</html>
