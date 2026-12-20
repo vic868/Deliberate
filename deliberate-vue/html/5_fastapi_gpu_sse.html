@@ -1,0 +1,1136 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>大模型请求全链路 5 跳数据流：从 FastAPI/LangChain 到 GPU 权重再回到前端 SSE</title>
+  <style>
+    :root {
+      --bg: #080d18;
+      --bg-subtle: #0e1628;
+      --surface: #121c31;
+      --surface-hover: #182540;
+      --border: rgba(148, 163, 184, 0.16);
+      --border-strong: rgba(148, 163, 184, 0.3);
+      --text: #f1f5f9;
+      --text-secondary: #cbd5e1;
+      --text-muted: #8b9bb4;
+      --accent: #38bdf8;
+      --accent-2: #818cf8;
+      --accent-glow: rgba(56, 189, 248, 0.25);
+      --code-bg: #060a12;
+      --code-header: #0d1424;
+      --code-text: #e2e8f0;
+      --shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+      --nav-bg: rgba(8, 13, 24, 0.85);
+
+      --green-bg: rgba(16, 185, 129, 0.14);
+      --green-fg: #34d399;
+      --green-bd: rgba(16, 185, 129, 0.36);
+      --blue-bg: rgba(56, 189, 248, 0.14);
+      --blue-fg: #38bdf8;
+      --blue-bd: rgba(56, 189, 248, 0.36);
+      --amber-bg: rgba(245, 158, 11, 0.14);
+      --amber-fg: #fbbf24;
+      --amber-bd: rgba(245, 158, 11, 0.36);
+      --rose-bg: rgba(244, 63, 94, 0.14);
+      --rose-fg: #fb7185;
+      --rose-bd: rgba(244, 63, 94, 0.36);
+      --purple-bg: rgba(168, 85, 247, 0.14);
+      --purple-fg: #c084fc;
+      --purple-bd: rgba(168, 85, 247, 0.36);
+
+      --tok-key: #38bdf8;
+      --tok-str: #6ee7b7;
+      --tok-num: #f472b6;
+      --tok-kw: #c084fc;
+      --tok-tag: #fbbf24;
+      --tok-cmt: #64748b;
+    }
+
+    html[data-theme="light"] {
+      --bg: #f8fafc;
+      --bg-subtle: #f1f5f9;
+      --surface: #ffffff;
+      --surface-hover: #f1f5f9;
+      --border: rgba(15, 23, 42, 0.1);
+      --border-strong: rgba(15, 23, 42, 0.22);
+      --text: #0f172a;
+      --text-secondary: #334155;
+      --text-muted: #64748b;
+      --accent: #0284c7;
+      --accent-2: #4f46e5;
+      --accent-glow: rgba(2, 132, 199, 0.16);
+      --code-bg: #0f172a;
+      --code-header: #1e293b;
+      --code-text: #e2e8f0;
+      --shadow: 0 8px 24px rgba(15, 23, 42, 0.06);
+      --nav-bg: rgba(248, 250, 252, 0.88);
+
+      --green-bg: rgba(16, 185, 129, 0.12);
+      --green-fg: #059669;
+      --green-bd: rgba(16, 185, 129, 0.3);
+      --blue-bg: rgba(2, 132, 199, 0.1);
+      --blue-fg: #0284c7;
+      --blue-bd: rgba(2, 132, 199, 0.28);
+      --amber-bg: rgba(217, 119, 6, 0.12);
+      --amber-fg: #b45309;
+      --amber-bd: rgba(217, 119, 6, 0.3);
+      --rose-bg: rgba(225, 29, 72, 0.1);
+      --rose-fg: #be123c;
+      --rose-bd: rgba(225, 29, 72, 0.28);
+      --purple-bg: rgba(147, 51, 234, 0.1);
+      --purple-fg: #7e22ce;
+      --purple-bd: rgba(147, 51, 234, 0.28);
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Segoe UI", Roboto, sans-serif;
+      line-height: 1.65;
+      -webkit-font-smoothing: antialiased;
+    }
+    code, pre, .mono {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    }
+
+    /* 吸顶导航 */
+    .navbar {
+      position: sticky; top: 0; z-index: 50;
+      background: var(--nav-bg);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border-bottom: 1px solid var(--border);
+    }
+    .nav-inner {
+      max-width: 1220px; margin: 0 auto; padding: 0 20px;
+      height: 60px; display: flex; align-items: center; justify-content: space-between; gap: 16px;
+    }
+    .brand {
+      display: flex; align-items: center; gap: 10px; text-decoration: none; color: var(--text);
+      font-weight: 700; font-size: 14.5px; flex-shrink: 0;
+    }
+    .brand-badge {
+      width: 30px; height: 28px; border-radius: 8px;
+      display: grid; place-items: center;
+      background: linear-gradient(135deg, #0ea5e9, #6366f1, #10b981);
+      color: #fff; font-size: 11px; font-weight: 800;
+      box-shadow: 0 4px 12px rgba(14, 165, 233, 0.35);
+    }
+    .nav-links { display: flex; align-items: center; gap: 4px; overflow-x: auto; }
+    .nav-link {
+      text-decoration: none; color: var(--text-muted);
+      font-size: 13px; font-weight: 500;
+      padding: 6px 11px; border-radius: 8px;
+      transition: color 0.15s, background 0.15s; white-space: nowrap;
+    }
+    .nav-link:hover { color: var(--text); background: var(--surface-hover); }
+    .theme-btn {
+      border: 1px solid var(--border-strong);
+      background: var(--surface); color: var(--text-secondary);
+      height: 34px; padding: 0 12px; border-radius: 9px;
+      font-size: 12.5px; font-weight: 600; cursor: pointer;
+      display: inline-flex; align-items: center; gap: 6px;
+      transition: all 0.15s; flex-shrink: 0;
+    }
+    .theme-btn:hover { color: var(--text); border-color: var(--accent); }
+
+    /* 主容器 */
+    .container {
+      max-width: 1220px; margin: 0 auto; padding: 34px 20px 80px;
+      display: flex; flex-direction: column; gap: 56px;
+    }
+
+    /* Hero */
+    .hero {
+      padding: 32px 30px; border-radius: 20px;
+      background: linear-gradient(135deg, rgba(14, 165, 233, 0.13), rgba(99, 102, 241, 0.1) 52%, rgba(16, 185, 129, 0.08));
+      border: 1px solid var(--border-strong);
+    }
+    .hero-tag {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 4px 11px; border-radius: 999px;
+      background: var(--blue-bg); color: var(--blue-fg);
+      border: 1px solid var(--blue-bd);
+      font-size: 12px; font-weight: 600; margin-bottom: 12px;
+    }
+    .hero h1 {
+      margin: 0 0 10px; font-size: clamp(22px, 3vw, 32px);
+      line-height: 1.25; letter-spacing: -0.02em;
+    }
+    .hero p { margin: 0; max-width: 860px; color: var(--text-secondary); font-size: 14.5px; }
+
+    /* 板块标题 */
+    section { scroll-margin-top: 76px; }
+    .sec-head {
+      display: flex; align-items: flex-end; justify-content: space-between;
+      gap: 16px; margin-bottom: 18px; flex-wrap: wrap;
+    }
+    .sec-kicker {
+      font-size: 11.5px; font-weight: 700; text-transform: uppercase;
+      letter-spacing: 0.08em; color: var(--accent); margin-bottom: 4px;
+    }
+    .sec-title { margin: 0; font-size: 21px; font-weight: 700; letter-spacing: -0.015em; }
+    .sec-desc { margin: 4px 0 0; font-size: 13.5px; color: var(--text-muted); }
+
+    /* 通用组件 */
+    .card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 16px; box-shadow: var(--shadow);
+    }
+    .pill {
+      display: inline-flex; align-items: center; gap: 4px;
+      padding: 2px 9px; border-radius: 999px;
+      font-size: 11.5px; font-weight: 600; white-space: nowrap;
+      border: 1px solid transparent;
+    }
+    .pill-green { background: var(--green-bg); color: var(--green-fg); border-color: var(--green-bd); }
+    .pill-blue { background: var(--blue-bg); color: var(--blue-fg); border-color: var(--blue-bd); }
+    .pill-amber { background: var(--amber-bg); color: var(--amber-fg); border-color: var(--amber-bd); }
+    .pill-rose { background: var(--rose-bg); color: var(--rose-fg); border-color: var(--rose-bd); }
+    .pill-purple { background: var(--purple-bg); color: var(--purple-fg); border-color: var(--purple-bd); }
+
+    .btn-primary {
+      border: none; border-radius: 9px;
+      padding: 8px 14px; font-size: 12.5px; font-weight: 600;
+      background: linear-gradient(90deg, #0284c7, #4f46e5);
+      color: #fff; cursor: pointer;
+      display: inline-flex; align-items: center; gap: 6px;
+      box-shadow: 0 4px 14px rgba(2, 132, 199, 0.35);
+      transition: transform 0.12s, filter 0.15s;
+    }
+    .btn-primary:hover { filter: brightness(1.08); }
+    .btn-primary:active { transform: scale(0.97); }
+    .btn-primary:disabled { opacity: 0.6; cursor: not-allowed; }
+
+    .btn-ghost {
+      border: 1px solid var(--border-strong);
+      background: var(--surface); color: var(--text-secondary);
+      padding: 7px 12px; border-radius: 9px;
+      font-size: 12.5px; font-weight: 600; cursor: pointer;
+      transition: all 0.15s;
+    }
+    .btn-ghost:hover { color: var(--text); border-color: var(--accent); background: var(--surface-hover); }
+
+    /* 板块 1：核心认知卡片 */
+    .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+    .cog-card {
+      padding: 20px; border-radius: 16px;
+      background: var(--surface); border: 1px solid var(--border);
+      border-top: 3px solid var(--accent);
+      display: flex; flex-direction: column; gap: 10px;
+      box-shadow: var(--shadow);
+    }
+    .cog-card.c2 { border-top-color: #f59e0b; }
+    .cog-card.c3 { border-top-color: #10b981; }
+    .cog-card h3 {
+      margin: 0; font-size: 15.5px; font-weight: 700;
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    }
+    .cog-card p { margin: 0; font-size: 13.5px; color: var(--text-secondary); }
+    .cog-highlight {
+      margin-top: auto; padding: 9px 12px; border-radius: 10px;
+      background: var(--bg-subtle); border: 1px solid var(--border);
+      font-size: 12px; color: var(--text-muted);
+    }
+
+    /* 板块 2：5 跳 SVG 流程图 + 报文详情 */
+    .flow-card { padding: 20px; display: flex; flex-direction: column; gap: 18px; }
+    .flow-toolbar {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 12px; flex-wrap: wrap;
+    }
+    .btn-group { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .svg-wrap {
+      width: 100%; border-radius: 14px;
+      background: var(--bg-subtle); border: 1px solid var(--border);
+      overflow-x: auto;
+    }
+    .svg-wrap svg { display: block; width: 100%; height: auto; min-width: 720px; }
+    .hop-node { cursor: pointer; transition: filter 0.2s, opacity 0.2s; }
+    .hop-node:hover rect { stroke-width: 2.6; }
+
+    .hop-detail-grid {
+      display: grid; grid-template-columns: minmax(0, 1.18fr) minmax(0, 0.92fr);
+      gap: 18px; align-items: start;
+    }
+    .code-card {
+      border-radius: 14px; overflow: hidden;
+      background: var(--code-bg); border: 1px solid var(--border-strong);
+    }
+    .code-header {
+      padding: 9px 14px; background: var(--code-header);
+      border-bottom: 1px solid rgba(148, 163, 184, 0.14);
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    }
+    .code-title {
+      font-size: 12px; font-weight: 600; color: #94a3b8;
+      display: flex; align-items: center; gap: 8px; min-width: 0;
+    }
+    .code-dots { display: flex; gap: 5px; flex-shrink: 0; }
+    .code-dots span { width: 8px; height: 8px; border-radius: 50%; }
+    .copy-btn {
+      border: 1px solid rgba(148, 163, 184, 0.28);
+      background: rgba(30, 41, 59, 0.85); color: #e2e8f0;
+      padding: 4px 10px; border-radius: 7px; font-size: 11.5px; font-weight: 600;
+      cursor: pointer; transition: all 0.15s; flex-shrink: 0;
+    }
+    .copy-btn:hover { background: #0284c7; border-color: transparent; color: #fff; }
+    pre.code-pre {
+      margin: 0; padding: 15px; overflow-x: auto;
+      font-size: 12.5px; line-height: 1.65; color: var(--code-text);
+      white-space: pre-wrap; word-break: break-word;
+    }
+    .tok-key { color: var(--tok-key); }
+    .tok-str { color: var(--tok-str); }
+    .tok-num { color: var(--tok-num); }
+    .tok-kw  { color: var(--tok-kw); }
+    .tok-tag { color: var(--tok-tag); font-weight: 700; }
+    .tok-cmt { color: var(--tok-cmt); font-style: italic; }
+
+    .explain-card {
+      padding: 18px 20px; border-radius: 14px;
+      background: var(--bg-subtle); border: 1px solid var(--border);
+      display: flex; flex-direction: column; gap: 12px;
+    }
+    .explain-card h4 { margin: 0; font-size: 16px; color: var(--text); }
+    .explain-list {
+      margin: 0; padding-left: 18px; color: var(--text-secondary);
+      font-size: 13.5px; display: flex; flex-direction: column; gap: 7px;
+    }
+    .explain-meta {
+      display: flex; flex-wrap: wrap; gap: 8px; padding-top: 6px;
+      border-top: 1px solid var(--border);
+    }
+
+    /* 板块 3：推理网关流式状态机模拟器 */
+    .sim-card { padding: 20px; display: flex; flex-direction: column; gap: 18px; }
+    .sim-controls {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 12px; flex-wrap: wrap;
+    }
+    .mode-switch {
+      display: inline-flex; padding: 4px; border-radius: 12px;
+      background: var(--bg-subtle); border: 1px solid var(--border);
+      gap: 4px; flex-wrap: wrap;
+    }
+    .mode-btn {
+      border: none; background: transparent; color: var(--text-muted);
+      padding: 7px 13px; border-radius: 9px; font-size: 12.5px; font-weight: 600;
+      cursor: pointer; transition: all 0.15s;
+    }
+    .mode-btn.active-a {
+      background: var(--green-bg); color: var(--green-fg);
+      box-shadow: inset 0 0 0 1px var(--green-bd);
+    }
+    .mode-btn.active-b {
+      background: var(--rose-bg); color: var(--rose-fg);
+      box-shadow: inset 0 0 0 1px var(--rose-bd);
+    }
+
+    .sim-cols { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+    .sim-col {
+      border-radius: 14px; background: var(--bg-subtle); border: 1px solid var(--border);
+      padding: 14px; display: flex; flex-direction: column; gap: 10px; min-height: 290px;
+    }
+    .sim-col-head {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      padding-bottom: 8px; border-bottom: 1px solid var(--border);
+      font-size: 13px; font-weight: 700;
+    }
+    .token-stream-box {
+      display: flex; flex-wrap: wrap; gap: 6px; align-content: flex-start;
+    }
+    .tok-chip {
+      padding: 4px 8px; border-radius: 7px; font-size: 12px;
+      background: var(--surface); border: 1px solid var(--border-strong);
+      color: var(--text); animation: popIn 0.2s ease;
+    }
+    .tok-chip.special {
+      background: var(--amber-bg); border-color: var(--amber-bd); color: var(--amber-fg); font-weight: 700;
+    }
+    @keyframes popIn {
+      from { opacity: 0; transform: translateY(4px) scale(0.95); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .sse-log-box {
+      display: flex; flex-direction: column; gap: 6px; overflow-y: auto; max-height: 220px;
+      font-size: 11.5px;
+    }
+    .sse-line {
+      padding: 6px 8px; border-radius: 7px;
+      background: var(--code-bg); border: 1px solid var(--border);
+      color: var(--code-text); word-break: break-all; animation: popIn 0.2s ease;
+    }
+    .sse-line.swallowed {
+      background: var(--amber-bg); border-color: var(--amber-bd); color: var(--amber-fg);
+    }
+    .sse-line.err-line {
+      background: var(--rose-bg); border-color: var(--rose-bd); color: var(--rose-fg);
+    }
+
+    .chat-preview {
+      padding: 12px; border-radius: 10px; background: var(--surface);
+      border: 1px solid var(--border); font-size: 13px; color: var(--text);
+      min-height: 76px; word-break: break-all;
+    }
+    .lg-status-box {
+      margin-top: auto; padding: 10px 12px; border-radius: 10px;
+      font-size: 12.5px; border: 1px solid var(--border); background: var(--surface);
+    }
+    .lg-status-box.ok { background: var(--green-bg); border-color: var(--green-bd); color: var(--green-fg); }
+    .lg-status-box.bad { background: var(--rose-bg); border-color: var(--rose-bd); color: var(--rose-fg); }
+
+    /* 板块 4：职责与排障速查表 */
+    .table-wrap {
+      overflow-x: auto; border-radius: 16px;
+      border: 1px solid var(--border); background: var(--surface);
+      box-shadow: var(--shadow);
+    }
+    table.ref-table {
+      width: 100%; border-collapse: collapse; min-width: 780px; font-size: 13.5px;
+    }
+    table.ref-table th {
+      text-align: left; padding: 14px 16px;
+      font-size: 12px; font-weight: 700; color: var(--text-muted);
+      background: var(--bg-subtle); border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+    table.ref-table td {
+      padding: 15px 16px; border-bottom: 1px solid var(--border);
+      color: var(--text-secondary); vertical-align: top;
+    }
+    table.ref-table tbody tr:last-child td { border-bottom: none; }
+
+    /* Toast */
+    .toast {
+      position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%) translateY(12px);
+      background: #0f172a; color: #f8fafc; border: 1px solid #38bdf8;
+      padding: 8px 16px; border-radius: 999px; font-size: 12.5px; font-weight: 600;
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.45);
+      opacity: 0; pointer-events: none; transition: all 0.2s; z-index: 100;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    @media (max-width: 960px) {
+      .grid-3, .hop-detail-grid, .sim-cols { grid-template-columns: 1fr; }
+      .nav-links { display: none; }
+      .hero { padding: 24px 18px; }
+    }
+  </style>
+</head>
+<body>
+  <!-- 吸顶导航栏 -->
+  <header class="navbar">
+    <div class="nav-inner">
+      <a href="#top" class="brand">
+        <span class="brand-badge">5H</span>
+        <span>大模型 5 跳数据流全链路</span>
+      </a>
+      <nav class="nav-links" aria-label="页面导航">
+        <a class="nav-link" href="#sec-cognition">核心认知</a>
+        <a class="nav-link" href="#sec-flow">5 跳全链路可视化</a>
+        <a class="nav-link" href="#sec-sim">网关状态机模拟器</a>
+        <a class="nav-link" href="#sec-table">职责与排障速查</a>
+      </nav>
+      <button id="theme-toggle" class="theme-btn" type="button">☀️ 浅色模式</button>
+    </div>
+  </header>
+
+  <main id="top" class="container">
+    <!-- Hero -->
+    <div class="hero">
+      <div class="hero-tag">实战案例：用户问「杭州天气怎么样」→ 触发 get_weather 工具调用</div>
+      <h1>大模型请求全链路 5 跳数据流：从 FastAPI/LangChain 到 GPU 权重再回到前端 SSE</h1>
+      <p>彻底厘清同一条数据在<strong>「网络传输层（标准 JSON）」</strong>与<strong>「GPU 推理层（纯文本 Token）」</strong>之间的两次来回翻译，看懂 <code>&lt;tool_call&gt;</code>、<code>delta.tool_calls</code> 以及 <code>stream_mode=["messages", "updates"]</code> 各自的真实来源。</p>
+    </div>
+
+    <!-- 板块 1：顶部核心认知卡片 -->
+    <section id="sec-cognition">
+      <div class="sec-head">
+        <div>
+          <div class="sec-kicker">Section 01 · Core Mental Model</div>
+          <h2 class="sec-title">先澄清三个高频误区</h2>
+          <p class="sec-desc">把 GPU 权重、推理网关、本地框架的职责切分清楚，所有“为什么大模型能按格式输出”的困惑都会迎刃而解。</p>
+        </div>
+      </div>
+
+      <div class="grid-3">
+        <div class="cog-card">
+          <h3><span>1. GPU 模型权重</span><span class="pill pill-blue">纯文本输入/输出</span></h3>
+          <p>大模型只认纯文本 Token、也只吐纯文本 Token。<code>&lt;tool_call&gt;</code>、<code>&lt;think&gt;</code> 并不是网关凭空造的，而是<strong>模型自己生成的</strong>（它们属于模型词表里的 Special Token）。</p>
+          <div class="cog-highlight mono">输入：Token ID 序列 → 输出：&lt;tool_call&gt;{...}&lt;/tool_call&gt;</div>
+        </div>
+
+        <div class="cog-card c2">
+          <h3><span>2. 推理网关（vLLM / API）</span><span class="pill pill-amber">编解码器 Codec</span></h3>
+          <p>进来时用 <strong>Chat Template</strong> 把 HTTP JSON 拍扁成带标记的纯文本喂给 GPU；出去时用<strong>流式状态机</strong>识别并剥离 <code>&lt;tool_call&gt;</code> 标签，转成标准 HTTP SSE JSON（<code>delta.content</code> / <code>delta.tool_calls</code>）。</p>
+          <div class="cog-highlight mono">JSON ⇄ Chat Template / 流式状态机 ⇄ 纯文本</div>
+        </div>
+
+        <div class="cog-card c3">
+          <h3><span>3. LangChain &amp; LangGraph</span><span class="pill pill-green">本地事件总线</span></h3>
+          <p>大模型完全不知道 <code>stream_mode=["messages", "updates"]</code> 的存在。<code>"messages"</code> 是拦截 HTTP SSE 得到的 <code>AIMessageChunk</code>；<code>"updates"</code> 是 <code>Pregel</code> 引擎在本地节点 <code>return</code> 后主动 yield 的状态增量。</p>
+          <div class="cog-highlight mono">仅与标准 JSON 交互 + 本地调度 tools 节点</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 板块 2：交互式 5 跳全链路可视化流程图 -->
+    <section id="sec-flow">
+      <div class="sec-head">
+        <div>
+          <div class="sec-kicker">Section 02 · Interactive 5-Hop Trace</div>
+          <h2 class="sec-title">交互式 5 跳全链路可视化流程图</h2>
+          <p class="sec-desc">点击图中任意一跳节点，或点击「▶ 逐步播放 5 跳动画」，实时查看每一跳的真实报文与底层动作。</p>
+        </div>
+      </div>
+
+      <div class="card flow-card">
+        <div class="flow-toolbar">
+          <div class="btn-group">
+            <button id="btn-play-5hop" class="btn-primary" type="button">▶ 逐步播放 5 跳动画</button>
+            <button id="btn-next-5hop" class="btn-ghost" type="button">⏭ 下一步</button>
+            <button id="btn-reset-5hop" class="btn-ghost" type="button">↺ 重置</button>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <span class="pill pill-green">左侧：本地后端进程</span>
+            <span class="pill pill-amber">右侧：远程推理服务端</span>
+            <span class="pill pill-blue" id="hop-indicator">当前选中：第 1 跳</span>
+          </div>
+        </div>
+
+        <!-- 5 跳 SVG 架构图 -->
+        <div class="svg-wrap">
+          <svg viewBox="0 0 960 320" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="大模型请求 5 跳全链路流程图">
+            <defs>
+              <marker id="arr-muted" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--text-muted)" />
+              </marker>
+              <marker id="arr-active" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#38bdf8" />
+              </marker>
+              <filter id="node-glow" x="-25%" y="-25%" width="150%" height="150%">
+                <feGaussianBlur stdDeviation="4.5" result="blur" />
+                <feMerge><feMergeNode in="blur" /><feMergeNode in="SourceGraphic" /></feMerge>
+              </filter>
+            </defs>
+
+            <!-- 物理边界 1：本地后端进程 -->
+            <rect x="16" y="18" width="404" height="284" rx="16" fill="rgba(16,185,129,0.04)" stroke="rgba(16,185,129,0.4)" stroke-width="1.6" stroke-dasharray="7 5" />
+            <text x="34" y="42" fill="var(--green-fg)" font-size="12.5" font-weight="700">本地后端进程（FastAPI + LangGraph + LangChain）</text>
+
+            <!-- 物理边界 2：远程推理服务端 -->
+            <rect x="488" y="18" width="456" height="284" rx="16" fill="rgba(245,158,11,0.04)" stroke="rgba(245,158,11,0.4)" stroke-width="1.6" stroke-dasharray="7 5" />
+            <text x="506" y="42" fill="var(--amber-fg)" font-size="12.5" font-weight="700">远程推理服务端（推理网关 vLLM/API + GPU 模型权重）</text>
+
+            <!-- 中间网络分割线提示 -->
+            <line x1="454" y1="24" x2="454" y2="296" stroke="var(--border-strong)" stroke-width="1" stroke-dasharray="3 4" />
+            <text x="454" y="164" text-anchor="middle" fill="var(--text-muted)" font-size="10.5" font-weight="600">HTTP 网络</text>
+
+            <!-- 连线：1 -> 2, 2 -> 3, 3 -> 4, 4 -> 5 -->
+            <path id="edge-1-2" d="M 380 105 L 520 105" fill="none" stroke="var(--border-strong)" stroke-width="2.4" marker-end="url(#arr-muted)" style="transition:stroke 0.25s,stroke-width 0.25s" />
+            <text x="454" y="95" text-anchor="middle" fill="var(--text-muted)" font-size="10.5" font-weight="600">POST JSON</text>
+
+            <path id="edge-2-3" d="M 710 105 Q 815 105 835 140" fill="none" stroke="var(--border-strong)" stroke-width="2.4" marker-end="url(#arr-muted)" style="transition:stroke 0.25s,stroke-width 0.25s" />
+            <text x="790" y="96" text-anchor="middle" fill="var(--text-muted)" font-size="10.5" font-weight="600">Token IDs</text>
+
+            <path id="edge-3-4" d="M 835 206 Q 815 240 710 240" fill="none" stroke="var(--border-strong)" stroke-width="2.4" marker-end="url(#arr-muted)" style="transition:stroke 0.25s,stroke-width 0.25s" />
+            <text x="792" y="256" text-anchor="middle" fill="var(--text-muted)" font-size="10.5" font-weight="600">原始 Token 流</text>
+
+            <path id="edge-4-5" d="M 520 240 L 380 240" fill="none" stroke="var(--border-strong)" stroke-width="2.4" marker-end="url(#arr-muted)" style="transition:stroke 0.25s,stroke-width 0.25s" />
+            <text x="454" y="230" text-anchor="middle" fill="var(--text-muted)" font-size="10.5" font-weight="600">HTTP SSE</text>
+
+            <!-- 5 个可点击节点 -->
+            <g class="hop-node" id="hop-node-1" data-hop="1">
+              <rect x="44" y="72" width="336" height="66" rx="12" fill="rgba(56,189,248,0.12)" stroke="#38bdf8" stroke-width="1.8" />
+              <text x="60" y="98" fill="var(--blue-fg)" font-size="11.5" font-weight="800">第 1 跳 · 发起请求</text>
+              <text x="60" y="120" fill="var(--text)" font-size="12.5" font-weight="700">FastAPI / LangChain 发送标准 HTTP JSON</text>
+            </g>
+
+            <g class="hop-node" id="hop-node-2" data-hop="2">
+              <rect x="520" y="72" width="190" height="66" rx="12" fill="rgba(245,158,11,0.12)" stroke="#f59e0b" stroke-width="1.8" />
+              <text x="534" y="98" fill="var(--amber-fg)" font-size="11.5" font-weight="800">第 2 跳 · 入口编码</text>
+              <text x="534" y="120" fill="var(--text)" font-size="12" font-weight="700">Chat Template 拍扁文本</text>
+            </g>
+
+            <g class="hop-node" id="hop-node-3" data-hop="3">
+              <rect x="742" y="140" width="182" height="66" rx="12" fill="rgba(168,85,247,0.14)" stroke="#a855f7" stroke-width="1.8" />
+              <text x="756" y="166" fill="var(--purple-fg)" font-size="11.5" font-weight="800">第 3 跳 · GPU 推理</text>
+              <text x="756" y="188" fill="var(--text)" font-size="12" font-weight="700">吐出带标签 Token 流</text>
+            </g>
+
+            <g class="hop-node" id="hop-node-4" data-hop="4">
+              <rect x="520" y="207" width="190" height="66" rx="12" fill="rgba(245,158,11,0.12)" stroke="#f59e0b" stroke-width="1.8" />
+              <text x="534" y="233" fill="var(--amber-fg)" font-size="11.5" font-weight="800">第 4 跳 · 出口解码</text>
+              <text x="534" y="255" fill="var(--text)" font-size="12" font-weight="700">流式状态机剥离标签</text>
+            </g>
+
+            <g class="hop-node" id="hop-node-5" data-hop="5">
+              <rect x="44" y="207" width="336" height="66" rx="12" fill="rgba(16,185,129,0.12)" stroke="#10b981" stroke-width="1.8" />
+              <text x="60" y="233" fill="var(--green-fg)" font-size="11.5" font-weight="800">第 5 跳 · 本地调度与前端推送</text>
+              <text x="60" y="255" fill="var(--text)" font-size="12.5" font-weight="700">LangGraph Pregel 调度 tools &amp; 推送 SSE</text>
+            </g>
+
+            <!-- 动画脉冲圆点 -->
+            <circle id="flow-pulse" r="6.5" fill="#38bdf8" filter="url(#node-glow)" opacity="0" />
+          </svg>
+        </div>
+
+        <!-- 下方详情：真实报文 + 关键解说 -->
+        <div id="hop-detail" class="hop-detail-grid"></div>
+      </div>
+    </section>
+
+    <!-- 板块 3：交互式「推理网关流式状态机」对比模拟器 -->
+    <section id="sec-sim">
+      <div class="sec-head">
+        <div>
+          <div class="sec-kicker">Section 03 · Gateway State Machine Simulator</div>
+          <h2 class="sec-title">交互式「推理网关流式状态机」对比模拟器</h2>
+          <p class="sec-desc">切换「正常开启解析器」与「私有化部署忘配解析器」，点击模拟逐 Token 流出，直观对比三栏实时变化。</p>
+        </div>
+      </div>
+
+      <div class="card sim-card">
+        <div class="sim-controls">
+          <div class="mode-switch" role="tablist">
+            <button id="sim-mode-a" class="mode-btn active-a" type="button">模式 A：正常开启 --tool-call-parser</button>
+            <button id="sim-mode-b" class="mode-btn" type="button">模式 B：私有化部署忘配解析器</button>
+          </div>
+          <div class="btn-group">
+            <button id="btn-run-sim" class="btn-primary" type="button">▶ 模拟逐 Token 流出</button>
+            <button id="btn-reset-sim" class="btn-ghost" type="button">↺ 清空重来</button>
+          </div>
+        </div>
+
+        <div class="sim-cols">
+          <!-- 列 1：GPU 原始 Token 输出 -->
+          <div class="sim-col">
+            <div class="sim-col-head">
+              <span>1. GPU 原始 Token 输出</span>
+              <span class="pill pill-purple">完全一致</span>
+            </div>
+            <div id="sim-gpu-box" class="token-stream-box">
+              <span style="font-size:12.5px;color:var(--text-muted);">点击「▶ 模拟逐 Token 流出」观察 GPU 逐字预测...</span>
+            </div>
+          </div>
+
+          <!-- 列 2：网关 HTTP SSE 输出 -->
+          <div class="sim-col">
+            <div class="sim-col-head">
+              <span>2. 网关 HTTP SSE 输出</span>
+              <span id="sim-state-badge" class="pill pill-blue mono">状态: CONTENT</span>
+            </div>
+            <div id="sim-sse-box" class="sse-log-box mono">
+              <span style="font-size:12.5px;color:var(--text-muted);font-family:inherit;">等待网关流式状态机解析...</span>
+            </div>
+          </div>
+
+          <!-- 列 3：前端 / LangGraph 最终效果 -->
+          <div class="sim-col">
+            <div class="sim-col-head">
+              <span>3. 前端聊天框 &amp; LangGraph 效果</span>
+              <span id="sim-result-pill" class="pill pill-blue">待机</span>
+            </div>
+            <div style="font-size:11.5px;color:var(--text-muted);">前端聊天框渲染（<code>delta.content</code>）：</div>
+            <div id="sim-chat-box" class="chat-preview mono">（等待内容...）</div>
+            <div id="sim-lg-box" class="lg-status-box">
+              <strong>LangGraph 调度状态：</strong>等待流结束...
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 板块 4：底部三方职责分工与排障定位速查表 -->
+    <section id="sec-table">
+      <div class="sec-head">
+        <div>
+          <div class="sec-kicker">Section 04 · Responsibilities &amp; Debugging</div>
+          <h2 class="sec-title">三方职责分工与线上排障定位速查表</h2>
+          <p class="sec-desc">遇到工具不触发、聊天框吐出标签乱码、或流式漏字段时，直接按此表快速定界。</p>
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table class="ref-table">
+          <thead>
+            <tr>
+              <th>层级</th>
+              <th>输入格式</th>
+              <th>输出格式</th>
+              <th>核心职责</th>
+              <th>常见线上 Bug 定位特征</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong style="color:var(--purple-fg);">GPU 模型权重</strong></td>
+              <td>一维 Token ID 序列（纯文本编码）</td>
+              <td>逐个预测的原始 Token 流（含 <code>&lt;tool_call&gt;</code> / <code>&lt;think&gt;</code>）</td>
+              <td>基于后训练记忆与概率分布，按约定的特殊标签格式生成回答或工具调用指令</td>
+              <td>工具参数 JSON 语法缺括号、幻觉编造不存在的工具名（多为小模型后训练弱或未开受限解码）</td>
+            </tr>
+            <tr>
+              <td><strong style="color:var(--amber-fg);">推理网关</strong><br><span style="font-size:12px;color:var(--text-muted);">vLLM / SGLang / API</span></td>
+              <td>标准 HTTP JSON（<code>messages</code> + <code>tools</code>）</td>
+              <td>标准 HTTP SSE JSON（<code>delta.content</code> / <code>delta.tool_calls</code>）</td>
+              <td><strong>编解码器（Codec）</strong>：入口用 Chat Template 拍扁文本；出口用流式状态机剥离标签并封装结构化字段</td>
+              <td>聊天框直接打印出 <code>&lt;tool_call&gt;...&lt;/tool_call&gt;</code> 乱码且工具不触发（典型原因：私有化部署忘配 <code>--tool-call-parser</code>）</td>
+            </tr>
+            <tr>
+              <td><strong style="color:var(--green-fg);">LangChain &amp; LangGraph</strong><br><span style="font-size:12px;color:var(--text-muted);">本地 Python 进程</span></td>
+              <td>HTTP SSE JSON + 本地业务函数返回值</td>
+              <td><code>AIMessageChunk</code> + <code>stream_mode</code> 事件元组</td>
+              <td>反序列化消息对象、维护 <code>StateGraph</code> 状态机、执行本地 <code>tools</code> 节点并按 <code>messages/updates</code> 推给 FastAPI</td>
+              <td>前端把工具原始 JSON 拼进了聊天正文（未过滤 <code>ToolMessage</code>）；或流式结束 Token 统计为 0（未配 <code>stream_usage=True</code>）</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    // =========================================================================
+    // 1. 工具函数：Toast、剪贴板、轻量语法高亮
+    // =========================================================================
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => el.classList.remove("show"), 2000);
+    }
+
+    function copyText(text) {
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand("copy");
+        showToast("已复制到剪贴板");
+      } catch {
+        showToast("复制失败，请手动选中");
+      }
+      document.body.removeChild(ta);
+    }
+
+    function esc(s) {
+      return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    }
+
+    function highlightPayload(text, kind) {
+      return text.split("\n").map(line => {
+        if (line.trim().startsWith("#") || line.trim().startsWith("//")) {
+          return `<span class="tok-cmt">${esc(line)}</span>`;
+        }
+        let out = esc(line);
+        if (kind === "json") {
+          out = out.replace(/(&quot;|")([^"]+)(&quot;|")(?=\s*:)/g, '<span class="tok-key">"$2"</span>');
+          out = out.replace(/:\s*"([^"]*)"/g, ': <span class="tok-str">"$1"</span>');
+          out = out.replace(/\b(true|false|null)\b/g, '<span class="tok-kw">$1</span>');
+        } else if (kind === "template") {
+          out = out.replace(/(&lt;\|[^|]+\|&gt;|&lt;\/?tool_call&gt;)/g, '<span class="tok-tag">$1</span>');
+        } else if (kind === "python") {
+          out = out.replace(/("[^"]*"|'[^']*')/g, '<span class="tok-str">$1</span>');
+          out = out.replace(/\b(async|for|in|if|elif|isinstance|yield)\b/g, '<span class="tok-kw">$1</span>');
+        }
+        return out;
+      }).join("\n");
+    }
+
+    // =========================================================================
+    // 2. 板块 2：5 跳全链路数据与交互动画
+    // =========================================================================
+    const HOPS = {
+      1: {
+        title: "第 1 跳：FastAPI / LangChain 发出标准 HTTP JSON",
+        boundary: "本地后端进程 → 网络发出",
+        format: "HTTP POST JSON",
+        kind: "json",
+        codeTitle: "HTTP Request Body (POST /v1/chat/completions)",
+        payload: `{
+  "model": "qwen-plus",
+  "stream": true,
+  "stream_options": {"include_usage": true},
+  "messages": [
+    {"role": "user", "content": "杭州天气怎么样"}
+  ],
+  "tools": [
+    {
+      "type": "function",
+      "function": {
+        "name": "get_weather",
+        "parameters": {
+          "type": "object",
+          "properties": {"city": {"type": "string"}},
+          "required": ["city"]
+        }
+      }
+    }
+  ]
+}`,
+        points: [
+          "你的 FastAPI 后端通过 LangChain <code>ChatOpenAI</code> 发起标准 OpenAI 协议 HTTP 请求。",
+          "注意：此时传输的是<strong>结构化 JSON</strong>，GPU 权重根本看不懂 JSON 的键值对结构。",
+          "请求里根本没有 <code>stream_mode</code> 字段——大模型完全不知道 LangGraph 的存在。"
+        ],
+        pulsePos: { x: 212, y: 105 },
+        edgeId: null
+      },
+      2: {
+        title: "第 2 跳：推理服务端 Chat Template 拍扁为纯文本并编码",
+        boundary: "远程推理网关（入口编码）",
+        format: "纯文本 → Token IDs",
+        kind: "template",
+        codeTitle: "Chat Template 渲染后的纯文本（送入 Tokenizer）",
+        payload: `<|im_start|>system
+你可以调用以下工具：
+{"name": "get_weather", "parameters": {"city": "string"}}
+如需调用工具，请在 <tool_call> 和 </tool_call> 之间输出 JSON。
+<|im_end|>
+<|im_start|>user
+杭州天气怎么样
+<|im_end|>
+<|im_start|>assistant`,
+        points: [
+          "vLLM / SGLang / 云厂商网关收到 JSON 后，用模型自带的 <strong>Jinja Chat Template</strong> 将其拍扁成一段带特殊标记的纯文本。",
+          "不同模型约定的特殊标签名不同（Qwen 用 <code>&lt;tool_call&gt;</code>，DeepSeek 用 <code>&lt;｜tool▁calls▁begin｜&gt;</code>），但原理完全一致。",
+          "随后 Tokenizer 将这段纯文本切分为一维数字数组（Token IDs）送进 GPU 显存。"
+        ],
+        pulsePos: { x: 615, y: 105 },
+        edgeId: "edge-1-2"
+      },
+      3: {
+        title: "第 3 跳：GPU 模型权重逐个预测并吐出原始 Token 流",
+        boundary: "远程 GPU 推理层",
+        format: "原始带标签 Token 流",
+        kind: "template",
+        codeTitle: "GPU 逐 Token 自回归生成结果（纯文本）",
+        payload: `Token #1: <tool_call>
+Token #2: {"name":
+Token #3:  "get_weather",
+Token #4:  "arguments":
+Token #5:  {"city": "杭州"}}
+Token #6: </tool_call>`,
+        points: [
+          "GPU 权重只做一件事：<strong>预测下一个 Token 的概率分布</strong>。",
+          "<code>&lt;tool_call&gt;</code> 和 <code>&lt;/tool_call&gt;</code> 都是模型词表里的 Special Token，由<strong>模型自己输出</strong>，不是网关凭空造的。",
+          "如果开启严格结构化输出，推理引擎还会通过 FSM + Logits Masking 在数学层面屏蔽非法 JSON 字符。"
+        ],
+        pulsePos: { x: 833, y: 173 },
+        edgeId: "edge-2-3"
+      },
+      4: {
+        title: "第 4 跳：推理网关流式状态机剥离标签并封装 HTTP SSE",
+        boundary: "远程推理网关（出口解码）",
+        format: "标准 HTTP SSE JSON",
+        kind: "json",
+        codeTitle: "推理网关解析后发出的 HTTP SSE 报文",
+        payload: `// 看到 <tool_call> → 吞掉标签，状态切为 TOOL_CALL
+data: {"choices":[{"delta":{"tool_calls":[{"index":0,"id":"call_01","function":{"name":"get_weather","arguments":""}}]}}]}
+
+data: {"choices":[{"delta":{"tool_calls":[{"index":0,"function":{"arguments":"{\"city\": \"杭州\"}"}}]}}]}
+
+// 看到 </tool_call> → 吞掉结束标签，标记结束原因
+data: {"choices":[{"delta":{},"finish_reason":"tool_calls"}]}`,
+        points: [
+          "网关内置的<strong>流式状态机（Parser）</strong>实时扫描 GPU 吐出的 Token。",
+          "一旦命中 <code>&lt;tool_call&gt;</code>，立刻吞掉标签不发给客户端，将后续 JSON 片段改塞进 <code>delta.tool_calls</code> 而非 <code>delta.content</code>。",
+          "如果私有化部署时忘了开 <code>--tool-call-parser</code>，这些标签就会原样漏进 <code>delta.content</code> 变成前端乱码。"
+        ],
+        pulsePos: { x: 615, y: 240 },
+        edgeId: "edge-3-4"
+      },
+      5: {
+        title: "第 5 跳：LangChain 反序列化 & LangGraph Pregel 调度推送 SSE",
+        boundary: "本地后端进程 → 前端浏览器",
+        format: "AIMessageChunk + (mode, payload)",
+        kind: "python",
+        codeTitle: "FastAPI 消费 stream_mode=['messages', 'updates']",
+        payload: `# 1. LangChain 将 SSE 反序列化为 AIMessageChunk (含 tool_call_chunks)
+# 2. LangGraph Pregel 引擎本地调度 tools 节点执行 get_weather("杭州")
+async for mode, payload in graph.astream(
+    {"messages": [("user", "杭州天气怎么样")]},
+    config=config,
+    stream_mode=["messages", "updates"],
+):
+    if mode == "messages":
+        msg, meta = payload
+        if isinstance(msg, AIMessageChunk) and msg.content:
+            yield f"data: {msg.content}\\n\\n"  # 推给前端打字机
+    elif mode == "updates":
+        # 本地节点 return 后由 Pregel 主动 yield，大模型对此毫不知情
+        yield f"data: [节点完成] {list(payload.keys())}\\n\\n"`,
+        points: [
+          "<code>ChatOpenAI</code> 把第 4 跳的 SSE 反序列化成 Python 对象 <code>AIMessageChunk</code>。",
+          "<code>Pregel</code> 引擎发现 <code>tool_calls</code> 后，在本地执行 <code>get_weather(city='杭州')</code>，执行完后主动 yield 一条 <code>('updates', {'tools': ...})</code>。",
+          "第二轮请求带上 <code>ToolMessage</code> 再问一次模型，模型吐出最终自然语言答案，通过 <code>'messages'</code> 流逐字推给前端。"
+        ],
+        pulsePos: { x: 212, y: 240 },
+        edgeId: "edge-4-5"
+      }
+    };
+
+    let currentHop = 1;
+    let hopPlayTimer = null;
+
+    function selectHop(hopNum) {
+      currentHop = hopNum;
+      const h = HOPS[hopNum];
+      document.getElementById("hop-indicator").textContent = `当前选中：第 ${hopNum} 跳`;
+
+      // 更新 SVG 高亮
+      for (let i = 1; i <= 5; i++) {
+        const nodeEl = document.getElementById(`hop-node-${i}`);
+        if (nodeEl) {
+          nodeEl.style.opacity = i === hopNum ? "1" : "0.62";
+          if (i === hopNum) nodeEl.setAttribute("filter", "url(#node-glow)");
+          else nodeEl.removeAttribute("filter");
+        }
+      }
+      ["edge-1-2", "edge-2-3", "edge-3-4", "edge-4-5"].forEach(eid => {
+        const e = document.getElementById(eid);
+        if (e) {
+          const isAct = eid === h.edgeId;
+          e.setAttribute("stroke", isAct ? "#38bdf8" : "var(--border-strong)");
+          e.setAttribute("stroke-width", isAct ? "3.4" : "2.4");
+          e.setAttribute("marker-end", isAct ? "url(#arr-active)" : "url(#arr-muted)");
+        }
+      });
+
+      const pulse = document.getElementById("flow-pulse");
+      pulse.setAttribute("cx", h.pulsePos.x);
+      pulse.setAttribute("cy", h.pulsePos.y);
+      pulse.setAttribute("opacity", "0.95");
+
+      // 渲染下方详情
+      document.getElementById("hop-detail").innerHTML = `
+        <div class="code-card">
+          <div class="code-header">
+            <div class="code-title">
+              <div class="code-dots">
+                <span style="background:#f87171"></span>
+                <span style="background:#fbbf24"></span>
+                <span style="background:#34d399"></span>
+              </div>
+              <span class="mono" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${h.codeTitle}</span>
+            </div>
+            <button id="btn-copy-hop" class="copy-btn" type="button">复制</button>
+          </div>
+          <pre class="code-pre"><code>${highlightPayload(h.payload, h.kind)}</code></pre>
+        </div>
+
+        <div class="explain-card">
+          <h4>${h.title}</h4>
+          <ul class="explain-list">
+            ${h.points.map(p => `<li>${p}</li>`).join("")}
+          </ul>
+          <div class="explain-meta">
+            <span class="pill pill-blue">边界：${h.boundary}</span>
+            <span class="pill pill-purple">形态：${h.format}</span>
+          </div>
+        </div>
+      `;
+
+      document.getElementById("btn-copy-hop").onclick = () => copyText(h.payload);
+    }
+
+    document.querySelectorAll(".hop-node").forEach(node => {
+      node.addEventListener("click", () => {
+        stopHopAutoPlay();
+        selectHop(Number(node.dataset.hop));
+      });
+    });
+
+    function stopHopAutoPlay() {
+      if (hopPlayTimer) {
+        clearInterval(hopPlayTimer);
+        hopPlayTimer = null;
+      }
+      const btn = document.getElementById("btn-play-5hop");
+      btn.disabled = false;
+      btn.textContent = "▶ 逐步播放 5 跳动画";
+    }
+
+    document.getElementById("btn-play-5hop").onclick = () => {
+      stopHopAutoPlay();
+      const btn = document.getElementById("btn-play-5hop");
+      btn.disabled = true;
+      btn.textContent = "播放中...";
+      let step = 1;
+      selectHop(step);
+      hopPlayTimer = setInterval(() => {
+        step++;
+        if (step > 5) {
+          stopHopAutoPlay();
+          return;
+        }
+        selectHop(step);
+      }, 1500);
+    };
+
+    document.getElementById("btn-next-5hop").onclick = () => {
+      stopHopAutoPlay();
+      selectHop(currentHop >= 5 ? 1 : currentHop + 1);
+    };
+
+    document.getElementById("btn-reset-5hop").onclick = () => {
+      stopHopAutoPlay();
+      selectHop(1);
+    };
+
+    // =========================================================================
+    // 3. 板块 3：推理网关流式状态机对比模拟器
+    // =========================================================================
+    const SIM_TOKENS = [
+      { text: "<tool_call>", special: true, type: "start" },
+      { text: '{"name":', special: false, type: "name_start" },
+      { text: ' "get_weather",', special: false, type: "name_val" },
+      { text: ' "arguments":', special: false, type: "arg_key" },
+      { text: ' {"city": "杭州"}}', special: false, type: "arg_val" },
+      { text: "</tool_call>", special: true, type: "end" }
+    ];
+
+    let simMode = "A"; // A = 正常开启 parser, B = 忘配 parser
+    let simTimer = null;
+
+    function resetSimUI() {
+      if (simTimer) { clearInterval(simTimer); simTimer = null; }
+      const btn = document.getElementById("btn-run-sim");
+      btn.disabled = false;
+      btn.textContent = "▶ 模拟逐 Token 流出";
+
+      document.getElementById("sim-gpu-box").innerHTML = `<span style="font-size:12.5px;color:var(--text-muted);">点击「▶ 模拟逐 Token 流出」观察 GPU 逐字预测...</span>`;
+      document.getElementById("sim-sse-box").innerHTML = `<span style="font-size:12.5px;color:var(--text-muted);font-family:inherit;">等待网关流式状态机解析...</span>`;
+      document.getElementById("sim-state-badge").className = "pill pill-blue mono";
+      document.getElementById("sim-state-badge").textContent = "状态: CONTENT";
+      document.getElementById("sim-result-pill").className = "pill pill-blue";
+      document.getElementById("sim-result-pill").textContent = "待机";
+      document.getElementById("sim-chat-box").textContent = "（等待内容...）";
+      document.getElementById("sim-lg-box").className = "lg-status-box";
+      document.getElementById("sim-lg-box").innerHTML = `<strong>LangGraph 调度状态：</strong>等待流结束...`;
+    }
+
+    function setSimMode(mode) {
+      simMode = mode;
+      document.getElementById("sim-mode-a").className = `mode-btn ${mode === "A" ? "active-a" : ""}`;
+      document.getElementById("sim-mode-b").className = `mode-btn ${mode === "B" ? "active-b" : ""}`;
+      resetSimUI();
+    }
+
+    document.getElementById("sim-mode-a").onclick = () => setSimMode("A");
+    document.getElementById("sim-mode-b").onclick = () => setSimMode("B");
+    document.getElementById("btn-reset-sim").onclick = resetSimUI;
+
+    document.getElementById("btn-run-sim").onclick = () => {
+      resetSimUI();
+      const btn = document.getElementById("btn-run-sim");
+      btn.disabled = true;
+      btn.textContent = "模拟中...";
+
+      const gpuBox = document.getElementById("sim-gpu-box");
+      const sseBox = document.getElementById("sim-sse-box");
+      const stateBadge = document.getElementById("sim-state-badge");
+      const resPill = document.getElementById("sim-result-pill");
+      const chatBox = document.getElementById("sim-chat-box");
+      const lgBox = document.getElementById("sim-lg-box");
+
+      gpuBox.innerHTML = "";
+      sseBox.innerHTML = "";
+      chatBox.textContent = "";
+      let idx = 0;
+
+      function emitNext() {
+        if (idx >= SIM_TOKENS.length) {
+          clearInterval(simTimer);
+          simTimer = null;
+          btn.disabled = false;
+          btn.textContent = "▶ 重新模拟";
+
+          if (simMode === "A") {
+            resPill.className = "pill pill-green";
+            resPill.textContent = "工具正常触发";
+            chatBox.textContent = "（delta.content 为空，前端不显示乱码，可展示「正在查询天气...」提示）";
+            lgBox.className = "lg-status-box ok";
+            lgBox.innerHTML = `<strong>✅ LangGraph 调度成功：</strong>检测到 <code>tool_calls=[get_weather(city="杭州")]</code>，自动路由至本地 <code>tools</code> 节点执行函数！`;
+          } else {
+            resPill.className = "pill pill-rose";
+            resPill.textContent = "前端乱码 / 工具失效";
+            lgBox.className = "lg-status-box bad";
+            lgBox.innerHTML = `<strong>❌ LangGraph 调度失败：</strong>收到的 <code>tool_calls=[]</code> 为空，图直接走向 <code>END</code>，<code>get_weather</code> 根本未执行！`;
+          }
+          return;
+        }
+
+        const tok = SIM_TOKENS[idx++];
+        // 1. 渲染 GPU 原始 Token
+        const chip = document.createElement("span");
+        chip.className = `tok-chip mono ${tok.special ? "special" : ""}`;
+        chip.textContent = tok.text;
+        gpuBox.appendChild(chip);
+
+        // 2. 渲染网关 SSE 输出与状态机
+        const line = document.createElement("div");
+        if (simMode === "A") {
+          if (tok.type === "start") {
+            stateBadge.className = "pill pill-amber mono";
+            stateBadge.textContent = "状态: TOOL_CALL";
+            line.className = "sse-line swallowed";
+            line.textContent = "[网关吞掉 <tool_call> 标签，切换至工具解析状态]";
+          } else if (tok.type === "name_val") {
+            line.className = "sse-line";
+            line.textContent = `data: {"delta":{"tool_calls":[{"function":{"name":"get_weather"}}]}}`;
+          } else if (tok.type === "arg_val") {
+            line.className = "sse-line";
+            line.textContent = `data: {"delta":{"tool_calls":[{"function":{"arguments":"{\\"city\\":\\"杭州\\"}"}}]}}`;
+          } else if (tok.type === "end") {
+            stateBadge.className = "pill pill-green mono";
+            stateBadge.textContent = "状态: FINISH";
+            line.className = "sse-line swallowed";
+            line.textContent = `[网关吞掉 </tool_call> 标签] → finish_reason: "tool_calls"`;
+          } else {
+            line.className = "sse-line";
+            line.textContent = `[状态机缓冲 JSON 片段: ${tok.text}]`;
+          }
+        } else {
+          stateBadge.className = "pill pill-rose mono";
+          stateBadge.textContent = "状态: 无解析器(透传)";
+          line.className = "sse-line err-line";
+          line.textContent = `data: {"delta":{"content":${JSON.stringify(tok.text)}}}`;
+          chatBox.textContent += tok.text;
+        }
+        sseBox.appendChild(line);
+        sseBox.scrollTop = sseBox.scrollHeight;
+      }
+
+      emitNext();
+      simTimer = setInterval(emitNext, 650);
+    };
+
+    // =========================================================================
+    // 4. 主题切换与初始化
+    // =========================================================================
+    const themeBtn = document.getElementById("theme-toggle");
+    themeBtn.onclick = () => {
+      const root = document.documentElement;
+      const isDark = root.getAttribute("data-theme") === "dark";
+      root.setAttribute("data-theme", isDark ? "light" : "dark");
+      themeBtn.textContent = isDark ? "🌙 深色模式" : "☀️ 浅色模式";
+    };
+
+    selectHop(1);
+  </script>
+</body>
+</html>
