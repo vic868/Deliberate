@@ -11,12 +11,10 @@
             "id": "e7a7b303c61786dc",
             "type": "leaf",
             "state": {
-              "type": "excalidraw",
-              "state": {
-                "file": "18-LangChain/langchain.excalidraw.md"
-              },
-              "icon": "excalidraw-icon",
-              "title": "langchain.excalidraw"
+              "type": "empty",
+              "state": {},
+              "icon": "lucide-file",
+              "title": "新标签页"
             }
           }
         ]
@@ -270,9 +268,10 @@
   },
   "active": "e7a7b303c61786dc",
   "lastOpenFiles": [
+    "18-LangChain/langchain.excalidraw.md",
+    "6-ai/0.1-langchain/LangChain 生态包全景 API 树（包 → 模块 → 类函数 → 方法 → 入参返回值中文详解）.xmind",
     "deliberate-vue/html/5_fastapi_gpu_sse.html",
     "18-LangChain/stream_mode 决定输出结构.md",
-    "18-LangChain/langchain.excalidraw.md",
     "6-ai/LLM大模型Agent应用开发实战课程/05-第39章起 RAG企业知识库/rag_rrf (1).html",
     "deliberate-vue/html/rag_rrf.html",
     "deliberate-vue/html/agent_langgraph (1).html",
@@ -287,9 +286,7 @@
     "6-ai/LLM大模型Agent应用开发实战课程/05-第39章起 RAG企业知识库/RAG 开发指南（uv + FastAPI 面向开发）.md",
     "18-LangChain/未命名.md",
     "14-AI agent/1-LangChain/3-RAG进阶.vector.drawio",
-    "14-AI agent/1-LangChain/4-生产化改造.vector.drawio",
     "14-AI agent/未命名.md",
-    "14-AI agent/1-LangChain/1-LangChain进阶.drawio",
     "14-AI agent/1-LangChain/1-LangChain-create_agent配方.png",
     "14-AI agent/1-LangChain/1-LangChain-知识地图.png",
     "14-AI agent/1-LangChain/1-LangChain-全景与8周路线.png",
