@@ -1,0 +1,1560 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>WebSocket 生产级完全指南（RFC 6455 & 后端实战）</title>
+  <style>
+    :root {
+      --bg: #090d16;
+      --bg-sidebar: #0d1321;
+      --bg-subtle: #111827;
+      --surface: #141c2f;
+      --surface-hover: #1b2640;
+      --border: rgba(148, 163, 184, 0.15);
+      --border-strong: rgba(148, 163, 184, 0.28);
+      --text: #f1f5f9;
+      --text-secondary: #cbd5e1;
+      --text-muted: #8b9bb4;
+      --accent: #6366f1;
+      --accent-2: #38bdf8;
+      --accent-soft: rgba(99, 102, 241, 0.14);
+      --accent-bd: rgba(99, 102, 241, 0.38);
+      --code-bg: #060911;
+      --code-header: #0d1322;
+      --code-text: #e2e8f0;
+      --shadow: 0 10px 28px rgba(0, 0, 0, 0.42);
+
+      --blue-bg: rgba(56, 189, 248, 0.13);
+      --blue-fg: #38bdf8;
+      --blue-bd: rgba(56, 189, 248, 0.35);
+      --green-bg: rgba(16, 185, 129, 0.13);
+      --green-fg: #34d399;
+      --green-bd: rgba(16, 185, 129, 0.35);
+      --amber-bg: rgba(245, 158, 11, 0.13);
+      --amber-fg: #fbbf24;
+      --amber-bd: rgba(245, 158, 11, 0.35);
+      --rose-bg: rgba(244, 63, 94, 0.13);
+      --rose-fg: #fb7185;
+      --rose-bd: rgba(244, 63, 94, 0.35);
+      --purple-bg: rgba(168, 85, 247, 0.13);
+      --purple-fg: #c084fc;
+      --purple-bd: rgba(168, 85, 247, 0.35);
+
+      --tok-kw: #c084fc;
+      --tok-fn: #60a5fa;
+      --tok-str: #6ee7b7;
+      --tok-cmt: #64748b;
+      --tok-num: #f472b6;
+      --tok-cls: #38bdf8;
+      --tok-key: #fbbf24;
+
+      --sidebar-w: 278px;
+      --topbar-h: 58px;
+    }
+
+    html[data-theme="light"] {
+      --bg: #ffffff;
+      --bg-sidebar: #f8fafc;
+      --bg-subtle: #f1f5f9;
+      --surface: #ffffff;
+      --surface-hover: #f1f5f9;
+      --border: rgba(15, 23, 42, 0.09);
+      --border-strong: rgba(15, 23, 42, 0.19);
+      --text: #0f172a;
+      --text-secondary: #334155;
+      --text-muted: #64748b;
+      --accent: #4f46e5;
+      --accent-2: #0284c7;
+      --accent-soft: rgba(79, 70, 229, 0.09);
+      --accent-bd: rgba(79, 70, 229, 0.28);
+      --code-bg: #0f172a;
+      --code-header: #1e293b;
+      --code-text: #e2e8f0;
+      --shadow: 0 6px 20px rgba(15, 23, 42, 0.06);
+
+      --blue-bg: rgba(2, 132, 199, 0.1);
+      --blue-fg: #0284c7;
+      --blue-bd: rgba(2, 132, 199, 0.28);
+      --green-bg: rgba(16, 185, 129, 0.1);
+      --green-fg: #059669;
+      --green-bd: rgba(16, 185, 129, 0.28);
+      --amber-bg: rgba(217, 119, 6, 0.1);
+      --amber-fg: #b45309;
+      --amber-bd: rgba(217, 119, 6, 0.28);
+      --rose-bg: rgba(225, 29, 72, 0.09);
+      --rose-fg: #be123c;
+      --rose-bd: rgba(225, 29, 72, 0.26);
+      --purple-bg: rgba(147, 51, 234, 0.09);
+      --purple-fg: #7e22ce;
+      --purple-bd: rgba(147, 51, 234, 0.26);
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Inter", "PingFang SC", "Microsoft YaHei", "Segoe UI", sans-serif;
+      line-height: 1.66;
+      -webkit-font-smoothing: antialiased;
+    }
+    code, pre, .mono {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    }
+    :not(pre) > code {
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      padding: 1px 6px;
+      border-radius: 6px;
+      font-size: 0.86em;
+      color: var(--blue-fg);
+    }
+
+    /* 顶部导航栏 */
+    .topbar {
+      position: fixed; top: 0; left: 0; right: 0; z-index: 60;
+      height: var(--topbar-h);
+      background: var(--bg-sidebar);
+      border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 0 18px; gap: 12px;
+    }
+    .topbar-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .topbar-right { display: flex; align-items: center; gap: 10px; }
+    .menu-btn {
+      display: none;
+      width: 34px; height: 34px; border-radius: 8px;
+      border: 1px solid var(--border-strong); background: var(--surface);
+      color: var(--text); font-size: 16px; cursor: pointer;
+    }
+    .brand {
+      display: flex; align-items: center; gap: 9px; text-decoration: none;
+      color: var(--text); font-weight: 700; font-size: 14.5px; white-space: nowrap;
+    }
+    .brand-logo {
+      width: 28px; height: 28px; border-radius: 8px;
+      display: grid; place-items: center;
+      background: linear-gradient(135deg, #6366f1, #38bdf8);
+      color: #fff; font-size: 11px; font-weight: 800;
+    }
+    .topbar-badge {
+      font-size: 11.5px; font-weight: 600; padding: 2px 9px; border-radius: 999px;
+      background: var(--accent-soft); color: var(--accent); border: 1px solid var(--accent-bd);
+      white-space: nowrap;
+    }
+    .top-search {
+      width: 230px; height: 34px; padding: 0 12px;
+      border-radius: 9px; border: 1px solid var(--border-strong);
+      background: var(--bg); color: var(--text);
+      font-size: 12.5px; outline: none; transition: border-color 0.15s;
+    }
+    .top-search:focus { border-color: var(--accent); }
+    .top-search::placeholder { color: var(--text-muted); }
+    .theme-btn {
+      border: 1px solid var(--border-strong); background: var(--surface);
+      color: var(--text-secondary); height: 34px; padding: 0 12px;
+      border-radius: 9px; font-size: 12.5px; font-weight: 600; cursor: pointer;
+      display: inline-flex; align-items: center; gap: 6px; transition: all 0.15s;
+      white-space: nowrap;
+    }
+    .theme-btn:hover { color: var(--text); border-color: var(--accent); }
+
+    /* 双栏主布局 */
+    .layout { display: flex; padding-top: var(--topbar-h); min-height: 100vh; }
+
+    /* 左侧固定目录栏 */
+    .sidebar {
+      position: fixed; top: var(--topbar-h); left: 0; bottom: 0;
+      width: var(--sidebar-w);
+      background: var(--bg-sidebar);
+      border-right: 1px solid var(--border);
+      display: flex; flex-direction: column;
+      z-index: 50; transition: transform 0.22s ease;
+    }
+    .toc-nav {
+      flex: 1; overflow-y: auto; padding: 16px 10px 28px;
+      display: flex; flex-direction: column; gap: 14px;
+    }
+    .toc-group-title {
+      font-size: 11px; font-weight: 700; text-transform: uppercase;
+      letter-spacing: 0.06em; color: var(--text-muted);
+      padding: 0 10px 4px;
+    }
+    .toc-list { display: flex; flex-direction: column; gap: 2px; }
+    .toc-link {
+      display: block; text-decoration: none;
+      color: var(--text-secondary); font-size: 13px; font-weight: 500;
+      padding: 6px 10px; border-radius: 8px;
+      border-left: 2px solid transparent; transition: all 0.14s;
+    }
+    .toc-link:hover { color: var(--text); background: var(--surface-hover); }
+    .toc-link.active {
+      color: var(--accent); background: var(--accent-soft);
+      border-left-color: var(--accent); font-weight: 600;
+    }
+    .toc-empty { display: none; padding: 16px 10px; font-size: 12.5px; color: var(--text-muted); text-align: center; }
+
+    .sidebar-backdrop {
+      display: none; position: fixed; inset: 0; top: var(--topbar-h);
+      background: rgba(0, 0, 0, 0.5); z-index: 45;
+    }
+    .sidebar-backdrop.open { display: block; }
+
+    /* 右侧主内容 */
+    .main { margin-left: var(--sidebar-w); flex: 1; min-width: 0; padding: 34px 40px 90px; }
+    .doc-container { max-width: 960px; margin: 0 auto; display: flex; flex-direction: column; gap: 58px; }
+
+    /* Hero */
+    .doc-hero {
+      padding: 28px 30px; border-radius: 16px;
+      background: linear-gradient(135deg, rgba(99, 102, 241, 0.14), rgba(56, 189, 248, 0.08));
+      border: 1px solid var(--border-strong);
+    }
+    .doc-hero h1 { margin: 0 0 10px; font-size: clamp(23px, 3vw, 31px); line-height: 1.25; letter-spacing: -0.02em; }
+    .doc-hero p { margin: 0; color: var(--text-secondary); font-size: 14.5px; }
+    .hero-pills { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+
+    /* 章节标题 */
+    section[id], div[id].subsec { scroll-margin-top: 76px; }
+    .sec-kicker {
+      font-size: 11.5px; font-weight: 700; text-transform: uppercase;
+      letter-spacing: 0.08em; color: var(--accent-2); margin-bottom: 4px;
+    }
+    h2.sec-title {
+      margin: 0 0 8px; font-size: 22.5px; font-weight: 750;
+      letter-spacing: -0.015em; padding-bottom: 10px;
+      border-bottom: 1px solid var(--border);
+    }
+    h3.sub-title { margin: 24px 0 10px; font-size: 16.5px; font-weight: 700; color: var(--text); }
+    .sec-lead { margin: 0 0 16px; font-size: 14px; color: var(--text-secondary); }
+
+    /* 通用组件 */
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; box-shadow: var(--shadow); }
+    .pill {
+      display: inline-flex; align-items: center; gap: 4px;
+      padding: 2px 9px; border-radius: 999px;
+      font-size: 11.5px; font-weight: 600; white-space: nowrap;
+      border: 1px solid transparent;
+    }
+    .pill-blue { background: var(--blue-bg); color: var(--blue-fg); border-color: var(--blue-bd); }
+    .pill-green { background: var(--green-bg); color: var(--green-fg); border-color: var(--green-bd); }
+    .pill-amber { background: var(--amber-bg); color: var(--amber-fg); border-color: var(--amber-bd); }
+    .pill-rose { background: var(--rose-bg); color: var(--rose-fg); border-color: var(--rose-bd); }
+    .pill-purple { background: var(--purple-bg); color: var(--purple-fg); border-color: var(--purple-bd); }
+
+    .btn {
+      border: 1px solid var(--border-strong); background: var(--surface);
+      color: var(--text-secondary); padding: 7px 13px; border-radius: 9px;
+      font-size: 12.5px; font-weight: 600; cursor: pointer; transition: all 0.15s;
+      display: inline-flex; align-items: center; gap: 6px;
+    }
+    .btn:hover { color: var(--text); border-color: var(--accent); background: var(--surface-hover); }
+    .btn-primary {
+      border: none; background: linear-gradient(90deg, #4f46e5, #0284c7);
+      color: #fff; box-shadow: 0 4px 14px rgba(79, 70, 229, 0.35);
+    }
+    .btn-primary:hover { filter: brightness(1.08); color: #fff; }
+    .btn-danger { background: var(--rose-bg); border-color: var(--rose-bd); color: var(--rose-fg); }
+    .btn-success { background: var(--green-bg); border-color: var(--green-bd); color: var(--green-fg); }
+
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin: 14px 0; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin: 14px 0; }
+
+    .info-card {
+      padding: 16px 18px; border-radius: 12px;
+      background: var(--surface); border: 1px solid var(--border);
+      border-top: 3px solid var(--accent);
+      display: flex; flex-direction: column; gap: 6px;
+    }
+    .info-card.blue { border-top-color: var(--blue-fg); }
+    .info-card.green { border-top-color: var(--green-fg); }
+    .info-card.amber { border-top-color: var(--amber-fg); }
+    .info-card.rose { border-top-color: var(--rose-fg); }
+    .info-card h4 { margin: 0; font-size: 14.5px; color: var(--text); display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .info-card p { margin: 0; font-size: 13px; color: var(--text-secondary); }
+
+    .callout {
+      padding: 14px 18px; border-radius: 12px; margin: 14px 0;
+      background: var(--blue-bg); border: 1px solid var(--blue-bd);
+      border-left: 4px solid var(--blue-fg); font-size: 13.5px; color: var(--text-secondary);
+    }
+    .callout strong { color: var(--text); }
+
+    /* 表格 */
+    .table-wrap {
+      overflow-x: auto; border-radius: 12px;
+      border: 1px solid var(--border); background: var(--surface); margin: 14px 0;
+    }
+    table.doc-table { width: 100%; border-collapse: collapse; min-width: 680px; font-size: 13px; }
+    table.doc-table th {
+      text-align: left; padding: 11px 13px; font-size: 12px; font-weight: 700;
+      color: var(--text-muted); background: var(--bg-subtle);
+      border-bottom: 1px solid var(--border); white-space: nowrap;
+    }
+    table.doc-table td {
+      padding: 12px 13px; border-bottom: 1px solid var(--border);
+      color: var(--text-secondary); vertical-align: top;
+    }
+    table.doc-table tbody tr:last-child td { border-bottom: none; }
+    table.doc-table tr.row-hl { background: var(--accent-soft); }
+
+    /* 代码块 */
+    .code-block {
+      border-radius: 12px; overflow: hidden; margin: 12px 0;
+      background: var(--code-bg); border: 1px solid var(--border-strong);
+    }
+    .code-header {
+      padding: 8px 14px; background: var(--code-header);
+      border-bottom: 1px solid rgba(148, 163, 184, 0.14);
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    }
+    .code-lang { font-size: 12px; font-weight: 600; color: #94a3b8; }
+    .copy-btn {
+      border: 1px solid rgba(148, 163, 184, 0.28);
+      background: rgba(30, 41, 59, 0.85); color: #e2e8f0;
+      padding: 4px 10px; border-radius: 7px; font-size: 11.5px; font-weight: 600;
+      cursor: pointer; transition: all 0.15s;
+    }
+    .copy-btn:hover { background: #4f46e5; border-color: transparent; color: #fff; }
+    .copy-btn.copied { background: #059669; border-color: transparent; color: #fff; }
+    pre.code-pre { margin: 0; padding: 14px 16px; overflow-x: auto; font-size: 12.5px; line-height: 1.62; color: var(--code-text); }
+    .tok-kw { color: var(--tok-kw); }
+    .tok-fn { color: var(--tok-fn); }
+    .tok-str { color: var(--tok-str); }
+    .tok-cmt { color: var(--tok-cmt); font-style: italic; }
+    .tok-num { color: var(--tok-num); }
+    .tok-cls { color: var(--tok-cls); }
+    .tok-key { color: var(--tok-key); }
+
+    /* 模块 2：握手交互与 SHA-1 Demo */
+    .step-bar { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin: 14px 0 12px; }
+    .step-btn {
+      padding: 11px 12px; border-radius: 10px; text-align: left;
+      border: 1px solid var(--border); background: var(--surface);
+      color: var(--text-secondary); cursor: pointer; transition: all 0.15s;
+      display: flex; flex-direction: column; gap: 2px;
+    }
+    .step-btn:hover { border-color: var(--accent); background: var(--surface-hover); }
+    .step-btn.active { background: var(--accent-soft); border-color: var(--accent); color: var(--text); }
+    .step-kicker { font-size: 11px; font-weight: 700; color: var(--accent-2); }
+    .step-name { font-size: 12.5px; font-weight: 700; }
+
+    .sha-box { padding: 18px; display: flex; flex-direction: column; gap: 12px; margin-top: 14px; }
+    .sha-row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+    .text-input {
+      flex: 1; min-width: 220px; height: 36px; padding: 0 12px;
+      border-radius: 9px; border: 1px solid var(--border-strong);
+      background: var(--bg-subtle); color: var(--text); font-size: 13px; outline: none;
+    }
+    .text-input:focus { border-color: var(--accent); }
+    .sha-pipe {
+      display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px;
+    }
+    .sha-stage {
+      padding: 10px 12px; border-radius: 10px; background: var(--bg-subtle);
+      border: 1px solid var(--border); font-size: 12px; word-break: break-all;
+    }
+    .sha-stage-lbl { font-size: 11px; font-weight: 700; color: var(--text-muted); margin-bottom: 4px; }
+
+    /* 模块 3：RFC 6455 二进制帧位图 + 计算器 */
+    .wire-wrap {
+      overflow-x: auto; padding: 16px; border-radius: 12px;
+      background: var(--bg-subtle); border: 1px solid var(--border); margin: 14px 0;
+    }
+    .wire-grid { min-width: 680px; display: flex; flex-direction: column; gap: 4px; }
+    .wire-ruler {
+      display: grid; grid-template-columns: repeat(32, 1fr);
+      font-size: 10px; color: var(--text-muted); text-align: center; padding-bottom: 4px;
+    }
+    .wire-row { display: grid; grid-template-columns: repeat(32, 1fr); gap: 3px; }
+    .wcell {
+      padding: 9px 4px; border-radius: 7px; text-align: center;
+      font-size: 11.5px; font-weight: 700; border: 1px solid var(--border-strong);
+      background: var(--surface); color: var(--text-secondary);
+      transition: all 0.2s; display: flex; flex-direction: column; justify-content: center; gap: 2px;
+    }
+    .wcell small { font-size: 10px; font-weight: 500; opacity: 0.8; }
+    .wcell.active { background: var(--accent-soft); border-color: var(--accent); color: var(--text); }
+    .wcell.active-amber { background: var(--amber-bg); border-color: var(--amber-bd); color: var(--amber-fg); }
+    .wcell.active-green { background: var(--green-bg); border-color: var(--green-bd); color: var(--green-fg); }
+    .wcell.inactive { opacity: 0.32; border-style: dashed; }
+
+    .frame-ctrl-grid {
+      display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-bottom: 14px;
+    }
+    .ctrl-box {
+      padding: 10px 12px; border-radius: 10px; background: var(--bg-subtle);
+      border: 1px solid var(--border); display: flex; flex-direction: column; gap: 6px;
+    }
+    .ctrl-box label { font-size: 11.5px; font-weight: 700; color: var(--text-muted); }
+    .ctrl-box select, .ctrl-box input {
+      height: 32px; border-radius: 7px; border: 1px solid var(--border-strong);
+      background: var(--surface); color: var(--text); padding: 0 8px; font-size: 12.5px;
+    }
+    .frame-summary {
+      padding: 12px 16px; border-radius: 10px; background: var(--bg-subtle);
+      border: 1px solid var(--border-strong); display: flex; flex-wrap: wrap;
+      align-items: center; justify-content: space-between; gap: 10px; font-size: 13px;
+    }
+
+    /* 模块 4：全双工生命周期模拟器 */
+    .sim-panel { padding: 18px; display: flex; flex-direction: column; gap: 14px; margin: 14px 0; }
+    .sim-top { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; }
+    .state-badges { display: flex; gap: 6px; flex-wrap: wrap; }
+    .st-badge {
+      padding: 3px 10px; border-radius: 999px; font-size: 11.5px; font-weight: 700;
+      border: 1px solid var(--border); color: var(--text-muted); background: var(--bg-subtle);
+    }
+    .st-badge.on-conn { background: var(--amber-bg); border-color: var(--amber-bd); color: var(--amber-fg); }
+    .st-badge.on-open { background: var(--green-bg); border-color: var(--green-bd); color: var(--green-fg); }
+    .st-badge.on-closing { background: var(--purple-bg); border-color: var(--purple-bd); color: var(--purple-fg); }
+    .st-badge.on-closed { background: var(--rose-bg); border-color: var(--rose-bd); color: var(--rose-fg); }
+
+    .sim-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+    .sim-log {
+      height: 280px; overflow-y: auto; padding: 12px; border-radius: 10px;
+      background: var(--code-bg); border: 1px solid var(--border-strong);
+      display: flex; flex-direction: column; gap: 7px; font-size: 12px;
+    }
+    .log-item {
+      padding: 7px 10px; border-radius: 8px; border-left: 3px solid var(--accent);
+      background: rgba(30, 41, 59, 0.55); color: #e2e8f0;
+      display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap;
+    }
+    .log-item.c2s { border-left-color: #38bdf8; }
+    .log-item.s2c { border-left-color: #34d399; }
+    .log-item.sys { border-left-color: #fbbf24; }
+    .log-item.err { border-left-color: #fb7185; background: rgba(244, 63, 94, 0.12); }
+    .log-time { color: #64748b; font-size: 11px; flex-shrink: 0; }
+    .log-dir { font-weight: 700; font-size: 11px; flex-shrink: 0; }
+
+    /* 模块 5：Tabs */
+    .tabs-bar { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0 10px; }
+    .tab-btn {
+      border: 1px solid var(--border); background: var(--surface); color: var(--text-secondary);
+      padding: 8px 13px; border-radius: 9px; font-size: 12.5px; font-weight: 600;
+      cursor: pointer; transition: all 0.15s;
+    }
+    .tab-btn:hover { color: var(--text); background: var(--surface-hover); }
+    .tab-btn.active { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+
+    /* 模块 6：SVG 架构图 & 排障诊断器 */
+    .svg-card {
+      padding: 16px; border-radius: 12px; margin: 14px 0;
+      background: var(--bg-subtle); border: 1px solid var(--border); overflow-x: auto;
+    }
+    .svg-card svg { display: block; width: 100%; height: auto; min-width: 680px; }
+    .diag-btns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; margin: 14px 0; }
+    .diag-btn {
+      padding: 11px 14px; border-radius: 10px; text-align: left;
+      border: 1px solid var(--border); background: var(--surface); color: var(--text-secondary);
+      font-size: 13px; font-weight: 600; cursor: pointer; transition: all 0.15s;
+    }
+    .diag-btn:hover { border-color: var(--accent); color: var(--text); }
+    .diag-btn.active { background: var(--accent-soft); border-color: var(--accent); color: var(--text); }
+    .diag-out {
+      padding: 18px 20px; border-radius: 12px;
+      background: var(--bg-subtle); border: 1px solid var(--border-strong);
+      display: flex; flex-direction: column; gap: 10px;
+    }
+    .diag-out h4 { margin: 0; font-size: 15.5px; color: var(--text); }
+
+    @media (max-width: 960px) {
+      .menu-btn { display: inline-grid; place-items: center; }
+      .topbar-badge, .top-search { display: none; }
+      .sidebar { transform: translateX(-100%); }
+      .sidebar.open { transform: translateX(0); }
+      .main { margin-left: 0; padding: 24px 16px 72px; }
+      .grid-2, .grid-3, .step-bar, .sha-pipe, .frame-ctrl-grid, .diag-btns { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <!-- 顶部导航栏 -->
+  <header class="topbar">
+    <div class="topbar-left">
+      <button id="menu-toggle" class="menu-btn" type="button" aria-label="打开目录">☰</button>
+      <a href="#top" class="brand">
+        <span class="brand-logo">WS</span>
+        <span>WebSocket 生产级完全指南</span>
+      </a>
+      <span class="topbar-badge">RFC 6455 · Full-Duplex</span>
+    </div>
+    <div class="topbar-right">
+      <input id="top-search" class="top-search" type="search" placeholder="过滤目录（如 1006 / Nginx / 帧）..." />
+      <button id="theme-toggle" class="theme-btn" type="button">☀️ 浅色模式</button>
+    </div>
+  </header>
+
+  <div class="layout">
+    <!-- 左侧固定目录 -->
+    <aside id="sidebar" class="sidebar" aria-label="文档目录">
+      <nav id="toc-nav" class="toc-nav">
+        <div class="toc-group">
+          <div class="toc-group-title">01 · 概览与选型</div>
+          <div class="toc-list">
+            <a class="toc-link active" href="#sec-overview">WebSocket 核心优势</a>
+            <a class="toc-link" href="#sub-compare">6 大实时协议全景对比</a>
+          </div>
+        </div>
+        <div class="toc-group">
+          <div class="toc-group-title">02 · 握手与协议升级</div>
+          <div class="toc-list">
+            <a class="toc-link" href="#sec-handshake">4 步 HTTP Upgrade 流程</a>
+            <a class="toc-link" href="#sub-sha1">Sec-WebSocket-Accept 验签器</a>
+          </div>
+        </div>
+        <div class="toc-group">
+          <div class="toc-group-title">03 · 二进制数据帧</div>
+          <div class="toc-list">
+            <a class="toc-link" href="#sec-frame">RFC 6455 位级帧格式</a>
+            <a class="toc-link" href="#sub-opcode">Opcode 速查表</a>
+          </div>
+        </div>
+        <div class="toc-group">
+          <div class="toc-group-title">04 · 生命周期与模拟</div>
+          <div class="toc-list">
+            <a class="toc-link" href="#sec-sim">全双工通信实时模拟器</a>
+            <a class="toc-link" href="#sub-codes">Close 状态码速查</a>
+          </div>
+        </div>
+        <div class="toc-group">
+          <div class="toc-group-title">05 · 生产级代码实战</div>
+          <div class="toc-list">
+            <a class="toc-link" href="#sec-code">FastAPI / Python / JS / Nginx</a>
+          </div>
+        </div>
+        <div class="toc-group">
+          <div class="toc-group-title">06 · 架构安全与排障</div>
+          <div class="toc-list">
+            <a class="toc-link" href="#sec-arch">分布式水平扩展架构</a>
+            <a class="toc-link" href="#sub-security">认证、背压与安全清单</a>
+            <a class="toc-link" href="#sub-diag">线上排障交互诊断器</a>
+          </div>
+        </div>
+        <div id="toc-empty" class="toc-empty">未找到匹配的章节</div>
+      </nav>
+    </aside>
+    <div id="sidebar-backdrop" class="sidebar-backdrop"></div>
+
+    <!-- 右侧主内容区 -->
+    <main id="top" class="main">
+      <div class="doc-container">
+        <!-- Hero -->
+        <div class="doc-hero">
+          <h1>WebSocket 生产级完全指南（RFC 6455 &amp; 后端实战）</h1>
+          <p>面向后端与全栈工程师的系统化手册：从单 TCP 全双工协议原理、HTTP 101 升级握手、二进制帧位级解剖，到 FastAPI / Nginx 生产配置、Redis Pub/Sub 水平扩展与线上 1006 排障。</p>
+          <div class="hero-pills">
+            <span class="pill pill-blue">RFC 6455</span>
+            <span class="pill pill-green">全双工低开销 (2~14B)</span>
+            <span class="pill pill-purple">AI 实时语音打断 (Barge-in)</span>
+            <span class="pill pill-amber">FastAPI + Nginx + Redis</span>
+          </div>
+        </div>
+
+        <!-- ==================== 模块 1 ==================== -->
+        <section id="sec-overview">
+          <div class="sec-kicker">Module 01 · Overview &amp; Protocol Selection</div>
+          <h2 class="sec-title">全景概览与实时协议选型</h2>
+          <p class="sec-lead"><strong>WebSocket（RFC 6455）</strong>是一种在单个 TCP 连接上进行<strong>全双工（Full-Duplex）</strong>通信的协议。通过一次 HTTP/1.1 握手升级后，客户端与服务端即可随时互发文本或二进制数据帧，帧头开销仅 <strong>2~14 字节</strong>（远低于 HTTP 每次数百字节的 Header）。</p>
+
+          <div class="grid-3">
+            <div class="info-card blue">
+              <h4><span>真·全双工通道</span><span class="pill pill-blue">并发读写</span></h4>
+              <p>连接建立后，客户端和服务端可同时主动推数据，无需遵循“一问一答”的半双工约束，极适合高频双向交互。</p>
+            </div>
+            <div class="info-card green">
+              <h4><span>极低帧头开销</span><span class="pill pill-green">2 ~ 14 Bytes</span></h4>
+              <p>摆脱每次请求重复携带 Cookie、User-Agent 等冗余 HTTP Header，在高频行情、语音分片场景下大幅节省带宽。</p>
+            </div>
+            <div class="info-card amber">
+              <h4><span>复用 80/443 端口</span><span class="pill pill-amber">穿透防火墙</span></h4>
+              <p>握手阶段伪装为标准 HTTP/1.1 Upgrade 请求，天然兼容企业防火墙、CDN 与 Nginx 反向代理，支持 TLS 加密（<code>wss://</code>）。</p>
+            </div>
+          </div>
+
+          <div id="sub-compare" class="subsec">
+            <h3 class="sub-title">6 大实时通信协议全景对比</h3>
+            <div class="table-wrap">
+              <table class="doc-table">
+                <thead>
+                  <tr>
+                    <th>协议 / 技术</th>
+                    <th>通信方向</th>
+                    <th>底层协议</th>
+                    <th>报文开销</th>
+                    <th>断线重连</th>
+                    <th>典型适用场景</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td><strong>HTTP 短轮询</strong></td>
+                    <td>单向（拉）</td>
+                    <td>HTTP/1.1+</td>
+                    <td><span class="pill pill-rose">极高（全量 Header）</span></td>
+                    <td>无状态</td>
+                    <td>低频状态检查、简单后台任务进度</td>
+                  </tr>
+                  <tr>
+                    <td><strong>HTTP 长轮询</strong></td>
+                    <td>准双向</td>
+                    <td>HTTP/1.1+</td>
+                    <td><span class="pill pill-amber">高</span></td>
+                    <td>需业务重建</td>
+                    <td>兼容性要求极高的老旧系统通知</td>
+                  </tr>
+                  <tr>
+                    <td><strong>SSE</strong><br><span style="font-size:11.5px;color:var(--text-muted);">Server-Sent Events</span></td>
+                    <td>单向（服务端推）</td>
+                    <td>HTTP/1.1 / H2</td>
+                    <td><span class="pill pill-green">低（纯文本流）</span></td>
+                    <td><span class="pill pill-green">浏览器原生支持</span></td>
+                    <td><strong>AI LLM 文本打字机流式输出</strong>、股票看板、系统日志推送</td>
+                  </tr>
+                  <tr class="row-hl">
+                    <td><strong>WebSocket</strong></td>
+                    <td><strong>全双工（双向）</strong></td>
+                    <td>TCP (HTTP 升级)</td>
+                    <td><span class="pill pill-green">极低 (2~14B)</span></td>
+                    <td>需手动实现（指数退避）</td>
+                    <td><strong>AI 实时语音/多模态与打断 (Barge-in)</strong>、IM 聊天、协同编辑、高频交易行情</td>
+                  </tr>
+                  <tr>
+                    <td><strong>gRPC 双向流</strong></td>
+                    <td>全双工（双向）</td>
+                    <td>HTTP/2 + Protobuf</td>
+                    <td><span class="pill pill-green">极低（二进制）</span></td>
+                    <td>SDK 内置</td>
+                    <td>微服务内部高速 RPC、跨语言后端流式数据管道（浏览器需 gRPC-Web 代理）</td>
+                  </tr>
+                  <tr>
+                    <td><strong>WebRTC</strong></td>
+                    <td>全双工（P2P/SFU）</td>
+                    <td>UDP (SRTP/SCTP)</td>
+                    <td><span class="pill pill-blue">极低（容忍丢包）</span></td>
+                    <td>ICE 重协商</td>
+                    <td>超低延迟音视频通话、屏幕共享、端到端实时语音对话</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            <div class="callout">
+              <strong>AI 应用选型口诀：</strong>纯文本问答（只需服务端单向吐 Token）优先用 <strong>SSE</strong>（轻量、原生重连、无状态网关友好）；一旦涉及<strong>实时语音流、视频帧上传、随时打断（Barge-in）或双向控制信令</strong>，必须上 <strong>WebSocket</strong> 或 <strong>WebRTC</strong>。
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== 模块 2 ==================== -->
+        <section id="sec-handshake">
+          <div class="sec-kicker">Module 02 · HTTP Upgrade Handshake</div>
+          <h2 class="sec-title">握手建立与协议升级（HTTP/1.1 → 101）</h2>
+          <p class="sec-lead">点击下方 4 个阶段，查看 WebSocket 如何借道 HTTP/1.1 完成协议切换，并亲自验证 <code>Sec-WebSocket-Accept</code> 签名算法。</p>
+
+          <div class="step-bar" role="tablist">
+            <button class="step-btn active" data-hstep="0" type="button">
+              <span class="step-kicker">STEP 01</span>
+              <span class="step-name">客户端发起 Upgrade</span>
+            </button>
+            <button class="step-btn" data-hstep="1" type="button">
+              <span class="step-kicker">STEP 02</span>
+              <span class="step-name">服务端计算 Accept Key</span>
+            </button>
+            <button class="step-btn" data-hstep="2" type="button">
+              <span class="step-kicker">STEP 03</span>
+              <span class="step-name">返回 101 切换协议</span>
+            </button>
+            <button class="step-btn" data-hstep="3" type="button">
+              <span class="step-kicker">STEP 04</span>
+              <span class="step-name">进入全双工帧通道</span>
+            </button>
+          </div>
+          <div id="handshake-detail"></div>
+
+          <!-- 交互式 Sec-WebSocket-Accept 验签器 -->
+          <div id="sub-sha1" class="subsec">
+            <h3 class="sub-title">交互式 <code>Sec-WebSocket-Accept</code> 实时验签器</h3>
+            <div class="card sha-box">
+              <div class="sha-row">
+                <input id="ws-key-input" class="text-input mono" type="text" value="dGhlIHNhbXBsZSBub25jZQ==" aria-label="Sec-WebSocket-Key" />
+                <button id="btn-rand-key" class="btn" type="button">🎲 随机生成 16B Key</button>
+                <button id="btn-rfc-key" class="btn" type="button">📌 恢复 RFC 6455 示例</button>
+              </div>
+              <div class="sha-pipe">
+                <div class="sha-stage">
+                  <div class="sha-stage-lbl">1. 拼接魔数 GUID</div>
+                  <div id="sha-concat" class="mono" style="color:var(--text-secondary);"></div>
+                </div>
+                <div class="sha-stage">
+                  <div class="sha-stage-lbl">2. SHA-1 摘要（Hex）</div>
+                  <div id="sha-hex" class="mono" style="color:var(--amber-fg);"></div>
+                </div>
+                <div class="sha-stage" style="border-color:var(--green-bd);background:var(--green-bg);">
+                  <div class="sha-stage-lbl" style="color:var(--green-fg);">3. Base64 → Sec-WebSocket-Accept</div>
+                  <div id="sha-b64" class="mono" style="color:var(--green-fg);font-weight:700;"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== 模块 3 ==================== -->
+        <section id="sec-frame">
+          <div class="sec-kicker">Module 03 · RFC 6455 Binary Frame Anatomy</div>
+          <h2 class="sec-title">二进制数据帧解剖与开销计算器</h2>
+          <p class="sec-lead">握手完成后，HTTP 彻底退场。所有消息都被切割为 RFC 6455 二进制帧传输。尝试调整下方参数，实时观察各字段的激活状态与精确帧头开销。</p>
+
+          <!-- 交互式帧构造器 -->
+          <div class="frame-ctrl-grid">
+            <div class="ctrl-box">
+              <label for="f-dir">传输方向（决定 MASK）</label>
+              <select id="f-dir">
+                <option value="c2s" selected>Client → Server (强制 MASK=1)</option>
+                <option value="s2c">Server → Client (强制 MASK=0)</option>
+              </select>
+            </div>
+            <div class="ctrl-box">
+              <label for="f-fin">FIN 标志（是否最后一帧）</label>
+              <select id="f-fin">
+                <option value="1" selected>1 (完整消息/末帧)</option>
+                <option value="0">0 (后续还有分片)</option>
+              </select>
+            </div>
+            <div class="ctrl-box">
+              <label for="f-op">Opcode（帧类型）</label>
+              <select id="f-op">
+                <option value="0x1" selected>0x1 · Text (UTF-8)</option>
+                <option value="0x2">0x2 · Binary (二进制)</option>
+                <option value="0x0">0x0 · Continuation</option>
+                <option value="0x8">0x8 · Close (关闭)</option>
+                <option value="0x9">0x9 · Ping (心跳)</option>
+                <option value="0xA">0xA · Pong (回复)</option>
+              </select>
+            </div>
+            <div class="ctrl-box">
+              <label for="f-len">Payload 字节长度</label>
+              <input id="f-len" type="number" min="0" max="10000000" value="200" />
+            </div>
+          </div>
+
+          <!-- 32-bit 位级线框图 -->
+          <div class="wire-wrap">
+            <div class="wire-grid mono">
+              <div class="wire-ruler" id="wire-ruler"></div>
+              <!-- Row 1: 0-31 bits -->
+              <div class="wire-row">
+                <div id="wc-fin" class="wcell active" style="grid-column: span 1;">FIN<small>1b</small></div>
+                <div class="wcell" style="grid-column: span 3;">RSV1-3<small>3b (000)</small></div>
+                <div id="wc-op" class="wcell active" style="grid-column: span 4;">Opcode<small>4b (0x1)</small></div>
+                <div id="wc-mask" class="wcell active-amber" style="grid-column: span 1;">M<small>1b</small></div>
+                <div id="wc-plen" class="wcell active" style="grid-column: span 7;">Payload len<small>7b (126)</small></div>
+                <div id="wc-ext16" class="wcell active-green" style="grid-column: span 16;">Extended payload length (16-bit)<small>len == 126 时启用</small></div>
+              </div>
+              <!-- Row 2: 64-bit extended -->
+              <div class="wire-row">
+                <div id="wc-ext64" class="wcell inactive" style="grid-column: span 32;">Extended payload length continued (64-bit, 8 Bytes) — 仅当 Payload &gt; 65535B (len == 127) 时启用</div>
+              </div>
+              <!-- Row 3: Masking Key -->
+              <div class="wire-row">
+                <div id="wc-mkey" class="wcell active-amber" style="grid-column: span 32;">Masking-key (32-bit / 4 Bytes) — 客户端发往服务端必须携带，防止代理缓存投毒</div>
+              </div>
+              <!-- Row 4: Payload -->
+              <div class="wire-row">
+                <div id="wc-payload" class="wcell active-green" style="grid-column: span 32;">Payload Data (应用层数据：200 Bytes)</div>
+              </div>
+            </div>
+          </div>
+
+          <div id="frame-summary" class="frame-summary"></div>
+
+          <!-- Opcode 速查表 -->
+          <div id="sub-opcode" class="subsec">
+            <h3 class="sub-title">Opcode 帧类型速查表</h3>
+            <div class="table-wrap">
+              <table class="doc-table">
+                <thead>
+                  <tr><th>Opcode</th><th>名称</th><th>分类</th><th>说明</th></tr>
+                </thead>
+                <tbody>
+                  <tr><td class="mono"><strong>0x0</strong></td><td>Continuation</td><td>数据帧</td><td>分片传输的延续帧（紧跟在 <code>FIN=0</code> 的首帧之后）</td></tr>
+                  <tr><td class="mono"><strong>0x1</strong></td><td>Text</td><td>数据帧</td><td>UTF-8 编码文本数据（如 JSON 信令、聊天消息）</td></tr>
+                  <tr><td class="mono"><strong>0x2</strong></td><td>Binary</td><td>数据帧</td><td>原始二进制数据（如 PCM 音频流、Protobuf、图片帧）</td></tr>
+                  <tr><td class="mono"><strong>0x8</strong></td><td>Close</td><td>控制帧</td><td>连接关闭握手帧（前 2 字节可携带状态码如 1000）</td></tr>
+                  <tr><td class="mono"><strong>0x9</strong></td><td>Ping</td><td>控制帧</td><td>保活心跳探测帧，收到后必须尽快回复 Pong</td></tr>
+                  <tr><td class="mono"><strong>0xA</strong></td><td>Pong</td><td>控制帧</td><td>Ping 的响应帧（也可作为单向心跳主动发送）</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== 模块 4 ==================== -->
+        <section id="sec-sim">
+          <div class="sec-kicker">Module 04 · Lifecycle &amp; Full-Duplex Simulator</div>
+          <h2 class="sec-title">生命周期与全双工通信模拟器</h2>
+          <p class="sec-lead">点击下方操作按钮，实时观察 WebSocket 四大状态流转、双向并发收发、AI 实时打断（Barge-in）以及 1006 异常断连后的指数退避重连。</p>
+
+          <div class="card sim-panel">
+            <div class="sim-top">
+              <div style="font-size:13.5px;font-weight:700;">连接状态机（<code>ws.readyState</code>）</div>
+              <div class="state-badges mono">
+                <span id="st-0" class="st-badge">0: CONNECTING</span>
+                <span id="st-1" class="st-badge">1: OPEN</span>
+                <span id="st-2" class="st-badge">2: CLOSING</span>
+                <span id="st-3" class="st-badge on-closed">3: CLOSED</span>
+              </div>
+            </div>
+
+            <div class="sim-actions">
+              <button id="sim-connect" class="btn btn-primary" type="button">🔌 建立连接 (101)</button>
+              <button id="sim-duplex" class="btn" type="button">⇄ 双向并发收发 (Text/Binary)</button>
+              <button id="sim-ping" class="btn" type="button">💓 发送 Ping/Pong 心跳</button>
+              <button id="sim-barge" class="btn" type="button">🎙️ 模拟 AI 实时打断 (Barge-in)</button>
+              <button id="sim-drop" class="btn btn-danger" type="button">⚡ 模拟网络闪断 (1006 + 重连)</button>
+              <button id="sim-close" class="btn" type="button">🛑 优雅关闭 (1000)</button>
+              <button id="sim-clear" class="btn" type="button">🧹 清空日志</button>
+            </div>
+
+            <div id="sim-log" class="sim-log mono">
+              <div class="log-item sys"><span class="log-time">[00:00:00]</span><span class="log-dir">[SYS]</span><span>模拟器就绪。请点击「🔌 建立连接 (101)」开始体验全双工生命周期。</span></div>
+            </div>
+          </div>
+
+          <div id="sub-codes" class="subsec">
+            <h3 class="sub-title">常见 Close 状态码速查表</h3>
+            <div class="table-wrap">
+              <table class="doc-table">
+                <thead>
+                  <tr><th>状态码</th><th>名称</th><th>工程含义与排查方向</th></tr>
+                </thead>
+                <tbody>
+                  <tr><td class="mono"><strong>1000</strong></td><td>Normal Closure</td><td>正常关闭（业务主动调用 <code>close()</code>，无需触发自动重连）。</td></tr>
+                  <tr><td class="mono"><strong>1001</strong></td><td>Going Away</td><td>终端离开（如浏览器关闭标签页、服务端重启发布）。</td></tr>
+                  <tr><td class="mono"><strong>1002</strong></td><td>Protocol Error</td><td>协议错误（如收到非法 Opcode、客户端未设置 MASK 位）。</td></tr>
+                  <tr><td class="mono"><strong>1003</strong></td><td>Unsupported Data</td><td>收到不支持的数据类型（如只接受 Text 却收到 Binary）。</td></tr>
+                  <tr class="row-hl"><td class="mono"><strong style="color:var(--rose-fg);">1006</strong></td><td>Abnormal Closure</td><td><strong>最常见线上异常</strong>：未收到 Close 帧连接就断了（网络闪断、Nginx 60s 超时强杀、服务端 OOM 崩溃）。</td></tr>
+                  <tr><td class="mono"><strong>1008</strong></td><td>Policy Violation</td><td>违反策略（常用于鉴权失败、Token 过期、非法 Origin 拦截）。</td></tr>
+                  <tr><td class="mono"><strong>1009</strong></td><td>Message Too Big</td><td>单条消息超过服务端 <code>max_size</code> 限制（如上传大文件未分片）。</td></tr>
+                  <tr><td class="mono"><strong>1011</strong></td><td>Internal Error</td><td>服务端处理消息时抛出未捕获异常导致强制断开。</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== 模块 5 ==================== -->
+        <section id="sec-code">
+          <div class="sec-kicker">Module 05 · Production Code Skeletons</div>
+          <h2 class="sec-title">生产级代码实战（一键复制）</h2>
+          <p class="sec-lead">覆盖 FastAPI 异步读写分离服务端、Python 全双工客户端、前端健壮重连封装以及 Nginx 生产反向代理配置。</p>
+
+          <div class="tabs-bar" role="tablist">
+            <button class="tab-btn code-tab active" data-ctab="fastapi" type="button">Tab 1 · FastAPI 服务端</button>
+            <button class="tab-btn code-tab" data-ctab="pyclient" type="button">Tab 2 · Python websockets 客户端</button>
+            <button class="tab-btn code-tab" data-ctab="frontend" type="button">Tab 3 · 前端健壮封装 (TS/JS)</button>
+            <button class="tab-btn code-tab" data-ctab="nginx" type="button">Tab 4 · Nginx 生产反代配置</button>
+          </div>
+          <div id="code-tab-panel"></div>
+        </section>
+
+        <!-- ==================== 模块 6 ==================== -->
+        <section id="sec-arch">
+          <div class="sec-kicker">Module 06 · Scaling, Security &amp; Troubleshooting</div>
+          <h2 class="sec-title">生产架构、安全清单与线上排障诊断器</h2>
+          <p class="sec-lead">WebSocket 是<strong>有状态长连接</strong>。单机内存 <code>ConnectionManager</code> 无法跨 Pod 通信，生产水平扩展必须引入消息总线（Redis Pub/Sub 或 Kafka）。</p>
+
+          <!-- 分布式水平扩展 SVG 架构图 -->
+          <div class="svg-card">
+            <svg viewBox="0 0 860 230" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="WebSocket 分布式水平扩展架构图">
+              <defs>
+                <marker id="a-arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--text-muted)" />
+                </marker>
+                <marker id="a-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="#38bdf8" />
+                </marker>
+              </defs>
+              <!-- 客户端 -->
+              <rect x="16" y="34" width="130" height="54" rx="10" fill="rgba(56,189,248,0.12)" stroke="#38bdf8" stroke-width="1.6" />
+              <text x="81" y="58" text-anchor="middle" fill="var(--text)" font-size="12.5" font-weight="700">Client A (WSS)</text>
+              <text x="81" y="76" text-anchor="middle" fill="var(--text-muted)" font-size="10.5">发消息给 User B</text>
+
+              <rect x="16" y="142" width="130" height="54" rx="10" fill="rgba(56,189,248,0.12)" stroke="#38bdf8" stroke-width="1.6" />
+              <text x="81" y="166" text-anchor="middle" fill="var(--text)" font-size="12.5" font-weight="700">Client B (WSS)</text>
+              <text x="81" y="184" text-anchor="middle" fill="var(--text-muted)" font-size="10.5">长连在 Pod 2</text>
+
+              <!-- 负载均衡 / Nginx -->
+              <rect x="206" y="74" width="144" height="82" rx="12" fill="rgba(245,158,11,0.12)" stroke="#f59e0b" stroke-width="1.6" />
+              <text x="278" y="106" text-anchor="middle" fill="var(--amber-fg)" font-size="12.5" font-weight="700">Nginx / ALB</text>
+              <text x="278" y="125" text-anchor="middle" fill="var(--text-muted)" font-size="10.5">TLS 卸载 + 101 升级</text>
+              <text x="278" y="142" text-anchor="middle" fill="var(--text-muted)" font-size="10.5">read_timeout 3600s</text>
+
+              <!-- WS Pods -->
+              <rect x="414" y="28" width="166" height="66" rx="10" fill="rgba(16,185,129,0.12)" stroke="#10b981" stroke-width="1.6" />
+              <text x="497" y="54" text-anchor="middle" fill="var(--green-fg)" font-size="12.5" font-weight="700">WS Server Pod 1</text>
+              <text x="497" y="74" text-anchor="middle" fill="var(--text-muted)" font-size="10.5">本地连接池: {A}</text>
+
+              <rect x="414" y="136" width="166" height="66" rx="10" fill="rgba(16,185,129,0.12)" stroke="#10b981" stroke-width="1.6" />
+              <text x="497" y="162" text-anchor="middle" fill="var(--green-fg)" font-size="12.5" font-weight="700">WS Server Pod 2</text>
+              <text x="497" y="182" text-anchor="middle" fill="var(--text-muted)" font-size="10.5">本地连接池: {B}</text>
+
+              <!-- Redis Pub/Sub -->
+              <rect x="652" y="66" width="188" height="98" rx="12" fill="rgba(168,85,247,0.14)" stroke="#a855f7" stroke-width="1.8" />
+              <text x="746" y="98" text-anchor="middle" fill="var(--purple-fg)" font-size="13" font-weight="700">Redis Pub/Sub</text>
+              <text x="746" y="118" text-anchor="middle" fill="var(--text-secondary)" font-size="11">跨节点广播 / 路由总线</text>
+              <text x="746" y="138" text-anchor="middle" fill="var(--text-muted)" font-size="10.5">ch:room_101 / ch:user_B</text>
+
+              <!-- 连线 -->
+              <path d="M 146 61 L 204 100" stroke="#38bdf8" stroke-width="2" marker-end="url(#a-blue)" />
+              <path d="M 146 169 L 204 130" stroke="#38bdf8" stroke-width="2" marker-end="url(#a-blue)" />
+              <path d="M 350 100 L 412 61" stroke="var(--text-muted)" stroke-width="2" marker-end="url(#a-arr)" />
+              <path d="M 350 130 L 412 169" stroke="var(--text-muted)" stroke-width="2" marker-end="url(#a-arr)" />
+              <path d="M 580 61 L 650 100" stroke="#a855f7" stroke-width="2" marker-end="url(#a-arr)" />
+              <path d="M 650 130 L 580 169" stroke="#a855f7" stroke-width="2" marker-end="url(#a-arr)" />
+            </svg>
+          </div>
+
+          <!-- 生产检查清单 -->
+          <div id="sub-security" class="subsec">
+            <h3 class="sub-title">生产安全与稳定性检查清单</h3>
+            <div class="grid-3">
+              <div class="info-card rose">
+                <h4><span>1. 认证安全（防泄露）</span><span class="pill pill-rose">严禁 URL 明文</span></h4>
+                <p>浏览器原生 <code>WebSocket</code> 不支持自定义 Header。<strong>切忌将长效 JWT 放进 URL Query</strong>（会落入 Nginx/代理日志），推荐：① HTTP 先换取<strong>一次性短效 Ticket</strong>；② 借助 <code>Sec-WebSocket-Protocol</code>；③ 建连后首帧鉴权（超时 5s 踢出）。</p>
+              </div>
+              <div class="info-card amber">
+                <h4><span>2. 背压与慢消费者保护</span><span class="pill pill-amber">防 OOM</span></h4>
+                <p>若客户端网络极差导致发送缓冲区持续积压，服务端内存会被迅速撑爆。务必为每个连接绑定<strong>有界队列 <code>asyncio.Queue(maxsize=100)</code></strong>，队列满时按策略丢弃旧行情帧或主动断开慢连接。</p>
+              </div>
+              <div class="info-card green">
+                <h4><span>3. 全链路 WSS 与 Origin 校验</span><span class="pill pill-green">TLS + CSWSH</span></h4>
+                <p>生产环境必须强制 <code>wss://</code>（TLS 加密，且穿透老旧透明代理成功率远高于 <code>ws://</code>）；服务端握手阶段务必校验 <code>Origin</code> 请求头，防范跨站 WebSocket 劫持（CSWSH）。</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- 交互式线上排障诊断器 -->
+          <div id="sub-diag" class="subsec">
+            <h3 class="sub-title">交互式线上排障诊断器</h3>
+            <p class="sec-lead">点击你遇到的线上故障现象，快速定位根因、验证命令与修复方案：</p>
+            <div id="diag-btns" class="diag-btns"></div>
+            <div id="diag-out" class="diag-out"></div>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. 工具函数：剪贴板复制、HTML 转义、轻量语法高亮
+    // =========================================================================
+    function copyText(text, btn) {
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand("copy");
+        if (btn) {
+          const orig = btn.textContent;
+          btn.textContent = "已复制 ✓";
+          btn.classList.add("copied");
+          setTimeout(() => {
+            btn.textContent = orig;
+            btn.classList.remove("copied");
+          }, 1600);
+        }
+      } catch (e) {}
+      document.body.removeChild(ta);
+    }
+
+    function esc(s) {
+      return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    }
+
+    function highlight(code, lang) {
+      return code.split("\n").map(line => {
+        const cmtMark = (lang === "js" || lang === "ts") ? "//" : "#";
+        const idx = lang === "http" ? -1 : line.indexOf(cmtMark);
+        const body = idx >= 0 ? line.slice(0, idx) : line;
+        const cmt = idx >= 0 ? `<span class="tok-cmt">${esc(line.slice(idx))}</span>` : "";
+        let out = esc(body);
+        if (lang === "http") {
+          out = out.replace(/^([A-Za-z0-9-]+)(:)/, '<span class="tok-key">$1</span>$2');
+          out = out.replace(/\b(GET|HTTP\/1\.1|101|Switching Protocols)\b/g, '<span class="tok-kw">$1</span>');
+          return out;
+        }
+        out = out.replace(/(f?"[^"]*"|f?'[^']*'|`[^`]*`)/g, '<span class="tok-str">$1</span>');
+        if (lang === "nginx") {
+          out = out.replace(/\b(location|proxy_pass|proxy_http_version|proxy_set_header|proxy_read_timeout|proxy_send_timeout|map)\b/g, '<span class="tok-kw">$1</span>');
+          out = out.replace(/(\$[a-zA-Z_]+)/g, '<span class="tok-cls">$1</span>');
+        } else if (lang === "js" || lang === "ts") {
+          out = out.replace(/\b(class|constructor|private|public|async|await|const|let|if|else|return|new|try|catch|this|void)\b/g, '<span class="tok-kw">$1</span>');
+          out = out.replace(/\b(WebSocket|Promise|Math|JSON|setTimeout|setInterval|clearInterval)\b/g, '<span class="tok-cls">$1</span>');
+        } else {
+          out = out.replace(/\b(from|import|class|async|def|await|return|if|else|elif|for|in|try|except|finally|while|True|False|None|with|as)\b/g, '<span class="tok-kw">$1</span>');
+          out = out.replace(/\b(WebSocket|WebSocketDisconnect|FastAPI|ConnectionManager|asyncio|websockets)\b/g, '<span class="tok-cls">$1</span>');
+        }
+        return out + cmt;
+      }).join("\n");
+    }
+
+    // =========================================================================
+    // 2. 导航、目录过滤、Scroll-Spy、深浅色切换
+    // =========================================================================
+    const sidebar = document.getElementById("sidebar");
+    const backdrop = document.getElementById("sidebar-backdrop");
+    document.getElementById("menu-toggle").onclick = () => {
+      sidebar.classList.toggle("open");
+      backdrop.classList.toggle("open");
+    };
+    backdrop.onclick = () => {
+      sidebar.classList.remove("open");
+      backdrop.classList.remove("open");
+    };
+
+    const tocLinks = Array.from(document.querySelectorAll(".toc-link"));
+    tocLinks.forEach(a => a.addEventListener("click", () => {
+      sidebar.classList.remove("open");
+      backdrop.classList.remove("open");
+    }));
+
+    document.getElementById("top-search").addEventListener("input", (e) => {
+      const q = e.target.value.trim().toLowerCase();
+      let visible = 0;
+      document.querySelectorAll(".toc-group").forEach(g => {
+        let hit = 0;
+        g.querySelectorAll(".toc-link").forEach(a => {
+          const ok = !q || a.textContent.toLowerCase().includes(q);
+          a.style.display = ok ? "block" : "none";
+          if (ok) { hit++; visible++; }
+        });
+        g.style.display = hit ? "block" : "none";
+      });
+      document.getElementById("toc-empty").style.display = visible ? "none" : "block";
+    });
+
+    const spyTargets = tocLinks.map(a => document.querySelector(a.getAttribute("href"))).filter(Boolean);
+    const spy = new IntersectionObserver((entries) => {
+      entries.forEach(en => {
+        if (en.isIntersecting) {
+          const id = "#" + en.target.id;
+          tocLinks.forEach(a => a.classList.toggle("active", a.getAttribute("href") === id));
+        }
+      });
+    }, { rootMargin: "-15% 0px -70% 0px", threshold: 0 });
+    spyTargets.forEach(el => spy.observe(el));
+
+    const themeBtn = document.getElementById("theme-toggle");
+    themeBtn.onclick = () => {
+      const root = document.documentElement;
+      const isDark = root.getAttribute("data-theme") === "dark";
+      root.setAttribute("data-theme", isDark ? "light" : "dark");
+      themeBtn.textContent = isDark ? "🌙 深色模式" : "☀️ 浅色模式";
+    };
+
+    // =========================================================================
+    // 3. 模块 2：4 步握手可视化 + 纯 JS SHA-1 验签
+    // =========================================================================
+    const HANDSHAKE_STEPS = [
+      {
+        title: "Step 1 · 客户端发起 HTTP/1.1 Upgrade 握手请求",
+        lang: "http",
+        code: `GET /ws/chat HTTP/1.1
+Host: api.example.com
+Upgrade: websocket
+Connection: Upgrade
+Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==
+Sec-WebSocket-Version: 13
+Origin: https://app.example.com`,
+        desc: "客户端通过标准 HTTP/1.1 GET 请求告知服务端希望升级协议：<code>Upgrade: websocket</code> 与 <code>Connection: Upgrade</code> 缺一不可；<code>Sec-WebSocket-Key</code> 是 16 字节随机数的 Base64 编码，用于防缓存代理误响应。"
+      },
+      {
+        title: "Step 2 · 服务端拼接 GUID 并计算 SHA-1 + Base64",
+        lang: "python",
+        code: `import base64, hashlib
+
+GUID = "258EAFA5-E914-47DA-95CA-C5AB0DC85B11"
+client_key = "dGhlIHNhbXBsZSBub25jZQ=="
+digest = hashlib.sha1((client_key + GUID).encode()).digest()
+accept_key = base64.b64encode(digest).decode()
+# 结果: s3pPLMBiTxaQ9kYGzzhZRbK+xOo=`,
+        desc: "服务端校验 <code>Origin</code> 与鉴权信息后，将客户端的 <code>Sec-WebSocket-Key</code> 与 RFC 6455 固定魔数 <code>258EAFA5-E914-47DA-95CA-C5AB0DC85B11</code> 拼接，做 SHA-1 哈希后再 Base64 编码。"
+      },
+      {
+        title: "Step 3 · 服务端返回 101 Switching Protocols",
+        lang: "http",
+        code: `HTTP/1.1 101 Switching Protocols
+Upgrade: websocket
+Connection: Upgrade
+Sec-WebSocket-Accept: s3pPLMBiTxaQ9kYGzzhZRbK+xOo=`,
+        desc: "HTTP 状态码 <strong>101</strong> 表示协议切换成功。客户端收到后会自行重算一次 <code>Sec-WebSocket-Accept</code> 比对，一致则触发浏览器 <code>onopen</code> 事件，连接进入 <code>OPEN</code> 状态。"
+      },
+      {
+        title: "Step 4 · 脱离 HTTP，进入全双工二进制帧通道",
+        lang: "http",
+        code: `# 底层 TCP 连接保持打开，不再传输 HTTP Header
+Client ──[FIN=1, Op=0x1, MASK=1, "hello"]──▶ Server
+Client ◀─[FIN=1, Op=0x2, MASK=0, <PCM Audio>]─ Server`,
+        desc: "此后同一条 TCP 通道上只跑 RFC 6455 二进制数据帧，双方可随时并发收发文本、二进制与 Ping/Pong 心跳帧，直到一方发送 Close 帧（0x8）。"
+      }
+    ];
+
+    function renderHandshakeStep(idx) {
+      document.querySelectorAll(".step-btn").forEach((b, i) => b.classList.toggle("active", i === idx));
+      const s = HANDSHAKE_STEPS[idx];
+      document.getElementById("handshake-detail").innerHTML = `
+        <div class="code-block">
+          <div class="code-header">
+            <span class="code-lang mono">${s.title}</span>
+            <button id="btn-copy-hs" class="copy-btn" type="button">复制代码</button>
+          </div>
+          <pre class="code-pre"><code>${highlight(s.code, s.lang)}</code></pre>
+        </div>
+        <div class="callout" style="margin-top:8px;">${s.desc}</div>
+      `;
+      document.getElementById("btn-copy-hs").onclick = (e) => copyText(s.code, e.target);
+    }
+    document.querySelectorAll(".step-btn").forEach(b => b.onclick = () => renderHandshakeStep(Number(b.dataset.hstep)));
+    renderHandshakeStep(0);
+
+    // 纯 JS SHA-1 实现（零外部依赖，兼容 file:// 与 iframe）
+    function sha1Bytes(str) {
+      const utf8 = unescape(encodeURIComponent(str));
+      const words = [];
+      for (let i = 0; i < utf8.length; i++) {
+        words[i >> 2] |= utf8.charCodeAt(i) << (24 - (i % 4) * 8);
+      }
+      const bitLen = utf8.length * 8;
+      words[bitLen >> 5] |= 0x80 << (24 - (bitLen % 32));
+      words[((bitLen + 64 >> 9) << 4) + 15] = bitLen;
+
+      let h0 = 0x67452301, h1 = 0xEFCDAB89, h2 = 0x98BADCFE, h3 = 0x10325476, h4 = 0xC3D2E1F0;
+      const w = new Array(80);
+      const rol = (n, c) => (n << c) | (n >>> (32 - c));
+
+      for (let i = 0; i < words.length; i += 16) {
+        let a = h0, b = h1, c = h2, d = h3, e = h4;
+        for (let t = 0; t < 80; t++) {
+          w[t] = t < 16 ? (words[i + t] | 0) : rol(w[t - 3] ^ w[t - 8] ^ w[t - 14] ^ w[t - 16], 1);
+          const f = t < 20 ? ((b & c) | (~b & d)) + 0x5A827999
+                  : t < 40 ? (b ^ c ^ d) + 0x6ED9EBA1
+                  : t < 60 ? ((b & c) | (b & d) | (c & d)) + 0x8F1BBCDC
+                  : (b ^ c ^ d) + 0xCA62C1D6;
+          const temp = (rol(a, 5) + f + e + w[t]) | 0;
+          e = d; d = c; c = rol(b, 30); b = a; a = temp;
+        }
+        h0 = (h0 + a) | 0; h1 = (h1 + b) | 0; h2 = (h2 + c) | 0; h3 = (h3 + d) | 0; h4 = (h4 + e) | 0;
+      }
+      const bytes = [];
+      [h0, h1, h2, h3, h4].forEach(h => {
+        bytes.push((h >>> 24) & 0xff, (h >>> 16) & 0xff, (h >>> 8) & 0xff, h & 0xff);
+      });
+      return bytes;
+    }
+
+    function updateShaDemo() {
+      const key = document.getElementById("ws-key-input").value.trim();
+      const guid = "258EAFA5-E914-47DA-95CA-C5AB0DC85B11";
+      const concat = key + guid;
+      const bytes = sha1Bytes(concat);
+      const hex = bytes.map(b => b.toString(16).padStart(2, "0")).join("");
+      const b64 = btoa(String.fromCharCode(...bytes));
+      document.getElementById("sha-concat").textContent = concat;
+      document.getElementById("sha-hex").textContent = hex;
+      document.getElementById("sha-b64").textContent = b64;
+    }
+    document.getElementById("ws-key-input").addEventListener("input", updateShaDemo);
+    document.getElementById("btn-rfc-key").onclick = () => {
+      document.getElementById("ws-key-input").value = "dGhlIHNhbXBsZSBub25jZQ==";
+      updateShaDemo();
+    };
+    document.getElementById("btn-rand-key").onclick = () => {
+      const arr = Array.from({ length: 16 }, () => Math.floor(Math.random() * 256));
+      document.getElementById("ws-key-input").value = btoa(String.fromCharCode(...arr));
+      updateShaDemo();
+    };
+    updateShaDemo();
+
+    // =========================================================================
+    // 4. 模块 3：二进制帧解剖与开销计算器
+    // =========================================================================
+    const ruler = document.getElementById("wire-ruler");
+    ruler.innerHTML = Array.from({ length: 32 }, (_, i) => `<span>${i}</span>`).join("");
+
+    function updateFrameCalc() {
+      const dir = document.getElementById("f-dir").value;
+      const fin = document.getElementById("f-fin").value;
+      const op = document.getElementById("f-op").value;
+      const len = Math.max(0, Number(document.getElementById("f-len").value) || 0);
+      const masked = dir === "c2s";
+
+      let baseLenField = len;
+      let extBytes = 0;
+      if (len >= 126 && len <= 65535) { baseLenField = 126; extBytes = 2; }
+      else if (len > 65535) { baseLenField = 127; extBytes = 8; }
+      const maskBytes = masked ? 4 : 0;
+      const headerBytes = 2 + extBytes + maskBytes;
+
+      document.getElementById("wc-fin").innerHTML = `FIN<small>${fin}</small>`;
+      document.getElementById("wc-op").innerHTML = `Opcode<small>${op}</small>`;
+      document.getElementById("wc-mask").innerHTML = `M<small>${masked ? 1 : 0}</small>`;
+      document.getElementById("wc-mask").className = `wcell ${masked ? "active-amber" : "inactive"}`;
+      document.getElementById("wc-plen").innerHTML = `Payload len<small>7b (${baseLenField})</small>`;
+
+      const ext16 = document.getElementById("wc-ext16");
+      const ext64 = document.getElementById("wc-ext64");
+      const mkey = document.getElementById("wc-mkey");
+      ext16.className = `wcell ${extBytes === 2 ? "active-green" : "inactive"}`;
+      ext64.className = `wcell ${extBytes === 8 ? "active-green" : "inactive"}`;
+      mkey.className = `wcell ${masked ? "active-amber" : "inactive"}`;
+      document.getElementById("wc-payload").textContent = `Payload Data (应用层负载：${len.toLocaleString()} Bytes)`;
+
+      document.getElementById("frame-summary").innerHTML = `
+        <div><strong>精确帧头开销：</strong><span class="mono" style="color:var(--green-fg);font-weight:700;">${headerBytes} Bytes</span>
+        <span style="color:var(--text-muted);font-size:12px;">（基础 2B + 扩展长度 ${extBytes}B + 掩码 ${maskBytes}B）</span></div>
+        <div class="mono" style="font-size:12px;color:var(--blue-fg);">总传输字节 = ${(headerBytes + len).toLocaleString()} B</div>
+      `;
+    }
+    ["f-dir", "f-fin", "f-op", "f-len"].forEach(id => document.getElementById(id).addEventListener("input", updateFrameCalc));
+    updateFrameCalc();
+
+    // =========================================================================
+    // 5. 模块 4：全双工生命周期模拟器
+    // =========================================================================
+    let wsState = 3; // 0 CONNECTING, 1 OPEN, 2 CLOSING, 3 CLOSED
+    let simTimers = [];
+
+    function setWsState(st) {
+      wsState = st;
+      const cls = ["on-conn", "on-open", "on-closing", "on-closed"];
+      for (let i = 0; i < 4; i++) {
+        const el = document.getElementById(`st-${i}`);
+        el.className = `st-badge ${i === st ? cls[i] : ""}`;
+      }
+    }
+
+    function addSimLog(dir, type, text) {
+      const box = document.getElementById("sim-log");
+      const now = new Date().toTimeString().slice(0, 8);
+      const div = document.createElement("div");
+      div.className = `log-item ${type}`;
+      div.innerHTML = `<span class="log-time">[${now}]</span><span class="log-dir">[${dir}]</span><span>${esc(text)}</span>`;
+      box.appendChild(div);
+      box.scrollTop = box.scrollHeight;
+    }
+
+    function clearSimTimers() {
+      simTimers.forEach(clearTimeout);
+      simTimers = [];
+    }
+
+    document.getElementById("sim-connect").onclick = () => {
+      clearSimTimers();
+      setWsState(0);
+      addSimLog("C → S", "c2s", "GET /ws/realtime HTTP/1.1 | Upgrade: websocket | Sec-WebSocket-Version: 13");
+      simTimers.push(setTimeout(() => {
+        setWsState(1);
+        addSimLog("S → C", "s2c", "HTTP/1.1 101 Switching Protocols | Sec-WebSocket-Accept: s3pPLMBiTxaQ9kYGzzhZRbK+xOo=");
+        addSimLog("SYS", "sys", "连接已升级为全双工通道 (readyState = 1 OPEN)");
+      }, 450));
+    };
+
+    document.getElementById("sim-duplex").onclick = () => {
+      if (wsState !== 1) return addSimLog("SYS", "err", "当前未处于 OPEN 状态，请先建立连接！");
+      addSimLog("C → S", "c2s", "[Op=0x1 Text, MASK=1] {\"type\":\"chat\",\"text\":\"查一下今天杭州天气\"}");
+      simTimers.push(setTimeout(() => addSimLog("S → C", "s2c", "[Op=0x1 Text, MASK=0] {\"type\":\"delta\",\"content\":\"杭州今天晴，22°C\"}"), 260));
+      simTimers.push(setTimeout(() => addSimLog("C → S", "c2s", "[Op=0x2 Binary, MASK=1] <PCM Audio Chunk 3200 Bytes> (并发上行)"), 360));
+      simTimers.push(setTimeout(() => addSimLog("S → C", "s2c", "[Op=0x2 Binary, MASK=0] <TTS Audio Chunk 4096 Bytes> (并发下行)"), 520));
+    };
+
+    document.getElementById("sim-ping").onclick = () => {
+      if (wsState !== 1) return addSimLog("SYS", "err", "当前未处于 OPEN 状态，请先建立连接！");
+      addSimLog("C → S", "c2s", "[Op=0x9 Ping, MASK=1] payload=\"hb_1735689600\"");
+      simTimers.push(setTimeout(() => addSimLog("S → C", "s2c", "[Op=0xA Pong, MASK=0] payload=\"hb_1735689600\" (RTT: 18ms)"), 220));
+    };
+
+    document.getElementById("sim-barge").onclick = () => {
+      if (wsState !== 1) return addSimLog("SYS", "err", "当前未处于 OPEN 状态，请先建立连接！");
+      addSimLog("S → C", "s2c", "[Op=0x2 Binary] 正在流式下发 AI 语音回复 Chunk #1... #2...");
+      simTimers.push(setTimeout(() => addSimLog("C → S", "c2s", "[Op=0x1 Text] {\"event\":\"response.cancel\",\"reason\":\"user_vad_speech_started\"} (用户开口打断!)"), 350));
+      simTimers.push(setTimeout(() => addSimLog("S → C", "sys", "服务端立即 cancel 下游 TTS 任务，清空发送队列，转入监听新语音输入"), 620));
+    };
+
+    document.getElementById("sim-drop").onclick = () => {
+      clearSimTimers();
+      setWsState(3);
+      addSimLog("ERR", "err", "底层 TCP 异常中断！未收到 Close 帧 → onclose(code=1006, wasClean=false)");
+      addSimLog("SYS", "sys", "触发指数退避重连：第 1 次等待 1000ms (+随机 Jitter 142ms)...");
+      simTimers.push(setTimeout(() => {
+        setWsState(0);
+        addSimLog("C → S", "c2s", "发起第 1 次重连握手 (GET /ws/realtime Upgrade)...");
+      }, 900));
+      simTimers.push(setTimeout(() => {
+        setWsState(1);
+        addSimLog("S → C", "s2c", "HTTP/1.1 101 Switching Protocols — 重连成功，恢复心跳与离线队列补发！");
+      }, 1500));
+    };
+
+    document.getElementById("sim-close").onclick = () => {
+      if (wsState === 3) return addSimLog("SYS", "sys", "连接已处于 CLOSED 状态。");
+      clearSimTimers();
+      setWsState(2);
+      addSimLog("C → S", "c2s", "[Op=0x8 Close, MASK=1] code=1000, reason=\"user_logout\"");
+      simTimers.push(setTimeout(() => {
+        setWsState(3);
+        addSimLog("S → C", "s2c", "[Op=0x8 Close, MASK=0] code=1000 (回执确认，TCP 挥手关闭)");
+      }, 400));
+    };
+
+    document.getElementById("sim-clear").onclick = () => {
+      document.getElementById("sim-log").innerHTML = "";
+    };
+
+    // =========================================================================
+    // 6. 模块 5：4 套生产级代码骨架
+    // =========================================================================
+    const CODE_TABS = {
+      fastapi: {
+        lang: "python",
+        title: "python · fastapi_ws_server.py（读写分离 + 心跳超时 + 有界队列背压）",
+        code: `import asyncio
+from fastapi import FastAPI, WebSocket, WebSocketDisconnect
+
+app = FastAPI()
+
+class ConnectionManager:
+    def __init__(self):
+        self.active: dict[str, tuple[WebSocket, asyncio.Queue]] = {}
+
+    async def connect(self, user_id: str, ws: WebSocket) -> asyncio.Queue:
+        await ws.accept()
+        # 有界队列防止慢消费者撑爆服务端内存 (OOM)
+        send_q: asyncio.Queue = asyncio.Queue(maxsize=100)
+        self.active[user_id] = (ws, send_q)
+        return send_q
+
+    def disconnect(self, user_id: str):
+        self.active.pop(user_id, None)
+
+manager = ConnectionManager()
+
+@app.websocket("/ws/{user_id}")
+async def ws_endpoint(ws: WebSocket, user_id: str):
+    send_q = await manager.connect(user_id, ws)
+
+    async def read_loop():
+        while True:
+            # 60 秒无任何消息/心跳则判定僵尸连接
+            data = await asyncio.wait_for(ws.receive_json(), timeout=60.0)
+            if data.get("type") == "ping":
+                await send_q.put({"type": "pong"})
+            else:
+                await send_q.put({"type": "echo", "data": data})
+
+    async def write_loop():
+        while True:
+            msg = await send_q.get()
+            await ws.send_json(msg)
+
+    try:
+        await asyncio.gather(read_loop(), write_loop())
+    except (WebSocketDisconnect, asyncio.TimeoutError):
+        pass
+    finally:
+        manager.disconnect(user_id)`
+      },
+      pyclient: {
+        lang: "python",
+        title: "python · ws_duplex_client.py（独立读写协程 + 指数退避重连）",
+        code: `import asyncio, json, random
+import websockets
+
+async def run_client(uri: str):
+    retry = 0
+    while True:
+        try:
+            async with websockets.connect(uri, ping_interval=20, ping_timeout=10) as ws:
+                retry = 0
+                async def recv_loop():
+                    async for raw in ws:
+                        print("收到服务端:", raw)
+
+                async def send_loop():
+                    while True:
+                        await ws.send(json.dumps({"type": "ping"}))
+                        await asyncio.sleep(25)
+
+                await asyncio.gather(recv_loop(), send_loop())
+        except Exception as e:
+            # 指数退避 + 随机抖动，防止雪崩重连
+            delay = min(30.0, (2 ** retry)) + random.uniform(0, 0.5)
+            retry += 1
+            print(f"连接断开({e})，{delay:.1f}s 后第 {retry} 次重连...")
+            await asyncio.sleep(delay)`
+      },
+      frontend: {
+        lang: "ts",
+        title: "typescript · RobustWebSocket.ts（心跳 + 指数退避重连 + 断线缓存队列）",
+        code: `export class RobustWebSocket {
+  private ws: WebSocket | null = null;
+  private retry = 0;
+  private manualClose = false;
+  private queue: string[] = [];
+  private hbTimer?: ReturnType<typeof setInterval>;
+
+  constructor(private url: string, private onMessage: (data: any) => void) {
+    this.connect();
+  }
+
+  private connect() {
+    this.ws = new WebSocket(this.url);
+    this.ws.onopen = () => {
+      this.retry = 0;
+      this.startHeartbeat();
+      // 补发断线期间缓存的消息
+      while (this.queue.length > 0 && this.ws?.readyState === WebSocket.OPEN) {
+        this.ws.send(this.queue.shift()!);
+      }
+    };
+    this.ws.onmessage = (ev) => this.onMessage(JSON.parse(ev.data));
+    this.ws.onclose = (ev) => {
+      clearInterval(this.hbTimer);
+      if (!this.manualClose && ev.code !== 1000) {
+        const delay = Math.min(30000, 1000 * 2 ** this.retry++) + Math.random() * 500;
+        setTimeout(() => this.connect(), delay);
+      }
+    };
+  }
+
+  public send(payload: object) {
+    const raw = JSON.stringify(payload);
+    if (this.ws?.readyState === WebSocket.OPEN) this.ws.send(raw);
+    else this.queue.push(raw);
+  }
+
+  private startHeartbeat() {
+    clearInterval(this.hbTimer);
+    this.hbTimer = setInterval(() => this.send({ type: "ping" }), 25000);
+  }
+
+  public close() {
+    this.manualClose = true;
+    clearInterval(this.hbTimer);
+    this.ws?.close(1000, "manual_close");
+  }
+}`
+      },
+      nginx: {
+        lang: "nginx",
+        title: "nginx · websocket_proxy.conf（101 协议升级 + 长连接超时保活）",
+        code: `map $http_upgrade $connection_upgrade {
+    default upgrade;
+    ''      close;
+}
+
+location /ws/ {
+    proxy_pass http://ws_backend_cluster;
+
+    # 1. 必须强制 HTTP/1.1（Nginx 默认用 HTTP/1.0，会导致 Upgrade 失败）
+    proxy_http_version 1.1;
+    proxy_set_header Upgrade $http_upgrade;
+    proxy_set_header Connection $connection_upgrade;
+
+    # 2. 透传真实客户端 IP 与 Host
+    proxy_set_header Host $host;
+    proxy_set_header X-Real-IP $remote_addr;
+
+    # 3. 核心防断连：默认 60s 无数据 Nginx 会强杀连接(前端报 1006)
+    # 需调大超时，并配合应用层 25~30s 心跳保活
+    proxy_read_timeout 3600s;
+    proxy_send_timeout 3600s;
+}`
+      }
+    };
+
+    function renderCodeTab(key) {
+      document.querySelectorAll(".code-tab").forEach(b => b.classList.toggle("active", b.dataset.ctab === key));
+      const item = CODE_TABS[key];
+      document.getElementById("code-tab-panel").innerHTML = `
+        <div class="code-block">
+          <div class="code-header">
+            <span class="code-lang mono">${item.title}</span>
+            <button id="btn-copy-ctab" class="copy-btn" type="button">复制代码</button>
+          </div>
+          <pre class="code-pre"><code>${highlight(item.code, item.lang)}</code></pre>
+        </div>
+      `;
+      document.getElementById("btn-copy-ctab").onclick = (e) => copyText(item.code, e.target);
+    }
+    document.querySelectorAll(".code-tab").forEach(b => b.onclick = () => renderCodeTab(b.dataset.ctab));
+    renderCodeTab("fastapi");
+
+    // =========================================================================
+    // 7. 模块 6：交互式线上排障诊断器
+    // =========================================================================
+    const DIAG_LIST = [
+      {
+        label: "① Nginx 代理下每 60 秒准时断开",
+        tag: "网关超时", pill: "pill-amber",
+        cause: "Nginx 的 <code>proxy_read_timeout</code> 默认值为 60 秒，空闲期间若无双向数据流动，Nginx 会主动发送 FIN/RST 切断连接。",
+        verify: "grep -rn 'proxy_read_timeout' /etc/nginx/",
+        fix: "在 Nginx <code>location /ws/</code> 中配置 <code>proxy_read_timeout 3600s;</code>，同时前端每隔 25~30 秒发送一次应用层 Ping 心跳。"
+      },
+      {
+        label: "② 浏览器报错 1006 异常关闭",
+        tag: "非正常断连", pill: "pill-rose",
+        cause: "客户端未收到服务端 Close 帧就断开了 TCP。常见诱因：Nginx 漏配 <code>Upgrade</code> 头、后端进程崩溃/OOM、或防火墙/NAT 静默回收空闲连接。",
+        verify: "curl -i -N -H 'Connection: Upgrade' -H 'Upgrade: websocket' -H 'Sec-WebSocket-Version: 13' -H 'Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==' https://your-domain/ws/",
+        fix: "先用上面 <code>curl</code> 命令确认能否返回 <code>HTTP/1.1 101</code>；再查后端异常日志，并在客户端实现指数退避自动重连。"
+      },
+      {
+        label: "③ 握手返回 403 Forbidden",
+        tag: "鉴权 / 跨域拦截", pill: "pill-purple",
+        cause: "服务端校验 <code>Origin</code> 请求头未放行前端域名，或握手阶段的 Cookie / Ticket / Token 校验未通过。",
+        verify: "检查浏览器 DevTools → Network → WS 请求的 Request Headers 中的 Origin 与 Cookie 字段。",
+        fix: "在服务端白名单放行对应 <code>Origin</code>；若跨域携带 Cookie，确认服务端配置了 <code>SameSite=None; Secure</code> 或改用一次性 Ticket 鉴权。"
+      },
+      {
+        label: "④ 多节点部署下 B 用户收不到 A 用户的广播",
+        tag: "有状态路由", pill: "pill-blue",
+        cause: "Client A 连在 Pod 1，Client B 连在 Pod 2，代码只遍历了 Pod 1 本地内存里的 <code>ConnectionManager</code> 字典。",
+        verify: "kubectl get pods -l app=ws-server  # 确认副本数 > 1 且未接入消息总线",
+        fix: "引入 <strong>Redis Pub/Sub</strong>（或 Kafka）：Pod 1 收到消息后 Publish 到对应频道，所有 Pod 订阅频道并将消息推送给各自本地连接池中的目标用户。"
+      },
+      {
+        label: "⑤ 高并发下服务端内存持续上涨 (OOM)",
+        tag: "背压 / 连接泄漏", pill: "pill-rose",
+        cause: "① 存在慢消费者，服务端无界发送缓冲区持续堆积未发出的帧；② 断连时未在 <code>finally</code> 中清理字典引用或后台 Task。",
+        verify: "监控连接数与单进程 RSS 内存曲线，检查 asyncio.all_tasks() 是否持续增长。",
+        fix: "为每个连接使用有界队列 <code>asyncio.Queue(maxsize=100)</code> 实施背压丢弃/踢出；确保断连时 <code>cancel()</code> 读写协程并从连接池移除。"
+      }
+    ];
+
+    function renderDiag(idx) {
+      document.querySelectorAll(".diag-btn").forEach((b, i) => b.classList.toggle("active", i === idx));
+      const d = DIAG_LIST[idx];
+      document.getElementById("diag-out").innerHTML = `
+        <div><span class="pill ${d.pill}">归因分类：${d.tag}</span></div>
+        <h4>${d.label}</h4>
+        <div style="font-size:13.5px;color:var(--text-secondary);"><strong>根因分析：</strong>${d.cause}</div>
+        <div class="code-block" style="margin:2px 0;">
+          <div class="code-header"><span class="code-lang mono">排查验证命令</span></div>
+          <pre class="code-pre"><code>${esc(d.verify)}</code></pre>
+        </div>
+        <div style="font-size:13.5px;color:var(--green-fg);"><strong>✅ 修复方案：</strong>${d.fix}</div>
+      `;
+    }
+
+    const diagWrap = document.getElementById("diag-btns");
+    diagWrap.innerHTML = DIAG_LIST.map((d, i) => `<button class="diag-btn ${i === 0 ? "active" : ""}" data-di="${i}" type="button">${d.label}</button>`).join("");
+    diagWrap.querySelectorAll(".diag-btn").forEach(b => b.onclick = () => renderDiag(Number(b.dataset.di)));
+    renderDiag(0);
+  </script>
+</body>
+</html>
