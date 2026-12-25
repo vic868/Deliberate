@@ -1,0 +1,1688 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>JVM 3D Mission Control Pro · 运行时可视化与诊断沙盘</title>
+  <style>
+    :root {
+      --bg-deep: #060a14;
+      --glass: rgba(11, 18, 34, 0.76);
+      --glass-strong: rgba(9, 15, 29, 0.88);
+      --card: rgba(20, 31, 54, 0.62);
+      --code-bg: #050912;
+      --border: rgba(148, 163, 184, 0.16);
+      --border-hi: rgba(56, 189, 248, 0.45);
+      --text: #f1f5f9;
+      --text-dim: #94a3b8;
+      --text-muted: #64748b;
+      --cyan: #22d3ee;
+      --blue: #38bdf8;
+      --emerald: #10b981;
+      --amber: #f59e0b;
+      --violet: #a855f7;
+      --rose: #f43f5e;
+      --sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Segoe UI", Roboto, sans-serif;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%; height: 100%;
+      background: var(--bg-deep);
+      color: var(--text);
+      font-family: var(--sans);
+      overflow: hidden;
+      -webkit-font-smoothing: antialiased;
+      user-select: none;
+    }
+
+    /* 100% 全屏 3D 视口 */
+    #viewport {
+      position: fixed; inset: 0;
+      background: radial-gradient(circle at 50% 45%, #0e1a33 0%, #060a14 76%);
+    }
+    #jvm3d {
+      width: 100%; height: 100%;
+      display: block; cursor: grab;
+    }
+    #jvm3d:active { cursor: grabbing; }
+
+    /* STW 警告横幅 */
+    .stw-banner {
+      position: fixed; top: 62px; left: 50%;
+      transform: translateX(-50%) translateY(-140%);
+      padding: 8px 22px; border-radius: 999px;
+      background: linear-gradient(90deg, rgba(244,63,94,0.92), rgba(245,158,11,0.92), rgba(244,63,94,0.92));
+      color: #fff; font-size: 13px; font-weight: 800; letter-spacing: 0.04em;
+      box-shadow: 0 0 30px rgba(244,63,94,0.65);
+      z-index: 45; pointer-events: none;
+      transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+      white-space: nowrap;
+    }
+    .stw-banner.show { transform: translateX(-50%) translateY(0); }
+
+    /* 3D 悬浮 Tooltip */
+    .tooltip-3d {
+      position: fixed; z-index: 50; pointer-events: none;
+      background: rgba(6, 11, 23, 0.92);
+      backdrop-filter: blur(12px);
+      border: 1px solid var(--border-hi);
+      border-radius: 10px;
+      padding: 8px 12px;
+      min-width: 170px;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55);
+      opacity: 0; transform: translate(12px, -12px);
+      transition: opacity 0.14s ease;
+    }
+    .tooltip-3d.show { opacity: 1; }
+    .tt-title { font-size: 12.5px; font-weight: 700; color: var(--text); margin-bottom: 3px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .tt-val { font-family: var(--mono); font-size: 11.5px; color: var(--cyan); }
+    .tt-sub { font-size: 11px; color: var(--text-dim); margin-top: 2px; }
+
+    /* 顶部紧凑悬浮栏 */
+    .topbar {
+      position: fixed; top: 10px; left: 12px; right: 12px; z-index: 40;
+      height: 46px; padding: 0 12px;
+      background: var(--glass); backdrop-filter: blur(16px);
+      border: 1px solid var(--border); border-radius: 12px;
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.45);
+    }
+    .brand { display: flex; align-items: center; gap: 8px; font-weight: 800; font-size: 13.5px; white-space: nowrap; }
+    .brand-icon {
+      width: 26px; height: 26px; border-radius: 7px;
+      background: linear-gradient(135deg, var(--cyan), var(--violet));
+      display: grid; place-items: center; font-size: 10px; font-weight: 900; color: #030712;
+      box-shadow: 0 0 14px rgba(34, 211, 238, 0.45);
+    }
+    .pill-group {
+      display: flex; align-items: center; gap: 3px;
+      background: rgba(6, 10, 20, 0.65);
+      border: 1px solid var(--border); border-radius: 9px; padding: 3px;
+    }
+    .tbtn {
+      border: 1px solid transparent; background: transparent; color: var(--text-dim);
+      padding: 4px 9px; border-radius: 6px; font-size: 11.8px; font-weight: 600;
+      cursor: pointer; transition: all 0.15s; white-space: nowrap;
+    }
+    .tbtn:hover { color: var(--text); background: rgba(255, 255, 255, 0.06); }
+    .tbtn.active {
+      background: rgba(34, 211, 238, 0.16); color: var(--cyan);
+      border-color: rgba(34, 211, 238, 0.42);
+    }
+    .tbtn.g1-on {
+      background: rgba(168, 85, 247, 0.2); color: #d8b4fe;
+      border-color: rgba(168, 85, 247, 0.5);
+    }
+    .btn-primary {
+      border: none; background: linear-gradient(135deg, #0284c7, #6366f1);
+      color: #fff; padding: 5px 11px; border-radius: 7px;
+      font-size: 11.8px; font-weight: 700; cursor: pointer;
+      box-shadow: 0 0 12px rgba(56, 189, 248, 0.35); white-space: nowrap;
+    }
+    .btn-primary:hover { filter: brightness(1.12); }
+
+    /* 左侧悬浮控制坞（可折叠） */
+    .left-dock {
+      position: fixed; top: 68px; left: 12px; z-index: 35;
+      width: 224px;
+      background: var(--glass); backdrop-filter: blur(16px);
+      border: 1px solid var(--border); border-radius: 14px;
+      padding: 12px; display: flex; flex-direction: column; gap: 10px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+      transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s;
+    }
+    .left-dock.collapsed { transform: translateX(-250px); opacity: 0; pointer-events: none; }
+    .dock-sec-title {
+      font-size: 11px; font-weight: 700; text-transform: uppercase;
+      letter-spacing: 0.06em; color: var(--text-muted);
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .sc-list { display: flex; flex-direction: column; gap: 5px; }
+    .sc-btn {
+      text-align: left; border: 1px solid var(--border);
+      background: rgba(15, 23, 42, 0.65); color: var(--text-dim);
+      padding: 7px 10px; border-radius: 8px; font-size: 12px; font-weight: 600;
+      cursor: pointer; transition: all 0.15s; display: flex; align-items: center; justify-content: space-between;
+    }
+    .sc-btn:hover { color: var(--text); border-color: var(--border-hi); }
+    .sc-btn.active { background: rgba(16, 185, 129, 0.16); color: #34d399; border-color: rgba(16, 185, 129, 0.5); }
+    .sc-btn.active.warn { background: rgba(245, 158, 11, 0.18); color: #fbbf24; border-color: rgba(245, 158, 11, 0.55); }
+    .sc-btn.active.danger { background: rgba(244, 63, 94, 0.18); color: #fb7185; border-color: rgba(244, 63, 94, 0.55); }
+
+    .trig-grid { display: flex; flex-direction: column; gap: 5px; }
+    .trig-btn {
+      border: 1px solid var(--border); background: rgba(20, 31, 54, 0.72);
+      color: var(--text); padding: 7px 10px; border-radius: 8px;
+      font-size: 12px; font-weight: 600; cursor: pointer; text-align: left;
+      transition: all 0.15s;
+    }
+    .trig-btn:hover { border-color: var(--cyan); color: var(--cyan); }
+    .trig-btn.full { border-color: rgba(244, 63, 94, 0.42); color: #fda4af; }
+    .trig-btn.full:hover { background: rgba(244, 63, 94, 0.16); color: #fff; }
+    .trig-btn.hum { border-color: rgba(168, 85, 247, 0.42); color: #d8b4fe; }
+    .trig-btn.hum:hover { background: rgba(168, 85, 247, 0.16); color: #fff; }
+
+    /* 右侧 Inspector & Diagnostics 抽屉 */
+    .right-drawer {
+      position: fixed; top: 68px; right: 12px; bottom: 136px; z-index: 35;
+      width: 344px;
+      background: var(--glass); backdrop-filter: blur(18px);
+      border: 1px solid var(--border); border-radius: 14px;
+      display: flex; flex-direction: column; overflow: hidden;
+      box-shadow: 0 12px 34px rgba(0, 0, 0, 0.5);
+      transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s;
+    }
+    .right-drawer.collapsed { transform: translateX(370px); opacity: 0; pointer-events: none; }
+    .drawer-tabs {
+      display: grid; grid-template-columns: 1fr 1fr;
+      border-bottom: 1px solid var(--border); background: rgba(6, 10, 20, 0.55);
+    }
+    .dtab {
+      border: none; background: transparent; color: var(--text-dim);
+      padding: 10px 8px; font-size: 12.5px; font-weight: 700; cursor: pointer;
+      border-bottom: 2px solid transparent; transition: all 0.15s;
+      display: flex; align-items: center; justify-content: center; gap: 6px;
+    }
+    .dtab:hover { color: var(--text); }
+    .dtab.active { color: var(--cyan); border-bottom-color: var(--cyan); }
+    .diag-dot {
+      padding: 1px 6px; border-radius: 999px; font-size: 10.5px; font-family: var(--mono);
+      background: rgba(16, 185, 129, 0.2); color: #34d399;
+    }
+    .diag-dot.warn { background: rgba(245, 158, 11, 0.22); color: #fbbf24; }
+    .diag-dot.err { background: rgba(244, 63, 94, 0.25); color: #fb7185; }
+
+    .drawer-body {
+      flex: 1; overflow-y: auto; padding: 12px;
+      display: flex; flex-direction: column; gap: 10px;
+      user-select: text;
+    }
+    .drawer-body::-webkit-scrollbar { width: 5px; }
+    .drawer-body::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.25); border-radius: 3px; }
+    .dpane { display: none; flex-direction: column; gap: 10px; }
+    .dpane.active { display: flex; }
+
+    .card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 11px; padding: 11px 12px;
+      display: flex; flex-direction: column; gap: 8px;
+    }
+    .card-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .card-title { font-size: 13.5px; font-weight: 700; color: var(--text); }
+    .badge {
+      font-size: 10.5px; font-weight: 700; padding: 2px 8px; border-radius: 999px; white-space: nowrap;
+    }
+    .b-ok { background: rgba(16,185,129,0.16); color: #34d399; border: 1px solid rgba(16,185,129,0.4); }
+    .b-warn { background: rgba(245,158,11,0.16); color: #fbbf24; border: 1px solid rgba(245,158,11,0.45); }
+    .b-err { background: rgba(244,63,94,0.18); color: #fb7185; border: 1px solid rgba(244,63,94,0.5); }
+    .b-info { background: rgba(56,189,248,0.15); color: var(--cyan); border: 1px solid rgba(56,189,248,0.4); }
+
+    .meter-row { display: flex; justify-content: space-between; font-family: var(--mono); font-size: 12px; }
+    .bar-track { height: 7px; background: rgba(6,10,20,0.9); border-radius: 999px; overflow: hidden; border: 1px solid var(--border); }
+    .bar-fill { height: 100%; border-radius: 999px; transition: width 0.25s, background 0.25s; }
+    .desc { font-size: 12px; color: var(--text-dim); line-height: 1.52; }
+    .chips { display: flex; flex-wrap: wrap; gap: 5px; }
+    .chip {
+      font-family: var(--mono); font-size: 10.8px;
+      background: var(--code-bg); border: 1px solid var(--border);
+      color: var(--cyan); padding: 2px 7px; border-radius: 6px;
+    }
+    .cmd-box {
+      background: var(--code-bg); border: 1px solid var(--border); border-radius: 8px;
+      padding: 8px 10px; font-family: var(--mono); font-size: 11px; color: #cbd5e1;
+      line-height: 1.5; white-space: pre-wrap; word-break: break-all;
+    }
+    .mini-btn {
+      border: 1px solid var(--border); background: rgba(30,41,59,0.8);
+      color: var(--text-dim); padding: 2px 7px; border-radius: 5px;
+      font-size: 10.5px; cursor: pointer;
+    }
+    .mini-btn:hover { color: var(--cyan); border-color: var(--cyan); }
+
+    .diag-item {
+      border-radius: 10px; padding: 10px 11px;
+      background: rgba(15, 23, 42, 0.72); border: 1px solid var(--border);
+      border-left: 3px solid var(--emerald);
+      display: flex; flex-direction: column; gap: 5px;
+    }
+    .diag-item.warn { border-left-color: var(--amber); background: rgba(245, 158, 11, 0.08); }
+    .diag-item.err { border-left-color: var(--rose); background: rgba(244, 63, 94, 0.1); }
+    .diag-title { font-size: 12.5px; font-weight: 700; display: flex; justify-content: space-between; gap: 6px; }
+    .diag-fix { font-size: 11.5px; color: var(--text-dim); line-height: 1.48; }
+
+    /* 底部实时遥测曲线坞（Sparklines） */
+    .bottom-dock {
+      position: fixed; bottom: 10px; left: 12px; right: 12px; z-index: 35;
+      height: 114px; padding: 10px 14px;
+      background: var(--glass); backdrop-filter: blur(16px);
+      border: 1px solid var(--border); border-radius: 14px;
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
+      transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s;
+    }
+    .bottom-dock.collapsed { transform: translateY(135px); opacity: 0; pointer-events: none; }
+    .spark-card {
+      background: rgba(6, 10, 20, 0.6); border: 1px solid var(--border);
+      border-radius: 10px; padding: 8px 10px;
+      display: flex; flex-direction: column; justify-content: space-between; min-width: 0;
+    }
+    .spark-head { display: flex; justify-content: space-between; align-items: baseline; gap: 6px; }
+    .spark-lbl { font-size: 11px; color: var(--text-dim); font-weight: 600; }
+    .spark-val { font-family: var(--mono); font-size: 13px; font-weight: 800; }
+    .spark-canvas { width: 100%; height: 48px; display: block; margin-top: 4px; }
+
+    /* 快捷键角标提示 */
+    .kbd-hint {
+      position: fixed; bottom: 132px; left: 248px; z-index: 20;
+      font-size: 11px; color: var(--text-muted); pointer-events: none;
+      background: rgba(6, 10, 20, 0.55); padding: 4px 10px; border-radius: 8px;
+      border: 1px solid rgba(148, 163, 184, 0.1);
+    }
+
+    /* 数据导入弹窗 */
+    .modal-mask {
+      position: fixed; inset: 0; z-index: 80;
+      background: rgba(3, 7, 18, 0.78); backdrop-filter: blur(8px);
+      display: none; align-items: center; justify-content: center; padding: 16px;
+    }
+    .modal-mask.open { display: flex; }
+    .modal-box {
+      width: 100%; max-width: 720px; max-height: 88vh;
+      background: #0a1120; border: 1px solid var(--border-hi); border-radius: 16px;
+      display: flex; flex-direction: column; overflow: hidden;
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.7); user-select: text;
+    }
+    .modal-head {
+      padding: 14px 18px; border-bottom: 1px solid var(--border);
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    .modal-close { border: none; background: transparent; color: var(--text-dim); font-size: 20px; cursor: pointer; }
+    .modal-close:hover { color: #fff; }
+    .modal-tabs { display: flex; gap: 6px; padding: 8px 18px 0; border-bottom: 1px solid var(--border); background: rgba(15,23,42,0.45); }
+    .mtab {
+      border: none; background: transparent; color: var(--text-dim);
+      padding: 8px 12px; font-size: 12.5px; font-weight: 700; cursor: pointer;
+      border-bottom: 2px solid transparent;
+    }
+    .mtab.active { color: var(--cyan); border-bottom-color: var(--cyan); }
+    .modal-body { padding: 16px 18px; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; }
+    .mpane { display: none; flex-direction: column; gap: 10px; }
+    .mpane.active { display: flex; }
+    .data-ta {
+      width: 100%; min-height: 170px; background: var(--code-bg);
+      border: 1px solid var(--border); border-radius: 10px;
+      color: #e2e8f0; font-family: var(--mono); font-size: 12px;
+      padding: 10px 12px; resize: vertical; outline: none; line-height: 1.5;
+    }
+    .data-ta:focus { border-color: var(--cyan); }
+    .modal-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .m-status { font-size: 12px; min-height: 18px; }
+    .m-status.ok { color: var(--emerald); }
+    .m-status.err { color: var(--rose); }
+
+    /* Toast */
+    .toast {
+      position: fixed; top: 68px; left: 50%; transform: translateX(-50%) translateY(-12px);
+      background: rgba(11, 18, 34, 0.96); border: 1px solid var(--cyan); color: var(--cyan);
+      padding: 7px 16px; border-radius: 999px; font-size: 12px; font-weight: 700;
+      opacity: 0; pointer-events: none; transition: all 0.22s; z-index: 100;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    @media (max-width: 1080px) {
+      .kbd-hint { display: none; }
+      .topbar { flex-wrap: wrap; height: auto; padding: 8px 10px; }
+      .left-dock { top: 106px; width: 200px; }
+      .right-drawer { top: 106px; width: 300px; }
+      .bottom-dock { grid-template-columns: repeat(2, 1fr); height: auto; }
+    }
+  </style>
+</head>
+<body>
+  <!-- 全屏 3D 视口 -->
+  <div id="viewport">
+    <canvas id="jvm3d"></canvas>
+  </div>
+
+  <!-- STW 警告条 -->
+  <div class="stw-banner" id="stwBanner">🔥 STOP-THE-WORLD (Full GC) — 所有业务线程已暂停，全堆扫描压缩中...</div>
+
+  <!-- 3D 悬浮 Tooltip -->
+  <div class="tooltip-3d" id="tooltip3d">
+    <div class="tt-title"><span id="ttName">Eden</span><span class="badge b-info" id="ttState">健康</span></div>
+    <div class="tt-val" id="ttVal">180 / 512 MB (35.2%)</div>
+    <div class="tt-sub" id="ttSub">点击查看详细指标与 Arthas 排查命令</div>
+  </div>
+
+  <!-- 顶部紧凑悬浮工具栏 -->
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-icon">MC</div>
+      <span>JVM 3D Mission Control Pro</span>
+    </div>
+
+    <!-- GC 布局模式切换 -->
+    <div class="pill-group" title="切换 GC 3D 拓扑布局">
+      <button class="tbtn active" id="modeGen">经典分代 (Parallel/CMS)</button>
+      <button class="tbtn" id="modeG1">G1 Region 矩阵 (6×4)</button>
+    </div>
+
+    <!-- 5 相机预设 -->
+    <div class="pill-group">
+      <button class="tbtn active" data-cam="overview">1.全景</button>
+      <button class="tbtn" data-cam="heap">2.堆内存</button>
+      <button class="tbtn" data-cam="nonheap">3.非堆</button>
+      <button class="tbtn" data-cam="threads">4.线程</button>
+      <button class="tbtn" data-cam="top">5.俯视</button>
+    </div>
+
+    <!-- 速度与播放控制 -->
+    <div class="pill-group">
+      <button class="tbtn" data-spd="0.5">0.5x</button>
+      <button class="tbtn active" data-spd="1">1x</button>
+      <button class="tbtn" data-spd="2">2x</button>
+      <button class="tbtn active" id="btnPlayPause">⏸ 运行</button>
+    </div>
+
+    <!-- 数据导入与 HUD 切换 -->
+    <div style="display:flex;align-items:center;gap:6px;">
+      <button class="btn-primary" id="btnOpenImport">📥 导入 JVM 数据</button>
+      <button class="tbtn active" id="btnToggleHud" title="折叠/展开悬浮面板">HUD</button>
+    </div>
+  </header>
+
+  <!-- 左侧悬浮控制坞 -->
+  <aside class="left-dock" id="leftDock">
+    <div class="dock-sec-title"><span>⚡ 故障与工况沙盘</span><span class="mono" style="color:var(--cyan);">5 预设</span></div>
+    <div class="sc-list">
+      <button class="sc-btn active" data-sc="normal"><span>🟢 正常运行</span><span class="mono" style="font-size:10px;">Normal</span></button>
+      <button class="sc-btn" data-sc="spike"><span>⚡ 流量洪峰</span><span class="mono" style="font-size:10px;">High QPS</span></button>
+      <button class="sc-btn" data-sc="leak"><span>🔥 老年代泄漏</span><span class="mono" style="font-size:10px;">OOM Leak</span></button>
+      <button class="sc-btn" data-sc="meta"><span>⚠️ 元空间/堆外飙升</span><span class="mono" style="font-size:10px;">Native</span></button>
+      <button class="sc-btn" data-sc="deadlock"><span>🔒 线程死锁故障</span><span class="mono" style="font-size:10px;">Deadlock</span></button>
+    </div>
+
+    <div class="dock-sec-title" style="margin-top:4px;"><span>🎛️ 手动干预触发器</span></div>
+    <div class="trig-grid">
+      <button class="trig-btn" id="btnMinorGC">⚡ 触发 Minor GC / Young Evac</button>
+      <button class="trig-btn full" id="btnFullGC">🔥 触发 Full GC (STW 冲击波)</button>
+      <button class="trig-btn hum" id="btnHumongous">🟣 分配大对象 (Humongous/Old)</button>
+    </div>
+  </aside>
+
+  <!-- 快捷键提示 -->
+  <div class="kbd-hint">🖱️ 惯性拖拽旋转 · 🔍 滚轮缩放 · 双击/R 重置 · Space 暂停 · 1-5 切换视角</div>
+
+  <!-- 右侧 Inspector & Diagnostics 抽屉 -->
+  <aside class="right-drawer" id="rightDrawer">
+    <div class="drawer-tabs">
+      <button class="dtab active" data-dtab="inspector">🔍 组件透视</button>
+      <button class="dtab" data-dtab="diagnostics">🩺 智能诊断 <span class="diag-dot" id="diagBadge">0</span></button>
+    </div>
+    <div class="drawer-body">
+      <!-- Tab 1: 组件透视 -->
+      <div class="dpane active" id="dpane-inspector">
+        <div class="card">
+          <div class="card-head">
+            <span class="card-title" id="insTitle">Eden 区（年轻代）</span>
+            <span class="badge b-ok" id="insBadge">健康</span>
+          </div>
+          <div class="meter-row">
+            <span id="insUsage">180 / 512 MB</span>
+            <span id="insPct" style="color:var(--cyan);font-weight:700;">35.2%</span>
+          </div>
+          <div class="bar-track"><div class="bar-fill" id="insBar" style="width:35%;background:#22d3ee;"></div></div>
+          <div class="desc" id="insMeta"></div>
+          <div class="desc" id="insDesc"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <span class="card-title" style="font-size:12.5px;">推荐 JVM 参数</span>
+            <span class="badge b-info">Flags</span>
+          </div>
+          <div class="chips" id="insFlags"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <span class="card-title" style="font-size:12.5px;">JDK / Arthas 诊断命令</span>
+            <button class="mini-btn" id="btnCopyCmd">复制</button>
+          </div>
+          <div class="cmd-box" id="insCmd"></div>
+        </div>
+      </div>
+
+      <!-- Tab 2: 智能诊断 -->
+      <div class="dpane" id="dpane-diagnostics">
+        <div class="desc" style="font-size:11.5px;">基于当前 3D 运行时指标实时评估 JVM 健康状态，自动识别 OOM、频繁 STW 与线程死锁：</div>
+        <div id="diagList" style="display:flex;flex-direction:column;gap:8px;"></div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- 底部实时遥测 Sparkline 曲线坞 -->
+  <footer class="bottom-dock" id="bottomDock">
+    <div class="spark-card">
+      <div class="spark-head"><span class="spark-lbl">Heap 堆使用率</span><span class="spark-val" id="spHeapVal" style="color:var(--cyan);">0.0%</span></div>
+      <canvas class="spark-canvas" id="spHeap"></canvas>
+    </div>
+    <div class="spark-card">
+      <div class="spark-head"><span class="spark-lbl">对象分配速率</span><span class="spark-val" id="spAllocVal" style="color:var(--emerald);">0 MB/s</span></div>
+      <canvas class="spark-canvas" id="spAlloc"></canvas>
+    </div>
+    <div class="spark-card">
+      <div class="spark-head"><span class="spark-lbl">最近 GC 停顿 (STW)</span><span class="spark-val" id="spPauseVal" style="color:var(--amber);">0 ms</span></div>
+      <canvas class="spark-canvas" id="spPause"></canvas>
+    </div>
+    <div class="spark-card">
+      <div class="spark-head"><span class="spark-lbl">活跃线程 / BLOCKED</span><span class="spark-val" id="spThreadVal" style="color:var(--violet);">12 / 0</span></div>
+      <canvas class="spark-canvas" id="spThread"></canvas>
+    </div>
+  </footer>
+
+  <!-- 真实 JVM 数据导入弹窗 -->
+  <div class="modal-mask" id="importModal">
+    <div class="modal-box">
+      <div class="modal-head">
+        <strong style="font-size:14.5px;">📥 导入真实 JVM 运行时数据与快照</strong>
+        <button class="modal-close" id="btnCloseImport">&times;</button>
+      </div>
+      <div class="modal-tabs">
+        <button class="mtab active" data-mtab="gcutil">1. jstat -gcutil</button>
+        <button class="mtab" data-mtab="gc">2. jstat -gc (精确容量)</button>
+        <button class="mtab" data-mtab="json">3. JSON 快照导出/导入</button>
+      </div>
+      <div class="modal-body">
+        <!-- Tab 1: jstat -gcutil -->
+        <div class="mpane active" id="mpane-gcutil">
+          <div class="desc">粘贴 <code>jstat -gcutil &lt;pid&gt;</code> 输出（百分比），自动映射至 3D 舱体或 G1 Region 矩阵并触发智能诊断：</div>
+          <textarea class="data-ta" id="taGcutil" placeholder="  S0     S1     E      O      M     CCS    YGC     YGCT    FGC    FGCT     GCT"></textarea>
+          <div class="modal-row">
+            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+              <button class="tbtn" id="btnSampleNormal" style="border-color:var(--border);">🟢 正常生产样本</button>
+              <button class="tbtn" id="btnSampleAlert" style="border-color:rgba(244,63,94,0.45);color:#fda4af;">🔥 老年代告警样本</button>
+            </div>
+            <button class="btn-primary" id="btnApplyGcutil">解析并应用</button>
+          </div>
+          <div class="m-status" id="stGcutil"></div>
+        </div>
+
+        <!-- Tab 2: jstat -gc -->
+        <div class="mpane" id="mpane-gc">
+          <div class="desc">粘贴 <code>jstat -gc &lt;pid&gt;</code> 输出（单位 KB），自动换算各区域真实 MB 容量与使用量：</div>
+          <textarea class="data-ta" id="taGc" placeholder=" S0C    S1C    S0U    S1U      EC       EU        OC         OU       MC     MU    CCSC   CCSU   YGC     YGCT    FGC    FGCT     GCT"></textarea>
+          <div class="modal-row">
+            <button class="tbtn" id="btnSampleGc" style="border-color:var(--border);">✨ 填入 jstat -gc 示例</button>
+            <button class="btn-primary" id="btnApplyGc">解析并应用</button>
+          </div>
+          <div class="m-status" id="stGc"></div>
+        </div>
+
+        <!-- Tab 3: JSON -->
+        <div class="mpane" id="mpane-json">
+          <div class="desc">编辑或导出当前 3D JVM 完整 JSON 快照：</div>
+          <textarea class="data-ta" id="taJson"></textarea>
+          <div class="modal-row">
+            <button class="tbtn" id="btnExportJson" style="border-color:var(--border);">📤 导出当前状态到 JSON</button>
+            <button class="btn-primary" id="btnApplyJson">应用 JSON 快照</button>
+          </div>
+          <div class="m-status" id="stJson"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast">操作成功</div>
+
+  <script>
+    // =========================================================================
+    // 1. 核心 JVM 运行时状态与数据模型
+    // =========================================================================
+    const state = {
+      layout: "generational", // "generational" | "g1"
+      scenario: "normal",     // "normal" | "spike" | "leak" | "meta" | "deadlock"
+      speed: 1,
+      paused: false,
+      hudVisible: true,
+      selectedId: "eden",
+      hoveredId: null,
+      stwUntil: 0,
+      lastPauseMs: 14,
+      allocRate: 28,
+
+      // 分代内存模型 (MB)
+      eden: { used: 185, max: 512 },
+      s0: { used: 22, max: 64, role: "From" },
+      s1: { used: 0, max: 64, role: "To" },
+      old: { used: 460, max: 1408 },
+      metaspace: { used: 118, max: 256, classes: 15420 },
+      codeCache: { used: 72, max: 240 },
+      directMemory: { used: 96, max: 512 },
+      gc: { ygc: 48, ygct: 0.92, fgc: 1, fgct: 0.28 },
+
+      // G1 GC 6x4 = 24 Regions (每 Region 64MB, 共 1536MB)
+      g1Regions: [],
+
+      // 12 根 3D 线程柱
+      threads: [
+        { id: "th_0", name: "http-nio-8080-exec-1", state: "RUNNABLE", cpu: 38, lock: null },
+        { id: "th_1", name: "http-nio-8080-exec-2", state: "RUNNABLE", cpu: 29, lock: null },
+        { id: "th_2", name: "order-worker-07", state: "RUNNABLE", cpu: 44, lock: null },
+        { id: "th_3", name: "inventory-worker-12", state: "RUNNABLE", cpu: 31, lock: null },
+        { id: "th_4", name: "kafka-consumer-01", state: "TIMED_WAITING", cpu: 8, lock: null },
+        { id: "th_5", name: "redis-lettuce-io-1", state: "RUNNABLE", cpu: 22, lock: null },
+        { id: "th_6", name: "hikari-pool-housekeeper", state: "TIMED_WAITING", cpu: 4, lock: null },
+        { id: "th_7", name: "async-audit-logger", state: "WAITING", cpu: 2, lock: null },
+        { id: "th_8", name: "grpc-default-executor", state: "RUNNABLE", cpu: 35, lock: null },
+        { id: "th_9", name: "quartz-scheduler-01", state: "TIMED_WAITING", cpu: 5, lock: null },
+        { id: "th_10", name: "netty-epoll-worker", state: "RUNNABLE", cpu: 41, lock: null },
+        { id: "th_11", name: "gc-concurrent-mark", state: "WAITING", cpu: 6, lock: null }
+      ],
+      deadlockPair: null, // [2, 3] when deadlock active
+
+      // 遥测历史（用于底部 Sparklines）
+      hist: {
+        heap: new Array(36).fill(32),
+        alloc: new Array(36).fill(24),
+        pause: new Array(36).fill(12),
+        threads: new Array(36).fill(12)
+      }
+    };
+
+    // 初始化 24 个 G1 Region
+    function initG1Regions() {
+      const types = [
+        "Eden","Eden","Eden","Eden","Eden","Survivor",
+        "Survivor","Old","Old","Old","Old","Old",
+        "Old","Old","Humongous","Free","Free","Free",
+        "Free","Free","Free","Free","Free","Free"
+      ];
+      state.g1Regions = types.map((type, idx) => ({
+        id: `g1_${idx}`,
+        idx,
+        row: Math.floor(idx / 6),
+        col: idx % 6,
+        type,
+        fill: type === "Free" ? 0.04 : (type === "Humongous" ? 0.92 : 0.45 + Math.random() * 0.45),
+        max: 64
+      }));
+    }
+    initG1Regions();
+
+    const META_DOCS = {
+      eden: {
+        title: "Eden 区（年轻代 · 伊甸园）",
+        desc: "新对象优先通过 TLAB 在 Eden 区快速分配。Eden 满时触发 Minor GC，存活对象复制到 To Survivor 区。",
+        flags: ["-Xmn640m", "-XX:SurvivorRatio=8", "-XX:+UseTLAB"],
+        cmd: "jstat -gcutil <PID> 1000\n# Arthas 追踪对象分配热点\nprofiler start --event alloc"
+      },
+      s0: {
+        title: "Survivor 0 (S0 幸存区)",
+        desc: "年轻代复制算法双子区之一。每次 Minor GC 后与 S1 互换 From/To 角色，对象年龄达 MaxTenuringThreshold(15) 晋升老年代。",
+        flags: ["-XX:MaxTenuringThreshold=15", "-XX:TargetSurvivorRatio=50"],
+        cmd: "jstat -gc <PID> 1000\n-XX:+PrintTenuringDistribution"
+      },
+      s1: {
+        title: "Survivor 1 (S1 幸存区)",
+        desc: "年轻代复制算法双子区之一，保证总有一块 Survivor 为空，彻底消除年轻代内存碎片。",
+        flags: ["-XX:SurvivorRatio=8", "-XX:MaxTenuringThreshold=15"],
+        cmd: "jstat -gc <PID> 1000"
+      },
+      old: {
+        title: "Old Gen（老年代）",
+        desc: "存放长期存活对象与直接晋升的大对象。空间不足时触发耗时的 Full GC (STW)，是内存泄漏与 OOM 的核心排查区。",
+        flags: ["-Xms2g", "-Xmx2g", "-XX:+UseG1GC", "-XX:InitiatingHeapOccupancyPercent=45"],
+        cmd: "jmap -histo:live <PID> | head -n 25\njmap -dump:live,format=b,file=heap.hprof <PID>"
+      },
+      metaspace: {
+        title: "Metaspace（元空间 · 非堆）",
+        desc: "位于本地内存，存放类元数据、方法字节码与常量池。动态代理/反射类加载器泄漏会导致 Metaspace OOM。",
+        flags: ["-XX:MetaspaceSize=128m", "-XX:MaxMetaspaceSize=256m"],
+        cmd: "jcmd <PID> GC.class_stats\n# Arthas 排查类加载器\nclassloader -t"
+      },
+      codeCache: {
+        title: "Code Cache（JIT 代码缓存）",
+        desc: "存放 C1/C2 JIT 编译器编译后的热点机器码。一旦打满会关闭 JIT 编译，导致 CPU 飙升与吞吐骤降。",
+        flags: ["-XX:ReservedCodeCacheSize=240m", "-XX:+UseCodeCacheFlushing"],
+        cmd: "jcmd <PID> Compiler.codecache"
+      },
+      directMemory: {
+        title: "Direct Memory（堆外直接内存）",
+        desc: "NIO / Netty 零拷贝使用的堆外内存，不受 -Xmx 限制。泄漏时需靠 Full GC 触发 Cleaner 释放。",
+        flags: ["-XX:MaxDirectMemorySize=512m", "-XX:NativeMemoryTracking=summary"],
+        cmd: "jcmd <PID> VM.native_memory summary\n# Arthas 内存总览\nmemory"
+      }
+    };
+
+    const G1_COLORS = {
+      Eden: "#22d3ee",
+      Survivor: "#10b981",
+      Old: "#f59e0b",
+      Humongous: "#a855f7",
+      Free: "#334155"
+    };
+
+    const THREAD_COLORS = {
+      RUNNABLE: "#22d3ee",
+      TIMED_WAITING: "#38bdf8",
+      WAITING: "#f59e0b",
+      BLOCKED: "#f43f5e"
+    };
+
+    // =========================================================================
+    // 2. 纯原生 Canvas 2D 高精 3D 渲染引擎 + 惯性轨道相机
+    // =========================================================================
+    const canvas = document.getElementById("jvm3d");
+    const ctx = canvas.getContext("2d");
+    let W = window.innerWidth, H = window.innerHeight;
+    let DPR = Math.min(window.devicePixelRatio || 1, 2);
+
+    function resize() {
+      W = window.innerWidth; H = window.innerHeight;
+      canvas.width = Math.round(W * DPR);
+      canvas.height = Math.round(H * DPR);
+      ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    }
+    window.addEventListener("resize", resize);
+
+    // 惯性阻尼轨道相机
+    const cam = {
+      yaw: 0.48, pitch: 0.40, dist: 840, tx: 0, ty: 10, tz: 0,
+      tYaw: 0.48, tPitch: 0.40, tDist: 840, tTx: 0, tTy: 10, tTz: 0,
+      vYaw: 0, vPitch: 0,
+      autoRotate: false
+    };
+
+    const PRESETS = {
+      overview: { yaw: 0.48, pitch: 0.40, dist: 840, tx: 0, ty: 10, tz: 0 },
+      heap:     { yaw: 0.30, pitch: 0.38, dist: 540, tx: -35, ty: 15, tz: 45 },
+      nonheap:  { yaw: -0.46, pitch: 0.36, dist: 520, tx: 240, ty: 38, tz: -20 },
+      threads:  { yaw: 0.65, pitch: 0.42, dist: 510, tx: 0, ty: 20, tz: -185 },
+      top:      { yaw: 0.02, pitch: 1.24, dist: 880, tx: 10, ty: 0, tz: -10 }
+    };
+
+    function project(x, y, z) {
+      const px = x - cam.tx, py = y - cam.ty, pz = z - cam.tz;
+      const cy = Math.cos(cam.yaw), sy = Math.sin(cam.yaw);
+      const cp = Math.cos(cam.pitch), sp = Math.sin(cam.pitch);
+      const rx = px * cy - pz * sy;
+      const rz1 = px * sy + pz * cy;
+      const ry = py * cp - rz1 * sp;
+      const rz = py * sp + rz1 * cp;
+      const depth = cam.dist + rz;
+      if (depth < 70) return null;
+      const scale = 780 / depth;
+      return { x: W * 0.5 + rx * scale, y: H * 0.50 - ry * scale, z: depth, scale };
+    }
+
+    function hexRgba(hex, a) {
+      const h = hex.replace("#", "");
+      return `rgba(${parseInt(h.slice(0,2),16)},${parseInt(h.slice(2,4),16)},${parseInt(h.slice(4,6),16)},${a})`;
+    }
+
+    // 粒子与光波系统
+    const tlabDrops = [];
+    const bezierArcs = [];
+    const shockwaves = [];
+    const miniCubes = Array.from({ length: 34 }, (_, i) => ({
+      zone: i < 16 ? "eden" : (i < 28 ? "old" : "metaspace"),
+      rx: (Math.random() - 0.5) * 0.72,
+      ry: Math.random() * 0.85,
+      rz: (Math.random() - 0.5) * 0.72,
+      phase: Math.random() * Math.PI * 2,
+      spd: 0.6 + Math.random() * 0.9
+    }));
+    let hitList = [];
+
+    function drawBox(x, y, z, w, h, d, color, fillA, strokeA, lw = 1.1) {
+      const hw = w / 2, hd = d / 2;
+      const v = [
+        [x-hw, y, z-hd], [x+hw, y, z-hd], [x+hw, y+h, z-hd], [x-hw, y+h, z-hd],
+        [x-hw, y, z+hd], [x+hw, y, z+hd], [x+hw, y+h, z+hd], [x-hw, y+h, z+hd]
+      ];
+      const p = v.map(pt => project(pt[0], pt[1], pt[2]));
+      if (p.some(q => !q)) return null;
+
+      const faces = [
+        { i: [0,1,2,3], s: 0.70 }, { i: [4,5,6,7], s: 0.96 },
+        { i: [0,4,7,3], s: 0.58 }, { i: [1,5,6,2], s: 0.82 },
+        { i: [3,2,6,7], s: 1.24 }, { i: [0,1,5,4], s: 0.42 }
+      ].map(f => ({ ...f, z: f.i.reduce((acc, k) => acc + p[k].z, 0) / 4 }))
+       .sort((a, b) => b.z - a.z);
+
+      faces.forEach(f => {
+        ctx.beginPath();
+        f.i.forEach((k, idx) => idx === 0 ? ctx.moveTo(p[k].x, p[k].y) : ctx.lineTo(p[k].x, p[k].y));
+        ctx.closePath();
+        ctx.fillStyle = hexRgba(color, fillA * f.s);
+        ctx.fill();
+        if (strokeA > 0) {
+          ctx.lineWidth = lw;
+          ctx.strokeStyle = hexRgba(color, strokeA);
+          ctx.stroke();
+        }
+      });
+      return p;
+    }
+
+    function drawFloorGrid() {
+      ctx.save();
+      ctx.lineWidth = 1;
+      for (let i = -380; i <= 380; i += 60) {
+        const alpha = 0.085 * (1 - Math.abs(i) / 450);
+        ctx.strokeStyle = `rgba(56, 189, 248, ${alpha.toFixed(3)})`;
+        const a = project(i, -4, -320), b = project(i, -4, 240);
+        const c = project(-380, -4, i - 40), d = project(380, -4, i - 40);
+        if (a && b) { ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke(); }
+        if (c && d) { ctx.beginPath(); ctx.moveTo(c.x, c.y); ctx.lineTo(d.x, d.y); ctx.stroke(); }
+      }
+      ctx.restore();
+    }
+
+    function drawZoneBase(x, y, z, w, d, color, title) {
+      const hw = w / 2, hd = d / 2;
+      const pts = [project(x-hw,y,z-hd), project(x+hw,y,z-hd), project(x+hw,y,z+hd), project(x-hw,y,z+hd)];
+      if (pts.some(p => !p)) return;
+      ctx.save();
+      ctx.beginPath();
+      pts.forEach((p, i) => i === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y));
+      ctx.closePath();
+      ctx.fillStyle = hexRgba(color, 0.055);
+      ctx.fill();
+      ctx.strokeStyle = hexRgba(color, 0.34);
+      ctx.lineWidth = 1.2;
+      ctx.setLineDash([5, 4]);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.font = "700 10.5px -apple-system, sans-serif";
+      ctx.fillStyle = hexRgba(color, 0.85);
+      ctx.fillText(title, pts[3].x + 8, pts[3].y - 7);
+      ctx.restore();
+    }
+
+    function drawGlassTank(t, time) {
+      const isSel = state.selectedId === t.id;
+      const isHov = state.hoveredId === t.id;
+      const pct = Math.max(0.02, Math.min(1, t.pct));
+      const liqH = Math.max(5, (t.h - 8) * pct);
+      const pulse = t.warn ? (0.65 + 0.35 * Math.sin(time * 0.009)) : 1;
+
+      ctx.save();
+      if (isSel || isHov || t.warn) {
+        ctx.shadowColor = t.color;
+        ctx.shadowBlur = isSel ? 24 : (isHov ? 18 : 14 * pulse);
+      }
+
+      // 内部发光液柱
+      drawBox(t.x, t.y + 3, t.z, t.w - 10, liqH, t.d - 10, t.color, 0.35 * pulse, 0.55, 0.9);
+
+      // 动态起伏液面高光
+      const hw = (t.w - 10) / 2, hd = (t.d - 10) / 2;
+      const waveOff = Math.sin(time * 0.004 + t.x * 0.03) * 2.2;
+      const ly = t.y + 3 + liqH + waveOff;
+      const wp = [project(t.x-hw,ly,t.z-hd), project(t.x+hw,ly,t.z-hd), project(t.x+hw,ly,t.z+hd), project(t.x-hw,ly,t.z+hd)];
+      if (!wp.some(q => !q)) {
+        ctx.beginPath();
+        wp.forEach((q, i) => i === 0 ? ctx.moveTo(q.x, q.y) : ctx.lineTo(q.x, q.y));
+        ctx.closePath();
+        ctx.fillStyle = hexRgba("#ffffff", 0.22);
+        ctx.fill();
+      }
+
+      // 内部 3D 迷你对象立方体
+      miniCubes.forEach(mc => {
+        if (mc.zone !== t.id) return;
+        const cy = t.y + 8 + ((mc.ry * liqH + Math.sin(time * 0.002 * mc.spd + mc.phase) * 7 + liqH) % Math.max(12, liqH - 6));
+        drawBox(t.x + mc.rx * (t.w - 20), cy, t.z + mc.rz * (t.d - 20), 6, 6, 6, "#ffffff", 0.45, 0.7, 0.6);
+      });
+
+      // Fresnel 玻璃外壳
+      const shell = drawBox(t.x, t.y, t.z, t.w, t.h, t.d, t.color, 0.06, isSel || isHov ? 0.98 : 0.45, isSel || isHov ? 2.1 : 1.0);
+      ctx.restore();
+
+      if (!shell) return null;
+      let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+      shell.forEach(q => {
+        if (q.x < minX) minX = q.x; if (q.x > maxX) maxX = q.x;
+        if (q.y < minY) minY = q.y; if (q.y > maxY) maxY = q.y;
+      });
+      const topC = project(t.x, t.y + t.h + 14, t.z);
+      return {
+        id: t.id, name: t.label, val: `${Math.round(t.used)} / ${t.max} MB (${(pct*100).toFixed(1)}%)`,
+        status: pct >= 0.9 ? "高危" : (pct >= 0.75 ? "偏高" : "健康"),
+        color: t.color, minX, maxX, minY, maxY,
+        cx: topC ? topC.x : (minX + maxX) / 2, cy: topC ? topC.y : minY - 10,
+        showTag: true
+      };
+    }
+
+    function drawG1Region(reg, time) {
+      const x = -185 + reg.col * 56;
+      const z = -22 + reg.row * 52;
+      const color = G1_COLORS[reg.type];
+      const isSel = state.selectedId === reg.id;
+      const isHov = state.hoveredId === reg.id;
+      const h = 14 + reg.fill * 68;
+
+      ctx.save();
+      if (isSel || isHov || reg.type === "Humongous") {
+        ctx.shadowColor = color;
+        ctx.shadowBlur = isSel ? 20 : 12;
+      }
+      const pts = drawBox(x, 2, z, 42, h, 38, color, reg.type === "Free" ? 0.14 : 0.42, isSel || isHov ? 0.98 : 0.58, isSel || isHov ? 2 : 1);
+      ctx.restore();
+      if (!pts) return null;
+
+      let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+      pts.forEach(q => {
+        if (q.x < minX) minX = q.x; if (q.x > maxX) maxX = q.x;
+        if (q.y < minY) minY = q.y; if (q.y > maxY) maxY = q.y;
+      });
+      const topC = project(x, h + 10, z);
+      return {
+        id: reg.id, name: `G1 Region #${reg.idx} (${reg.type})`,
+        val: `${Math.round(reg.fill * reg.max)} / ${reg.max} MB (${(reg.fill*100).toFixed(0)}%)`,
+        status: reg.type, color, minX, maxX, minY, maxY,
+        cx: topC ? topC.x : (minX + maxX) / 2, cy: topC ? topC.y : minY - 6,
+        showTag: false
+      };
+    }
+
+    function drawThreadPillar(th, idx, time) {
+      const isSTW = time < state.stwUntil;
+      const col = isSTW ? "#475569" : THREAD_COLORS[th.state];
+      const x = -176 + idx * 32;
+      const z = -185;
+      const h = isSTW ? 26 : (24 + th.cpu * 1.45 + Math.sin(time * 0.005 + idx) * 4);
+      const isSel = state.selectedId === th.id;
+      const isHov = state.hoveredId === th.id;
+
+      ctx.save();
+      if (isSel || isHov || th.state === "BLOCKED") {
+        ctx.shadowColor = col;
+        ctx.shadowBlur = th.state === "BLOCKED" ? 20 : 14;
+      }
+      const pts = drawBox(x, 2, z, 18, h, 18, col, 0.45, isSel || isHov ? 1 : 0.72, isSel || isHov ? 2 : 1);
+
+      // 底部 CPU 脉冲光环
+      if (!isSTW && (th.state === "RUNNABLE" || th.state === "BLOCKED")) {
+        const ringP = project(x, 3, z);
+        if (ringP) {
+          const r = (10 + Math.sin(time * 0.008 + idx) * 3) * ringP.scale;
+          ctx.beginPath();
+          ctx.ellipse(ringP.x, ringP.y, r, r * 0.45, 0, 0, Math.PI * 2);
+          ctx.strokeStyle = hexRgba(col, 0.55);
+          ctx.lineWidth = 1.4;
+          ctx.stroke();
+        }
+      }
+      ctx.restore();
+      if (!pts) return null;
+
+      let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+      pts.forEach(q => {
+        if (q.x < minX) minX = q.x; if (q.x > maxX) maxX = q.x;
+        if (q.y < minY) minY = q.y; if (q.y > maxY) maxY = q.y;
+      });
+      return {
+        id: th.id, name: th.name,
+        val: `${isSTW ? "STW PAUSED" : th.state} · CPU ${th.cpu}%`,
+        status: th.state === "BLOCKED" ? "阻塞" : "活跃",
+        color: col, minX, maxX, minY, maxY,
+        cx: (minX + maxX) / 2, cy: minY - 8, showTag: false,
+        pos3d: [x, h + 10, z]
+      };
+    }
+
+    function drawDeadlockArc(pA, pB, time) {
+      const mid = [(pA[0]+pB[0])/2, Math.max(pA[1], pB[1]) + 65, pA[2]];
+      ctx.save();
+      ctx.shadowColor = "#f43f5e";
+      ctx.shadowBlur = 18;
+      ctx.strokeStyle = `rgba(244, 63, 94, ${0.65 + 0.35 * Math.sin(time * 0.012)})`;
+      ctx.lineWidth = 2.6;
+      ctx.beginPath();
+      for (let i = 0; i <= 20; i++) {
+        const t = i / 20, u = 1 - t;
+        const x = u*u*pA[0] + 2*u*t*mid[0] + t*t*pB[0];
+        const y = u*u*pA[1] + 2*u*t*mid[1] + t*t*pB[1];
+        const z = u*u*pA[2] + 2*u*t*mid[2] + t*t*pB[2];
+        const q = project(x, y, z);
+        if (q) { if (i === 0) ctx.moveTo(q.x, q.y); else ctx.lineTo(q.x, q.y); }
+      }
+      ctx.stroke();
+      const lbl = project(mid[0], mid[1] + 10, mid[2]);
+      if (lbl) {
+        ctx.font = "800 11px -apple-system, sans-serif";
+        ctx.fillStyle = "#fb7185";
+        ctx.textAlign = "center";
+        ctx.fillText("🔒 DEADLOCK 循环等待", lbl.x, lbl.y);
+      }
+      ctx.restore();
+    }
+
+    function drawShockwaves(time) {
+      for (let i = shockwaves.length - 1; i >= 0; i--) {
+        const sw = shockwaves[i];
+        const t = (time - sw.start) / sw.dur;
+        if (t >= 1) { shockwaves.splice(i, 1); continue; }
+        const r = 40 + t * 240;
+        const sy = 15 + t * 140;
+        ctx.save();
+        ctx.strokeStyle = hexRgba(sw.color, (1 - t) * 0.85);
+        ctx.lineWidth = 3 * (1 - t) + 1;
+        ctx.beginPath();
+        for (let a = 0; a <= 32; a++) {
+          const ang = (a / 32) * Math.PI * 2;
+          const q = project(-45 + Math.cos(ang) * r, sy, 55 + Math.sin(ang) * r * 0.7);
+          if (q) { if (a === 0) ctx.moveTo(q.x, q.y); else ctx.lineTo(q.x, q.y); }
+        }
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
+
+    function drawTag(h) {
+      if (!h.showTag) return;
+      ctx.save();
+      ctx.font = "700 11px -apple-system, PingFang SC, sans-serif";
+      const w = Math.max(ctx.measureText(h.name).width, 64) + 16;
+      const x = h.cx - w / 2, y = h.cy - 14;
+      ctx.fillStyle = "rgba(6, 10, 20, 0.84)";
+      ctx.strokeStyle = hexRgba(h.color, state.selectedId === h.id ? 0.98 : 0.45);
+      ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.roundRect(x, y, w, 20, 6); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = "#f8fafc"; ctx.textAlign = "center";
+      ctx.fillText(h.name, h.cx, y + 13.5);
+      ctx.restore();
+    }
+
+    // 主 60fps 渲染循环
+    function render(time) {
+      // 惯性阻尼相机更新
+      if (!isDragging) {
+        cam.tYaw += cam.vYaw;
+        cam.tPitch = Math.max(0.05, Math.min(1.32, cam.tPitch + cam.vPitch));
+        cam.vYaw *= 0.91;
+        cam.vPitch *= 0.91;
+        if (cam.autoRotate) cam.tYaw += 0.0014;
+      }
+      cam.yaw += (cam.tYaw - cam.yaw) * 0.11;
+      cam.pitch += (cam.tPitch - cam.pitch) * 0.11;
+      cam.dist += (cam.tDist - cam.dist) * 0.11;
+      cam.tx += (cam.tTx - cam.tx) * 0.11;
+      cam.ty += (cam.tTy - cam.ty) * 0.11;
+      cam.tz += (cam.tTz - cam.tz) * 0.11;
+
+      ctx.clearRect(0, 0, W, H);
+      drawFloorGrid();
+      drawZoneBase(-45, -1, 55, 420, 220, state.layout === "g1" ? "#a855f7" : "#38bdf8",
+        state.layout === "g1" ? "G1 GC HEAP · 6×4 REGION 矩阵" : "HEAP 堆内存核心区 (分代模式)");
+      drawZoneBase(245, 32, -20, 145, 310, "#10b981", "NON-HEAP 非堆与堆外");
+      drawZoneBase(0, -1, -185, 400, 72, "#22d3ee", "THREADS 执行引擎阵列 (12 线程)");
+
+      const entities = [];
+      // 1. Heap 实体（分代 或 G1 矩阵）
+      if (state.layout === "generational") {
+        const oldPct = state.old.used / state.old.max;
+        const oldCol = oldPct >= 0.9 ? "#f43f5e" : (oldPct >= 0.78 ? "#f59e0b" : "#a855f7");
+        [
+          { id:"eden", label:"Eden", used:state.eden.used, max:state.eden.max, pct:state.eden.used/state.eden.max, x:-165, y:0, z:60, w:118, h:145, d:96, color:"#22d3ee" },
+          { id:"s0", label:`S0 (${state.s0.role})`, used:state.s0.used, max:state.s0.max, pct:state.s0.used/state.s0.max, x:-54, y:0, z:98, w:60, h:108, d:60, color:"#38bdf8" },
+          { id:"s1", label:`S1 (${state.s1.role})`, used:state.s1.used, max:state.s1.max, pct:state.s1.used/state.s1.max, x:-54, y:0, z:12, w:60, h:108, d:60, color:"#818cf8" },
+          { id:"old", label:"Old Gen", used:state.old.used, max:state.old.max, pct:oldPct, x:78, y:0, z:54, w:140, h:168, d:114, color:oldCol, warn:oldPct>=0.88 }
+        ].forEach(t => entities.push({ kind:"tank", t, depth:(project(t.x,t.y+t.h/2,t.z)||{z:9999}).z }));
+      } else {
+        state.g1Regions.forEach(reg => {
+          const x = -185 + reg.col * 56, z = -22 + reg.row * 52;
+          entities.push({ kind:"g1", reg, depth:(project(x, 30, z)||{z:9999}).z });
+        });
+      }
+
+      // 2. Non-Heap 实体
+      const metaPct = state.metaspace.used / state.metaspace.max;
+      const dirPct = state.directMemory.used / state.directMemory.max;
+      [
+        { id:"metaspace", label:"Metaspace", used:state.metaspace.used, max:state.metaspace.max, pct:metaPct, x:245, y:34, z:-20, w:88, h:118, d:76, color:metaPct>=0.82?"#f43f5e":"#10b981", warn:metaPct>=0.85 },
+        { id:"codeCache", label:"Code Cache", used:state.codeCache.used, max:state.codeCache.max, pct:state.codeCache.used/state.codeCache.max, x:245, y:34, z:82, w:78, h:90, d:68, color:"#0ea5e9" },
+        { id:"directMemory", label:"Direct Memory", used:state.directMemory.used, max:state.directMemory.max, pct:dirPct, x:245, y:34, z:-120, w:84, h:105, d:72, color:dirPct>=0.82?"#f43f5e":"#f59e0b", warn:dirPct>=0.85 }
+      ].forEach(t => entities.push({ kind:"tank", t, depth:(project(t.x,t.y+t.h/2,t.z)||{z:9999}).z }));
+
+      // 3. 12 根线程柱
+      state.threads.forEach((th, idx) => {
+        const x = -176 + idx * 32;
+        entities.push({ kind:"thread", th, idx, depth:(project(x, 35, -185)||{z:9999}).z });
+      });
+
+      // Painter's Algorithm 深度排序
+      entities.sort((a, b) => b.depth - a.depth);
+      hitList = [];
+      const threadPosMap = {};
+      entities.forEach(en => {
+        let h = null;
+        if (en.kind === "tank") h = drawGlassTank(en.t, time);
+        else if (en.kind === "g1") h = drawG1Region(en.reg, time);
+        else if (en.kind === "thread") {
+          h = drawThreadPillar(en.th, en.idx, time);
+          if (h) threadPosMap[en.idx] = h.pos3d;
+        }
+        if (h) hitList.push(h);
+      });
+
+      // 死锁猩红脉冲弧线
+      if (state.deadlockPair && threadPosMap[state.deadlockPair[0]] && threadPosMap[state.deadlockPair[1]]) {
+        drawDeadlockArc(threadPosMap[state.deadlockPair[0]], threadPosMap[state.deadlockPair[1]], time);
+      }
+
+      // 持续 TLAB 分配流下坠粒子
+      if (!state.paused && time >= state.stwUntil && Math.random() < 0.35 * state.speed) {
+        tlabDrops.push({
+          x: -165 + (Math.random() - 0.5) * 60,
+          y: 230, z: 60 + (Math.random() - 0.5) * 40,
+          vy: 2.2 + Math.random() * 1.4
+        });
+      }
+      for (let i = tlabDrops.length - 1; i >= 0; i--) {
+        const d = tlabDrops[i];
+        d.y -= d.vy * state.speed;
+        const q = project(d.x, d.y, d.z);
+        if (q) {
+          ctx.fillStyle = "rgba(34, 211, 238, 0.85)";
+          ctx.beginPath(); ctx.arc(q.x, q.y, 2.2, 0, Math.PI * 2); ctx.fill();
+        }
+        if (d.y < 30) tlabDrops.splice(i, 1);
+      }
+
+      // GC 贝塞尔粒子弧
+      for (let i = bezierArcs.length - 1; i >= 0; i--) {
+        const a = bezierArcs[i];
+        const t = (time - a.start) / a.dur;
+        if (t < 0) continue;
+        if (t >= 1) { bezierArcs.splice(i, 1); continue; }
+        const u = 1 - t;
+        const x = u*u*a.p0[0] + 2*u*t*a.p1[0] + t*t*a.p2[0];
+        const y = u*u*a.p0[1] + 2*u*t*a.p1[1] + t*t*a.p2[1];
+        const z = u*u*a.p0[2] + 2*u*t*a.p1[2] + t*t*a.p2[2];
+        const q = project(x, y, z);
+        if (q) {
+          ctx.save();
+          ctx.shadowColor = a.color; ctx.shadowBlur = 14;
+          ctx.fillStyle = "#fff";
+          ctx.beginPath(); ctx.arc(q.x, q.y, 4, 0, Math.PI * 2); ctx.fill();
+          ctx.strokeStyle = a.color; ctx.lineWidth = 2.2; ctx.stroke();
+          ctx.restore();
+        }
+      }
+
+      drawShockwaves(time);
+      document.getElementById("stwBanner").classList.toggle("show", time < state.stwUntil);
+      hitList.forEach(drawTag);
+
+      requestAnimationFrame(render);
+    }
+
+    // =========================================================================
+    // 3. GC 动作、工况仿真与 Sparklines
+    // =========================================================================
+    function spawnArc(from, to, color, n = 8) {
+      const now = performance.now();
+      for (let i = 0; i < n; i++) {
+        const mid = [(from[0]+to[0])/2, Math.max(from[1],to[1]) + 85 + Math.random()*40, (from[2]+to[2])/2];
+        bezierArcs.push({ p0: from, p1: mid, p2: to, start: now + i * 40, dur: 680 / state.speed, color });
+      }
+    }
+
+    function triggerMinorGC() {
+      const fromKey = state.s0.role === "From" ? "s0" : "s1";
+      const toKey = fromKey === "s0" ? "s1" : "s0";
+      const survRate = state.scenario === "leak" ? 0.34 : (state.scenario === "spike" ? 0.18 : 0.10);
+      const survived = Math.min(state[toKey].max * 0.88, state.eden.used * survRate + state[fromKey].used * 0.35);
+      const promoted = state.scenario === "leak" ? (state.eden.used * 0.28 + 30) : (state[fromKey].used * 0.32 + 8);
+
+      if (state.layout === "generational") {
+        spawnArc([-165, 75, 60], [-54, 55, toKey === "s0" ? 98 : 12], "#22d3ee", 9);
+        if (promoted > 6) spawnArc([-54, 55, fromKey === "s0" ? 98 : 12], [78, 85, 54], "#f59e0b", 6);
+      } else {
+        // G1 Young Evacuation
+        state.g1Regions.forEach(r => {
+          if (r.type === "Eden") { r.type = "Free"; r.fill = 0.04; }
+        });
+        const frees = state.g1Regions.filter(r => r.type === "Free");
+        if (frees[0]) { frees[0].type = "Survivor"; frees[0].fill = 0.65; }
+        if (frees[1] && promoted > 15) { frees[1].type = "Old"; frees[1].fill = 0.72; }
+        spawnArc([-140, 45, 0], [40, 55, 60], "#10b981", 10);
+      }
+
+      state.eden.used = 14 + Math.random() * 18;
+      state[fromKey].used = 0; state[toKey].used = survived;
+      state[fromKey].role = "To"; state[toKey].role = "From";
+      state.old.used = Math.min(state.old.max, state.old.used + promoted);
+
+      const ms = Math.round(12 + Math.random() * 26);
+      state.lastPauseMs = ms;
+      state.gc.ygc++; state.gc.ygct += ms / 1000;
+      if (state.old.used / state.old.max >= 0.92) setTimeout(triggerFullGC, 600);
+      syncUI();
+    }
+
+    function triggerFullGC() {
+      const now = performance.now();
+      state.stwUntil = now + 1500 / state.speed;
+      shockwaves.push({ start: now, dur: 1100 / state.speed, color: "#f43f5e" });
+      const reclaim = state.scenario === "leak" ? 0.04 : 0.44;
+      state.old.used = Math.max(120, state.old.used * (1 - reclaim));
+      state.eden.used = 10; state.s0.used = 0; state.s1.used = 0;
+      if (state.layout === "g1") {
+        state.g1Regions.forEach(r => {
+          if (r.type === "Eden" || r.type === "Survivor") { r.type = "Free"; r.fill = 0.04; }
+          else if (r.type === "Old") { r.fill = Math.max(0.25, r.fill * (1 - reclaim)); }
+        });
+      }
+      const ms = Math.round(state.scenario === "leak" ? (420 + Math.random() * 350) : (150 + Math.random() * 120));
+      state.lastPauseMs = ms;
+      state.gc.fgc++; state.gc.fgct += ms / 1000;
+      syncUI();
+    }
+
+    function allocateHumongous() {
+      state.old.used = Math.min(state.old.max, state.old.used + 128);
+      if (state.layout === "g1") {
+        const free = state.g1Regions.find(r => r.type === "Free");
+        if (free) { free.type = "Humongous"; free.fill = 0.94; }
+        spawnArc([-160, 140, 20], [-20, 50, 40], "#a855f7", 8);
+      } else {
+        spawnArc([-165, 160, 60], [78, 95, 54], "#a855f7", 8);
+      }
+      showToast("已直接分配 128MB 大对象至 Old / Humongous Region");
+      syncUI();
+    }
+
+    // 实时模拟心跳
+    setInterval(() => {
+      if (state.paused || performance.now() < state.stwUntil) return;
+      let delta = 18;
+      if (state.scenario === "normal") delta = 16 + Math.random() * 10;
+      else if (state.scenario === "spike") delta = 58 + Math.random() * 28;
+      else if (state.scenario === "leak") {
+        delta = 34 + Math.random() * 14;
+        state.old.used = Math.min(state.old.max, state.old.used + 18 * state.speed);
+      } else if (state.scenario === "meta") {
+        delta = 18;
+        state.metaspace.used = Math.min(state.metaspace.max, state.metaspace.used + 4 * state.speed);
+        state.metaspace.classes += Math.round(140 * state.speed);
+        state.directMemory.used = Math.min(state.directMemory.max, state.directMemory.used + 11 * state.speed);
+      }
+      state.allocRate = Math.round(delta * state.speed * 1.4);
+      state.eden.used += delta * state.speed;
+
+      // G1 Eden Region 动态填充
+      if (state.layout === "g1") {
+        let ed = state.g1Regions.find(r => r.type === "Eden" && r.fill < 0.92);
+        if (!ed) {
+          ed = state.g1Regions.find(r => r.type === "Free");
+          if (ed) { ed.type = "Eden"; ed.fill = 0.15; }
+        }
+        if (ed) ed.fill = Math.min(0.98, ed.fill + 0.14 * state.speed);
+      }
+
+      if (state.eden.used >= state.eden.max * 0.95) triggerMinorGC();
+
+      // 线程 CPU 抖动
+      state.threads.forEach((th, i) => {
+        if (state.deadlockPair && state.deadlockPair.includes(i)) return;
+        th.cpu = Math.max(2, Math.min(95, Math.round(th.cpu + (Math.random() - 0.5) * 10)));
+      });
+
+      // 记录遥测历史
+      const heapPct = ((state.eden.used + state.s0.used + state.s1.used + state.old.used) /
+                       (state.eden.max + state.s0.max + state.s1.max + state.old.max)) * 100;
+      pushHist(state.hist.heap, heapPct);
+      pushHist(state.hist.alloc, state.allocRate);
+      pushHist(state.hist.pause, state.lastPauseMs);
+      pushHist(state.hist.threads, state.threads.filter(t => t.state === "RUNNABLE" || t.state === "BLOCKED").length);
+      syncUI();
+    }, 650);
+
+    function pushHist(arr, v) { arr.push(v); if (arr.length > 36) arr.shift(); }
+
+    function drawSparkline(canvasId, data, color, maxVal) {
+      const c = document.getElementById(canvasId);
+      const rect = c.getBoundingClientRect();
+      if (rect.width < 10) return;
+      c.width = Math.round(rect.width * DPR);
+      c.height = Math.round(rect.height * DPR);
+      const g = c.getContext("2d");
+      g.setTransform(DPR, 0, 0, DPR, 0, 0);
+      const w = rect.width, h = rect.height;
+      const top = Math.max(maxVal, ...data, 1);
+
+      g.clearRect(0, 0, w, h);
+      g.beginPath();
+      data.forEach((v, i) => {
+        const x = (i / (data.length - 1)) * w;
+        const y = h - 4 - (v / top) * (h - 10);
+        if (i === 0) g.moveTo(x, y); else g.lineTo(x, y);
+      });
+      g.strokeStyle = color;
+      g.lineWidth = 1.8;
+      g.stroke();
+
+      g.lineTo(w, h); g.lineTo(0, h); g.closePath();
+      const grad = g.createLinearGradient(0, 0, 0, h);
+      grad.addColorStop(0, hexRgba(color, 0.32));
+      grad.addColorStop(1, hexRgba(color, 0.0));
+      g.fillStyle = grad;
+      g.fill();
+    }
+
+    // =========================================================================
+    // 4. Inspector 与智能诊断规则引擎
+    // =========================================================================
+    function syncUI() {
+      const heapUsed = state.eden.used + state.s0.used + state.s1.used + state.old.used;
+      const heapMax = state.eden.max + state.s0.max + state.s1.max + state.old.max;
+      const heapPct = (heapUsed / heapMax) * 100;
+      const blockedCnt = state.threads.filter(t => t.state === "BLOCKED").length;
+
+      document.getElementById("spHeapVal").textContent = `${heapPct.toFixed(1)}%`;
+      document.getElementById("spAllocVal").textContent = `${state.allocRate} MB/s`;
+      document.getElementById("spPauseVal").textContent = `${state.lastPauseMs} ms`;
+      document.getElementById("spThreadVal").textContent = `${state.threads.length} / ${blockedCnt}`;
+
+      drawSparkline("spHeap", state.hist.heap, "#22d3ee", 100);
+      drawSparkline("spAlloc", state.hist.alloc, "#10b981", 120);
+      drawSparkline("spPause", state.hist.pause, "#f59e0b", 300);
+      drawSparkline("spThread", state.hist.threads, "#a855f7", 14);
+
+      renderInspector();
+      renderDiagnostics();
+    }
+
+    function renderInspector() {
+      const id = state.selectedId;
+      let title = "", usage = "", pct = 0, meta = "", desc = "", flags = [], cmd = "";
+
+      if (id.startsWith("th_")) {
+        const th = state.threads.find(t => t.id === id) || state.threads[0];
+        title = `线程：${th.name}`;
+        usage = `状态：${th.state} · CPU ${th.cpu}%`;
+        pct = th.cpu;
+        meta = th.lock ? `🔒 锁争用：${th.lock}` : "当前无锁阻塞，运行栈正常。";
+        desc = "3D 线程柱实时反映线程状态与 CPU 占用。若出现持续 BLOCKED，需结合 jstack 或 Arthas thread -b 定位死锁。";
+        flags = ["-Xss256k", "-XX:+PrintConcurrentLocks"];
+        cmd = `jstack -l <PID> | grep -A 15 "${th.name}"\n# Arthas 一键查死锁\nthread -b`;
+      } else if (id.startsWith("g1_")) {
+        const reg = state.g1Regions.find(r => r.id === id) || state.g1Regions[0];
+        title = `G1 Region #${reg.idx} (${reg.type})`;
+        usage = `${Math.round(reg.fill * reg.max)} / ${reg.max} MB`;
+        pct = reg.fill * 100;
+        meta = `网格坐标：Row ${reg.row + 1}, Col ${reg.col + 1} · Region 大小：64MB`;
+        desc = reg.type === "Humongous"
+          ? "大对象区（超过 Region 一半即分配于此），频繁分配 Humongous 对象易引发提前 Mixed GC 或 Full GC。"
+          : "G1 将整块堆划分为等大 Region，按停顿时间目标（MaxGCPauseMillis）优先回收垃圾最多的区域。";
+        flags = ["-XX:+UseG1GC", "-XX:G1HeapRegionSize=32m", "-XX:MaxGCPauseMillis=200"];
+        cmd = "jstat -gcutil <PID> 1000\n# 查看 G1 Region 分布\njcmd <PID> GC.heap_info";
+      } else {
+        const doc = META_DOCS[id] || META_DOCS.eden;
+        const z = state[id] || state.eden;
+        title = doc.title;
+        usage = `${Math.round(z.used)} / ${z.max} MB`;
+        pct = (z.used / z.max) * 100;
+        meta = id === "metaspace" ? `已加载类：${state.metaspace.classes.toLocaleString()} 个`
+             : (id === "s0" || id === "s1") ? `当前角色：${z.role} 区 · YGC 累计 ${state.gc.ygc} 次`
+             : `YGC: ${state.gc.ygc} 次 (${state.gc.ygct.toFixed(2)}s) · FGC: ${state.gc.fgc} 次 (${state.gc.fgct.toFixed(2)}s)`;
+        desc = doc.desc; flags = doc.flags; cmd = doc.cmd;
+      }
+
+      document.getElementById("insTitle").textContent = title;
+      document.getElementById("insUsage").textContent = usage;
+      document.getElementById("insPct").textContent = `${pct.toFixed(1)}%`;
+      document.getElementById("insMeta").textContent = meta;
+      document.getElementById("insDesc").textContent = desc;
+      document.getElementById("insFlags").innerHTML = flags.map(f => `<span class="chip">${f}</span>`).join("");
+      document.getElementById("insCmd").textContent = cmd;
+
+      const bar = document.getElementById("insBar");
+      const badge = document.getElementById("insBadge");
+      bar.style.width = `${Math.min(100, pct).toFixed(1)}%`;
+      if (pct >= 88 || (id.startsWith("th_") && usage.includes("BLOCKED"))) {
+        bar.style.background = "#f43f5e"; badge.className = "badge b-err"; badge.textContent = "高危告警";
+      } else if (pct >= 75) {
+        bar.style.background = "#f59e0b"; badge.className = "badge b-warn"; badge.textContent = "压力偏高";
+      } else {
+        bar.style.background = "#22d3ee"; badge.className = "badge b-ok"; badge.textContent = "健康";
+      }
+    }
+
+    function renderDiagnostics() {
+      const issues = [];
+      const oldPct = (state.old.used / state.old.max) * 100;
+      const metaPct = (state.metaspace.used / state.metaspace.max) * 100;
+      const dirPct = (state.directMemory.used / state.directMemory.max) * 100;
+
+      if (state.deadlockPair) {
+        issues.push({ lv: "err", title: "检测到线程循环死锁 (Deadlock)", fix: "order-worker-07 与 inventory-worker-12 互相持有对方等待的 Monitor 锁。立即执行 Arthas `thread -b` 定位锁顺序并统一加锁顺序或改用 tryLock(timeout)。" });
+      }
+      if (oldPct >= 85) {
+        issues.push({ lv: "err", title: `Old Gen 使用率 ${oldPct.toFixed(1)}% — OOM 高危`, fix: "老年代持续逼近上限且 Full GC 回收率低，疑似集合/缓存未清理导致的内存泄漏。建议执行 `jmap -dump:live,format=b,file=heap.hprof <PID>` 交由 MAT 分析 Dominator Tree。" });
+      } else if (oldPct >= 75) {
+        issues.push({ lv: "warn", title: `Old Gen 水位偏高 (${oldPct.toFixed(1)}%)`, fix: "关注对象是否过早晋升（检查 -XX:MaxTenuringThreshold 与 SurvivorRatio），防止突发流量触发 Full GC。" });
+      }
+      if (metaPct >= 80) {
+        issues.push({ lv: "err", title: `Metaspace 使用率 ${metaPct.toFixed(1)}%`, fix: `已加载类 ${state.metaspace.classes.toLocaleString()} 个。排查动态代理（CGLIB/Groovy/反射）是否反复创建 ClassLoader，并合理调大 -XX:MaxMetaspaceSize。` });
+      }
+      if (dirPct >= 80) {
+        issues.push({ lv: "warn", title: `Direct Memory 堆外内存飙升 (${dirPct.toFixed(1)}%)`, fix: "检查 Netty ByteBuf 是否遗漏 release()，开启 -XX:NativeMemoryTracking=summary 追踪堆外分配。" });
+      }
+      if (state.lastPauseMs >= 200) {
+        issues.push({ lv: "warn", title: `最近 STW 停顿达 ${state.lastPauseMs}ms`, fix: "超出常规 200ms 延迟目标，建议切换 G1/ZGC 并减少大对象直接分配。" });
+      }
+
+      const dot = document.getElementById("diagBadge");
+      const hasErr = issues.some(i => i.lv === "err");
+      dot.textContent = issues.length;
+      dot.className = `diag-dot ${hasErr ? "err" : (issues.length ? "warn" : "")}`;
+
+      const list = document.getElementById("diagList");
+      if (!issues.length) {
+        list.innerHTML = `<div class="diag-item"><div class="diag-title"><span>✅ JVM 运行状态健康</span><span class="badge b-ok">OK</span></div><div class="diag-fix">各内存池水位、GC 停顿与线程状态均处于安全阈值内。</div></div>`;
+      } else {
+        list.innerHTML = issues.map(i => `
+          <div class="diag-item ${i.lv}">
+            <div class="diag-title"><span>${i.title}</span><span class="badge ${i.lv === "err" ? "b-err" : "b-warn"}">${i.lv === "err" ? "CRITICAL" : "WARN"}</span></div>
+            <div class="diag-fix">${i.fix}</div>
+          </div>
+        `).join("");
+      }
+    }
+
+    // =========================================================================
+    // 5. 交互绑定：惯性拖拽、Hover Tooltip、快捷键、工况与导入弹窗
+    // =========================================================================
+    let isDragging = false, dragMoved = false, lx = 0, ly = 0;
+    const tooltip = document.getElementById("tooltip3d");
+
+    function hitTest(mx, my) {
+      for (let i = hitList.length - 1; i >= 0; i--) {
+        const h = hitList[i];
+        if (mx >= h.minX && mx <= h.maxX && my >= h.minY - 14 && my <= h.maxY) return h;
+      }
+      return null;
+    }
+
+    canvas.addEventListener("mousedown", e => { isDragging = true; dragMoved = false; lx = e.clientX; ly = e.clientY; cam.vYaw = 0; cam.vPitch = 0; });
+    window.addEventListener("mousemove", e => {
+      if (isDragging) {
+        const dx = e.clientX - lx, dy = e.clientY - ly;
+        if (Math.abs(dx) + Math.abs(dy) > 3) dragMoved = true;
+        cam.vYaw = -dx * 0.0055;
+        cam.vPitch = dy * 0.0045;
+        cam.tYaw += cam.vYaw;
+        cam.tPitch = Math.max(0.05, Math.min(1.32, cam.tPitch + cam.vPitch));
+        lx = e.clientX; ly = e.clientY;
+        tooltip.classList.remove("show");
+      } else {
+        const hit = hitTest(e.clientX, e.clientY);
+        state.hoveredId = hit ? hit.id : null;
+        canvas.style.cursor = hit ? "pointer" : "grab";
+        if (hit) {
+          document.getElementById("ttName").textContent = hit.name;
+          document.getElementById("ttState").textContent = hit.status;
+          document.getElementById("ttVal").textContent = hit.val;
+          tooltip.style.left = `${Math.min(W - 210, e.clientX)}px`;
+          tooltip.style.top = `${Math.max(66, e.clientY - 62)}px`;
+          tooltip.classList.add("show");
+        } else {
+          tooltip.classList.remove("show");
+        }
+      }
+    });
+    window.addEventListener("mouseup", e => {
+      if (isDragging && !dragMoved) {
+        const hit = hitTest(e.clientX, e.clientY);
+        if (hit) {
+          state.selectedId = hit.id;
+          renderInspector();
+          switchDrawerTab("inspector");
+        }
+      }
+      isDragging = false;
+    });
+    canvas.addEventListener("wheel", e => {
+      e.preventDefault();
+      cam.tDist = Math.max(360, Math.min(1350, cam.tDist + e.deltaY * 0.55));
+    }, { passive: false });
+    canvas.addEventListener("dblclick", () => applyCam("overview"));
+
+    function applyCam(name) {
+      const p = PRESETS[name] || PRESETS.overview;
+      cam.tYaw = p.yaw; cam.tPitch = p.pitch; cam.tDist = p.dist;
+      cam.tTx = p.tx; cam.tTy = p.ty; cam.tTz = p.tz;
+      cam.vYaw = 0; cam.vPitch = 0;
+      document.querySelectorAll("[data-cam]").forEach(b => b.classList.toggle("active", b.dataset.cam === name));
+    }
+    document.querySelectorAll("[data-cam]").forEach(b => b.onclick = () => applyCam(b.dataset.cam));
+
+    // 键盘快捷键：Space 暂停，1-5 相机，R 重置
+    window.addEventListener("keydown", e => {
+      if (e.target.tagName === "TEXTAREA" || e.target.tagName === "INPUT") return;
+      if (e.code === "Space") { e.preventDefault(); togglePlay(); }
+      else if (e.key === "r" || e.key === "R") applyCam("overview");
+      else if (["1","2","3","4","5"].includes(e.key)) {
+        applyCam(["overview","heap","nonheap","threads","top"][Number(e.key)-1]);
+      }
+    });
+
+    // 布局模式切换
+    document.getElementById("modeGen").onclick = function () {
+      state.layout = "generational";
+      this.classList.add("active");
+      document.getElementById("modeG1").classList.remove("active", "g1-on");
+      state.selectedId = "eden";
+      syncUI();
+    };
+    document.getElementById("modeG1").onclick = function () {
+      state.layout = "g1";
+      this.classList.add("active", "g1-on");
+      document.getElementById("modeGen").classList.remove("active");
+      state.selectedId = "g1_0";
+      syncUI();
+    };
+
+    // 速度与播放
+    document.querySelectorAll("[data-spd]").forEach(b => {
+      b.onclick = () => {
+        state.speed = Number(b.dataset.spd);
+        document.querySelectorAll("[data-spd]").forEach(x => x.classList.toggle("active", x === b));
+      };
+    });
+    function togglePlay() {
+      state.paused = !state.paused;
+      const b = document.getElementById("btnPlayPause");
+      b.textContent = state.paused ? "▶ 暂停" : "⏸ 运行";
+      b.classList.toggle("active", !state.paused);
+    }
+    document.getElementById("btnPlayPause").onclick = togglePlay;
+
+    // HUD 折叠
+    document.getElementById("btnToggleHud").onclick = function () {
+      state.hudVisible = !state.hudVisible;
+      this.classList.toggle("active", state.hudVisible);
+      document.getElementById("leftDock").classList.toggle("collapsed", !state.hudVisible);
+      document.getElementById("rightDrawer").classList.toggle("collapsed", !state.hudVisible);
+      document.getElementById("bottomDock").classList.toggle("collapsed", !state.hudVisible);
+    };
+
+    // 5 大工况切换
+    document.querySelectorAll("[data-sc]").forEach(b => {
+      b.onclick = () => {
+        const sc = b.dataset.sc;
+        state.scenario = sc;
+        state.deadlockPair = null;
+        state.threads[2].state = "RUNNABLE"; state.threads[2].lock = null;
+        state.threads[3].state = "RUNNABLE"; state.threads[3].lock = null;
+
+        document.querySelectorAll("[data-sc]").forEach(x => x.className = "sc-btn");
+        b.classList.add("active");
+        if (sc === "spike") b.classList.add("warn");
+        if (sc === "leak" || sc === "meta" || sc === "deadlock") b.classList.add("danger");
+
+        if (sc === "normal") {
+          state.old.used = 420; state.metaspace.used = 115; state.directMemory.used = 92;
+        } else if (sc === "leak") {
+          state.old.used = state.old.max * 0.87;
+        } else if (sc === "meta") {
+          state.metaspace.used = state.metaspace.max * 0.84;
+          state.directMemory.used = state.directMemory.max * 0.83;
+        } else if (sc === "deadlock") {
+          state.deadlockPair = [2, 3];
+          state.threads[2].state = "BLOCKED"; state.threads[2].cpu = 12;
+          state.threads[2].lock = "持有 OrderLock@4a1b，等待 InventoryLock@8c2d";
+          state.threads[3].state = "BLOCKED"; state.threads[3].cpu = 12;
+          state.threads[3].lock = "持有 InventoryLock@8c2d，等待 OrderLock@4a1b";
+          state.selectedId = "th_2";
+          applyCam("threads");
+        }
+        syncUI();
+      };
+    });
+
+    document.getElementById("btnMinorGC").onclick = triggerMinorGC;
+    document.getElementById("btnFullGC").onclick = triggerFullGC;
+    document.getElementById("btnHumongous").onclick = allocateHumongous;
+
+    // 右侧抽屉 Tabs
+    function switchDrawerTab(name) {
+      document.querySelectorAll(".dtab").forEach(b => b.classList.toggle("active", b.dataset.dtab === name));
+      document.querySelectorAll(".dpane").forEach(p => p.classList.toggle("active", p.id === `dpane-${name}`));
+    }
+    document.querySelectorAll(".dtab").forEach(b => b.onclick = () => switchDrawerTab(b.dataset.dtab));
+
+    // =========================================================================
+    // 6. 数据导入弹窗（jstat -gcutil / jstat -gc / JSON）
+    // =========================================================================
+    const modal = document.getElementById("importModal");
+    document.getElementById("btnOpenImport").onclick = () => {
+      document.getElementById("taJson").value = JSON.stringify(exportSnapshot(), null, 2);
+      modal.classList.add("open");
+    };
+    document.getElementById("btnCloseImport").onclick = () => modal.classList.remove("open");
+    modal.addEventListener("click", e => { if (e.target === modal) modal.classList.remove("open"); });
+
+    document.querySelectorAll(".mtab").forEach(t => {
+      t.onclick = () => {
+        document.querySelectorAll(".mtab").forEach(x => x.classList.toggle("active", x === t));
+        document.querySelectorAll(".mpane").forEach(p => p.classList.toggle("active", p.id === `mpane-${t.dataset.mtab}`));
+      };
+    });
+
+    function exportSnapshot() {
+      return {
+        eden: state.eden, s0: state.s0, s1: state.s1, old: state.old,
+        metaspace: state.metaspace, codeCache: state.codeCache,
+        directMemory: state.directMemory, gc: state.gc
+      };
+    }
+
+    document.getElementById("btnSampleNormal").onclick = () => {
+      document.getElementById("taGcutil").value =
+        "  S0     S1     E      O      M     CCS    YGC     YGCT    FGC    FGCT     GCT\n" +
+        "  0.00  24.50  42.80  36.10  62.40  58.10     64    1.120     1    0.240    1.360";
+    };
+    document.getElementById("btnSampleAlert").onclick = () => {
+      document.getElementById("taGcutil").value =
+        "  S0     S1     E      O      M     CCS    YGC     YGCT    FGC    FGCT     GCT\n" +
+        "  0.00  68.20  89.40  93.80  88.50  82.10    312    6.840    14    5.620   12.460";
+    };
+    document.getElementById("btnApplyGcutil").onclick = () => {
+      const lines = document.getElementById("taGcutil").value.trim().split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+      const row = [...lines].reverse().find(l => /^\d/.test(l));
+      const st = document.getElementById("stGcutil");
+      if (!row) { st.className = "m-status err"; st.textContent = "未识别到 jstat -gcutil 数值行。"; return; }
+      const c = row.split(/\s+/).map(Number);
+      if (c.length < 10 || c.some(isNaN)) { st.className = "m-status err"; st.textContent = "列数不足或包含非数字。"; return; }
+      state.s0.used = state.s0.max * c[0] / 100;
+      state.s1.used = state.s1.max * c[1] / 100;
+      state.eden.used = state.eden.max * c[2] / 100;
+      state.old.used = state.old.max * c[3] / 100;
+      state.metaspace.used = state.metaspace.max * c[4] / 100;
+      state.gc = { ygc: c[6], ygct: c[7], fgc: c[8], fgct: c[9] };
+      if (!state.paused) togglePlay();
+      syncUI();
+      modal.classList.remove("open");
+      showToast("✅ 已导入 jstat -gcutil 数据并刷新诊断");
+    };
+
+    document.getElementById("btnSampleGc").onclick = () => {
+      document.getElementById("taGc").value =
+        " S0C    S1C    S0U    S1U      EC       EU        OC         OU       MC     MU    CCSC   CCSU   YGC     YGCT    FGC    FGCT     GCT\n" +
+        "65536.0 65536.0  0.0  28416.0 524288.0 382976.0 1441792.0 1198080.0 262144.0 212992.0 32768.0 24576.0  152  2.810   4  1.420  4.230";
+    };
+    document.getElementById("btnApplyGc").onclick = () => {
+      const lines = document.getElementById("taGc").value.trim().split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+      const row = [...lines].reverse().find(l => /^\d/.test(l));
+      const st = document.getElementById("stGc");
+      if (!row) { st.className = "m-status err"; st.textContent = "未识别到 jstat -gc 数值行。"; return; }
+      const c = row.split(/\s+/).map(Number);
+      if (c.length < 16 || c.some(isNaN)) { st.className = "m-status err"; st.textContent = "标准 jstat -gc 需至少 16 列数字。"; return; }
+      state.s0.max = Math.max(1, Math.round(c[0] / 1024));
+      state.s1.max = Math.max(1, Math.round(c[1] / 1024));
+      state.s0.used = c[2] / 1024; state.s1.used = c[3] / 1024;
+      state.eden.max = Math.max(1, Math.round(c[4] / 1024)); state.eden.used = c[5] / 1024;
+      state.old.max = Math.max(1, Math.round(c[6] / 1024)); state.old.used = c[7] / 1024;
+      state.metaspace.max = Math.max(1, Math.round(c[8] / 1024)); state.metaspace.used = c[9] / 1024;
+      state.gc = { ygc: c[12], ygct: c[13], fgc: c[14], fgct: c[15] };
+      if (!state.paused) togglePlay();
+      syncUI();
+      modal.classList.remove("open");
+      showToast("✅ 已导入 jstat -gc 精确容量并更新 3D 舱体");
+    };
+
+    document.getElementById("btnExportJson").onclick = () => {
+      const txt = JSON.stringify(exportSnapshot(), null, 2);
+      document.getElementById("taJson").value = txt;
+      copyText(txt);
+    };
+    document.getElementById("btnApplyJson").onclick = () => {
+      const st = document.getElementById("stJson");
+      try {
+        const d = JSON.parse(document.getElementById("taJson").value);
+        ["eden","s0","s1","old","metaspace","codeCache","directMemory","gc"].forEach(k => {
+          if (d[k]) Object.assign(state[k], d[k]);
+        });
+        if (!state.paused) togglePlay();
+        syncUI();
+        modal.classList.remove("open");
+        showToast("✅ JSON 快照已应用");
+      } catch (e) {
+        st.className = "m-status err"; st.textContent = `JSON 格式错误：${e.message}`;
+      }
+    };
+
+    function showToast(msg) {
+      const t = document.getElementById("toast");
+      t.textContent = msg; t.classList.add("show");
+      clearTimeout(t._id);
+      t._id = setTimeout(() => t.classList.remove("show"), 2000);
+    }
+    function copyText(text) {
+      const ta = document.createElement("textarea");
+      ta.value = text; ta.style.position = "fixed"; ta.style.opacity = "0";
+      document.body.appendChild(ta); ta.select();
+      try { document.execCommand("copy"); showToast("已复制到剪贴板"); } catch (e) {}
+      document.body.removeChild(ta);
+    }
+    document.getElementById("btnCopyCmd").onclick = () => copyText(document.getElementById("insCmd").textContent);
+
+    // 启动
+    window.onload = () => {
+      resize();
+      syncUI();
+      requestAnimationFrame(render);
+    };
+  </script>
+</body>
+</html>
