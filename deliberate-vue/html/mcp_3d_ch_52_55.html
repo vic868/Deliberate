@@ -1,0 +1,1688 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MCP 企业工具生态 · 3D 交互架构全景（Ch 52–55）</title>
+  <style>
+    :root {
+      --bg-deep: #020617;
+      --bg-panel: rgba(15, 23, 42, 0.78);
+      --bg-card: rgba(30, 41, 59, 0.58);
+      --bg-code: #0b1120;
+      --border: rgba(148, 163, 184, 0.18);
+      --border-bright: rgba(56, 189, 248, 0.45);
+      --text: #f1f5f9;
+      --text-dim: #94a3b8;
+      --text-muted: #64748b;
+      --indigo: #6366f1;
+      --cyan: #22d3ee;
+      --emerald: #10b981;
+      --amber: #f59e0b;
+      --rose: #f43f5e;
+      --purple: #a855f7;
+      --font-sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Segoe UI", Roboto, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      height: 100%;
+      background: var(--bg-deep);
+      color: var(--text);
+      font-family: var(--font-sans);
+      overflow: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* 顶部导航栏 */
+    .navbar {
+      height: 58px;
+      padding: 0 18px;
+      background: rgba(2, 6, 23, 0.92);
+      backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      z-index: 30;
+      position: relative;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+      font-size: 14.5px;
+      white-space: nowrap;
+    }
+    .brand-icon {
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      background: linear-gradient(135deg, var(--indigo), var(--cyan));
+      display: grid;
+      place-items: center;
+      font-size: 12px;
+      font-weight: 800;
+      color: #fff;
+      box-shadow: 0 0 16px rgba(99, 102, 241, 0.45);
+    }
+    .scene-switcher {
+      display: flex;
+      background: rgba(15, 23, 42, 0.9);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 3px;
+      gap: 4px;
+    }
+    .scene-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-dim);
+      padding: 6px 12px;
+      border-radius: 7px;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.18s;
+      white-space: nowrap;
+    }
+    .scene-btn:hover { color: var(--text); background: rgba(255, 255, 255, 0.05); }
+    .scene-btn.active {
+      background: linear-gradient(135deg, rgba(99, 102, 241, 0.35), rgba(34, 211, 238, 0.25));
+      color: #fff;
+      box-shadow: inset 0 0 0 1px rgba(34, 211, 238, 0.45);
+    }
+    .cam-controls {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .hud-btn {
+      border: 1px solid var(--border);
+      background: rgba(30, 41, 59, 0.65);
+      color: var(--text-dim);
+      padding: 6px 10px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s;
+      white-space: nowrap;
+    }
+    .hud-btn:hover { color: var(--text); border-color: var(--cyan); }
+    .hud-btn.active {
+      background: rgba(34, 211, 238, 0.18);
+      color: var(--cyan);
+      border-color: var(--cyan);
+    }
+
+    /* 主体左右分栏 */
+    .workspace {
+      display: flex;
+      height: calc(100vh - 58px);
+      width: 100%;
+    }
+
+    /* 左侧 3D 视口 */
+    .viewport-wrap {
+      flex: 0 0 65%;
+      position: relative;
+      background: radial-gradient(circle at 50% 42%, #0f172a 0%, #020617 75%);
+      overflow: hidden;
+    }
+    #canvas3d {
+      width: 100%;
+      height: 100%;
+      display: block;
+      cursor: grab;
+    }
+    #canvas3d:active { cursor: grabbing; }
+
+    /* 画布顶部悬浮场景专属控制条 */
+    .scene-hud-top {
+      position: absolute;
+      top: 14px;
+      left: 16px;
+      right: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      pointer-events: none;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .hud-pill-group {
+      pointer-events: auto;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(15, 23, 42, 0.82);
+      backdrop-filter: blur(10px);
+      border: 1px solid var(--border);
+      padding: 5px 8px;
+      border-radius: 10px;
+      font-size: 12px;
+    }
+    .hud-label { color: var(--text-dim); font-weight: 600; margin-right: 4px; }
+    .formula-badge {
+      pointer-events: auto;
+      background: rgba(15, 23, 42, 0.88);
+      border: 1px solid var(--border-bright);
+      padding: 6px 14px;
+      border-radius: 10px;
+      font-family: var(--font-mono);
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--cyan);
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.4);
+    }
+    .formula-badge.danger {
+      border-color: rgba(244, 63, 94, 0.6);
+      color: var(--rose);
+    }
+
+    /* 画布左下角操作提示与总结 */
+    .scene-hud-bottom {
+      position: absolute;
+      bottom: 14px;
+      left: 16px;
+      max-width: 520px;
+      background: rgba(15, 23, 42, 0.78);
+      backdrop-filter: blur(10px);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 14px;
+      pointer-events: none;
+    }
+    .hud-summary {
+      font-size: 12.5px;
+      color: var(--text);
+      margin-bottom: 4px;
+      line-height: 1.45;
+    }
+    .hud-tips {
+      font-size: 11.5px;
+      color: var(--text-dim);
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    /* 右侧知识检查器 */
+    .inspector {
+      flex: 0 0 35%;
+      background: var(--bg-panel);
+      backdrop-filter: blur(16px);
+      border-left: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      min-width: 340px;
+      overflow: hidden;
+    }
+    .tabs-header {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      border-bottom: 1px solid var(--border);
+      background: rgba(2, 6, 23, 0.6);
+      padding: 6px 8px 0;
+      gap: 4px;
+    }
+    .tab-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-dim);
+      padding: 9px 4px 10px;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      border-bottom: 2px solid transparent;
+      transition: all 0.15s;
+    }
+    .tab-btn:hover { color: var(--text); }
+    .tab-btn.active {
+      color: var(--cyan);
+      border-bottom-color: var(--cyan);
+    }
+    .tab-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .tab-body::-webkit-scrollbar { width: 6px; }
+    .tab-body::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.25); border-radius: 3px; }
+    .tab-pane { display: none; flex-direction: column; gap: 14px; }
+    .tab-pane.active { display: flex; }
+
+    /* 通用卡片与标签 */
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+    }
+    .card-title {
+      font-size: 14px;
+      font-weight: 700;
+      margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .badge {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+    .b-cyan { background: rgba(34, 211, 238, 0.15); color: var(--cyan); border: 1px solid rgba(34, 211, 238, 0.35); }
+    .b-indigo { background: rgba(99, 102, 241, 0.18); color: #a5b4fc; border: 1px solid rgba(99, 102, 241, 0.4); }
+    .b-emerald { background: rgba(16, 185, 129, 0.15); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.35); }
+    .b-amber { background: rgba(245, 158, 11, 0.15); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.4); }
+    .b-rose { background: rgba(244, 63, 94, 0.15); color: #fb7185; border: 1px solid rgba(244, 63, 94, 0.4); }
+
+    .kv-list { display: flex; flex-direction: column; gap: 7px; font-size: 12.5px; color: var(--text-dim); line-height: 1.55; }
+    .kv-list strong { color: var(--text); }
+    .tag-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+    .chip {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid var(--border);
+      color: var(--cyan);
+      padding: 2px 7px;
+      border-radius: 6px;
+    }
+
+    /* 代码块 */
+    .code-wrap {
+      background: var(--bg-code);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+    }
+    .code-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 6px 10px;
+      background: rgba(30, 41, 59, 0.55);
+      border-bottom: 1px solid var(--border);
+      font-size: 11.5px;
+      color: var(--text-dim);
+      font-family: var(--font-mono);
+    }
+    .copy-btn {
+      border: 1px solid var(--border);
+      background: rgba(15, 23, 42, 0.8);
+      color: var(--text);
+      padding: 3px 8px;
+      border-radius: 6px;
+      font-size: 11px;
+      cursor: pointer;
+    }
+    .copy-btn:hover { border-color: var(--cyan); color: var(--cyan); }
+    pre.code-body {
+      padding: 10px 12px;
+      overflow-x: auto;
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      line-height: 1.55;
+      color: #e2e8f0;
+      tab-size: 2;
+    }
+
+    /* 链路模拟按钮与日志 */
+    .sim-grid { display: grid; grid-template-columns: 1fr; gap: 8px; }
+    .sim-btn {
+      text-align: left;
+      border: 1px solid var(--border);
+      background: rgba(15, 23, 42, 0.72);
+      color: var(--text);
+      padding: 10px 12px;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: all 0.16s;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .sim-btn:hover { border-color: var(--cyan); transform: translateY(-1px); }
+    .sim-btn.running { border-color: var(--amber); background: rgba(245, 158, 11, 0.1); }
+    .sim-btn-top { display: flex; justify-content: space-between; align-items: center; font-weight: 700; font-size: 13px; }
+    .sim-btn-desc { font-size: 11.5px; color: var(--text-dim); }
+
+    /* 人工审批面板 */
+    .approval-box {
+      display: none;
+      background: rgba(245, 158, 11, 0.12);
+      border: 1px solid rgba(245, 158, 11, 0.55);
+      border-radius: 12px;
+      padding: 12px;
+      animation: pulseBorder 1.8s infinite;
+    }
+    .approval-box.show { display: block; }
+    @keyframes pulseBorder {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.35); }
+      50% { box-shadow: 0 0 16px 2px rgba(245, 158, 11, 0.35); }
+    }
+    .approval-actions { display: flex; gap: 8px; margin-top: 10px; }
+    .btn-approve {
+      flex: 1; border: none; background: var(--emerald); color: #022c22;
+      font-weight: 700; padding: 8px; border-radius: 8px; cursor: pointer; font-size: 12.5px;
+    }
+    .btn-reject {
+      flex: 1; border: 1px solid var(--rose); background: rgba(244, 63, 94, 0.15); color: #fda4af;
+      font-weight: 700; padding: 8px; border-radius: 8px; cursor: pointer; font-size: 12.5px;
+    }
+
+    .trace-box {
+      background: var(--bg-code);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px;
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      max-height: 280px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .trace-line {
+      padding: 5px 8px;
+      border-radius: 6px;
+      background: rgba(30, 41, 59, 0.45);
+      border-left: 3px solid var(--cyan);
+      line-height: 1.45;
+    }
+    .trace-line.warn { border-left-color: var(--amber); background: rgba(245, 158, 11, 0.08); }
+    .trace-line.err { border-left-color: var(--rose); background: rgba(244, 63, 94, 0.1); }
+    .trace-line.ok { border-left-color: var(--emerald); background: rgba(16, 185, 129, 0.08); }
+
+    /* 对比表格 */
+    table.cmp-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 11.8px;
+    }
+    table.cmp-table th, table.cmp-table td {
+      padding: 7px 8px;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+      vertical-align: top;
+      line-height: 1.45;
+    }
+    table.cmp-table th { color: var(--cyan); background: rgba(15, 23, 42, 0.65); font-weight: 700; }
+    table.cmp-table td { color: var(--text-dim); }
+    table.cmp-table td:first-child { color: var(--text); font-weight: 600; white-space: nowrap; }
+
+    /* 面试折叠 */
+    details.qa {
+      background: rgba(15, 23, 42, 0.65);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 9px 11px;
+      font-size: 12.5px;
+    }
+    details.qa summary {
+      cursor: pointer;
+      font-weight: 700;
+      color: var(--text);
+      list-style: none;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    details.qa summary::after { content: "+"; color: var(--cyan); font-weight: 800; }
+    details.qa[open] summary::after { content: "−"; }
+    details.qa p { margin-top: 8px; color: var(--text-dim); line-height: 1.55; font-size: 12px; }
+
+    .pitfall-item {
+      display: flex;
+      gap: 8px;
+      font-size: 12px;
+      color: var(--text-dim);
+      padding: 6px 0;
+      border-bottom: 1px dashed rgba(148, 163, 184, 0.15);
+    }
+    .pitfall-item:last-child { border-bottom: none; }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: rgba(15, 23, 42, 0.95);
+      border: 1px solid var(--cyan);
+      color: var(--cyan);
+      padding: 8px 16px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      font-weight: 600;
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.25s;
+      z-index: 100;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    /* 响应式适配 */
+    @media (max-width: 960px) {
+      html, body { overflow: auto; }
+      .navbar { height: auto; flex-wrap: wrap; padding: 10px 12px; }
+      .workspace { flex-direction: column; height: auto; }
+      .viewport-wrap { flex: none; height: 56vh; min-height: 360px; }
+      .inspector { flex: none; width: 100%; min-width: 0; border-left: none; border-top: 1px solid var(--border); }
+    }
+  </style>
+</head>
+<body>
+  <!-- 顶部导航栏 -->
+  <header class="navbar">
+    <div class="brand">
+      <div class="brand-icon">3D</div>
+      <span>MCP 企业工具生态 · 3D 交互架构全景（Ch 52–55）</span>
+    </div>
+
+    <div class="scene-switcher" role="tablist">
+      <button class="scene-btn active" data-scene="1">1. 五层企业架构</button>
+      <button class="scene-btn" data-scene="2">2. N×M vs N+M</button>
+      <button class="scene-btn" data-scene="3">3. 三大原语与权限</button>
+    </div>
+
+    <div class="cam-controls">
+      <button class="hud-btn" id="btnViewOrbit">全景视角</button>
+      <button class="hud-btn" id="btnViewTop">俯视拓扑</button>
+      <button class="hud-btn" id="btnViewReset">重置</button>
+      <button class="hud-btn active" id="btnAutoRotate">自动旋转: 开</button>
+    </div>
+  </header>
+
+  <!-- 主工作区 -->
+  <main class="workspace">
+    <!-- 左侧 3D 画布 -->
+    <section class="viewport-wrap">
+      <canvas id="canvas3d"></canvas>
+
+      <!-- 场景 1 专属 HUD：Transport 切换 -->
+      <div class="scene-hud-top" id="hudScene1">
+        <div class="hud-pill-group">
+          <span class="hud-label">L3 传输协议 (Ch 54):</span>
+          <button class="hud-btn active" id="btnTransHttp">Streamable HTTP (/mcp)</button>
+          <button class="hud-btn" id="btnTransStdio">stdio (子进程管道)</button>
+        </div>
+        <div class="formula-badge" id="s1StatusBadge">JSON-RPC 2.0 · 远程多用户服务模式</div>
+      </div>
+
+      <!-- 场景 2 专属 HUD：N×M vs N+M 切换 -->
+      <div class="scene-hud-top" id="hudScene2" style="display:none;">
+        <div class="hud-pill-group">
+          <span class="hud-label">集成模式 (Ch 52):</span>
+          <button class="hud-btn active" id="btnModeNM">无 MCP（N×M 适配爆炸）</button>
+          <button class="hud-btn" id="btnModeMCP">接入 MCP（N+M 标准插头）</button>
+        </div>
+        <div class="formula-badge danger" id="s2FormulaBadge">维护成本：5 × 5 = 25 套私有适配代码</div>
+      </div>
+
+      <!-- 场景 3 专属 HUD：角色权限切换 -->
+      <div class="scene-hud-top" id="hudScene3" style="display:none;">
+        <div class="hud-pill-group">
+          <span class="hud-label">RBAC 角色视角 (Ch 53/55):</span>
+          <button class="hud-btn" data-role="sales">sales (销售)</button>
+          <button class="hud-btn active" data-role="customer_service">customer_service (客服)</button>
+          <button class="hud-btn" data-role="admin">admin (管理员)</button>
+        </div>
+        <div class="formula-badge" id="s3RoleBadge">当前可见工具：3 个（高风险退款已隐藏）</div>
+      </div>
+
+      <!-- 左下角操作提示与场景总结 -->
+      <div class="scene-hud-bottom">
+        <div class="hud-summary" id="hudSummary">
+          <strong>五层企业架构：</strong>Host 负责交互与模型决策，MCP Gateway 统一做 RBAC 权限与 HITL 审批，Client 通过 JSON-RPC 连接拆分后的业务域 MCP Server。
+        </div>
+        <div class="hud-tips">
+          <span>🖱️ 左键拖拽 360° 旋转</span>
+          <span>🔍 滚轮缩放</span>
+          <span>👆 点击任意 3D 节点查看代码与详情</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- 右侧知识检查器 -->
+    <aside class="inspector">
+      <div class="tabs-header">
+        <button class="tab-btn active" data-tab="inspect">节点透视</button>
+        <button class="tab-btn" data-tab="sim">链路模拟</button>
+        <button class="tab-btn" data-tab="compare">核心对比</button>
+        <button class="tab-btn" data-tab="code">代码与面试</button>
+      </div>
+
+      <div class="tab-body">
+        <!-- TAB 1: 节点透视 -->
+        <div class="tab-pane active" id="tab-inspect">
+          <div class="card">
+            <div class="card-title">
+              <span id="ndTitle">MCP Gateway（治理网关）</span>
+              <span class="badge b-amber" id="ndChapter">Ch 55 核心</span>
+            </div>
+            <div class="kv-list" id="ndBody"></div>
+            <div class="tag-row" id="ndTags"></div>
+          </div>
+
+          <div class="code-wrap">
+            <div class="code-head">
+              <span id="ndCodeTitle">app/enterprise_mcp_agent/gateway.py</span>
+              <button class="copy-btn" data-copy-el="ndCodeBody">复制</button>
+            </div>
+            <pre class="code-body" id="ndCodeBody"></pre>
+          </div>
+        </div>
+
+        <!-- TAB 2: 链路模拟 -->
+        <div class="tab-pane" id="tab-sim">
+          <div class="card">
+            <div class="card-title">
+              <span>企业实战链路 3D 仿真</span>
+              <span class="badge b-cyan">Ch 54 &amp; 55</span>
+            </div>
+            <p style="font-size:12px;color:var(--text-dim);margin-bottom:10px;">
+              点击下方场景，将在左侧 3D 架构中逐跳发射发光数据包，并同步输出审计 Trace（自动切回场景一）。
+            </p>
+            <div class="sim-grid">
+              <button class="sim-btn" data-sim="order">
+                <div class="sim-btn-top">
+                  <span>1. 查询订单 10001</span>
+                  <span class="badge b-emerald">LOW RISK</span>
+                </div>
+                <div class="sim-btn-desc">role=customer_service → Gateway 放行 → order-mcp-server.query_order_status</div>
+              </button>
+
+              <button class="sim-btn" data-sim="policy">
+                <div class="sim-btn-top">
+                  <span>2. 咨询退款规则</span>
+                  <span class="badge b-cyan">Tool+Res+Prompt</span>
+                </div>
+                <div class="sim-btn-desc">kb-mcp-server.search_policy + 读取 policy://refund + 渲染客服 Prompt</div>
+              </button>
+
+              <button class="sim-btn" data-sim="denied">
+                <div class="sim-btn-top">
+                  <span>3. 销售越权退款</span>
+                  <span class="badge b-rose">DENIED</span>
+                </div>
+                <div class="sim-btn-desc">role=sales 调用 refund_order → Gateway 拦截返回 permission_denied</div>
+              </button>
+
+              <button class="sim-btn" data-sim="refund">
+                <div class="sim-btn-top">
+                  <span>4. 管理员发起退款 10003</span>
+                  <span class="badge b-amber">HITL 审批</span>
+                </div>
+                <div class="sim-btn-desc">role=admin → 高风险挂起 WAITING_APPROVAL → 人工确认后恢复执行</div>
+              </button>
+            </div>
+          </div>
+
+          <!-- 人工确认审批弹窗卡片 -->
+          <div class="approval-box" id="approvalBox">
+            <div class="card-title" style="margin-bottom:4px;color:#fbbf24;">
+              <span>⚠️ 高风险操作等待人工审批</span>
+              <span class="badge b-amber">WAITING_APPROVAL</span>
+            </div>
+            <div style="font-size:12px;color:#fef3c7;line-height:1.5;">
+              工具：<code>order-mcp-server.refund_order</code><br/>
+              参数：<code>{"order_id": "10003", "reason": "用户取消订单"}</code><br/>
+              操作人：<code>admin_001 (admin)</code> · 风险等级：<strong>HIGH</strong>
+            </div>
+            <div class="approval-actions">
+              <button class="btn-approve" id="btnApproveYes">✅ 人工确认审批 (confirmed=True)</button>
+              <button class="btn-reject" id="btnApproveNo">❌ 拒绝执行</button>
+            </div>
+          </div>
+
+          <div class="card" style="padding:10px;">
+            <div class="card-title" style="margin-bottom:6px;font-size:13px;">
+              <span>实时调用 Trace 日志</span>
+              <button class="copy-btn" id="btnClearTrace">清空</button>
+            </div>
+            <div class="trace-box" id="traceBox">
+              <div class="trace-line">就绪：点击上方任意实战场景，观察 3D 数据包流转与 Gateway 治理日志。</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 3: 核心对比 -->
+        <div class="tab-pane" id="tab-compare">
+          <div class="card">
+            <div class="card-title"><span>MCP vs Tool Calling vs API vs RAG</span><span class="badge b-indigo">Ch 52</span></div>
+            <table class="cmp-table">
+              <thead><tr><th>概念</th><th>本质定位</th><th>与 MCP 的关系</th></tr></thead>
+              <tbody>
+                <tr><td>MCP</td><td>AI 连接外部能力的开放协议（USB-C 插头）</td><td>定义 tools/resources/prompts 的发现与 JSON-RPC 2.0 通信标准</td></tr>
+                <tr><td>Tool Calling</td><td>大模型决策「何时调、传什么参」的能力</td><td>MCP 解决工具怎么接，Tool Calling 解决模型怎么选</td></tr>
+                <tr><td>HTTP API</td><td>面向程序的服务接口</td><td>MCP Server 底层仍调企业 API，MCP 是面向 AI 的标准包装层</td></tr>
+                <tr><td>RAG</td><td>检索增强生成技术</td><td>RAG 可封装成 <code>kb-mcp-server</code> 暴露给任意 Host 复用</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="card">
+            <div class="card-title"><span>stdio vs Streamable HTTP</span><span class="badge b-cyan">Ch 54</span></div>
+            <table class="cmp-table">
+              <thead><tr><th>维度</th><th>stdio</th><th>Streamable HTTP</th></tr></thead>
+              <tbody>
+                <tr><td>通信方式</td><td>stdin / stdout 子进程管道</td><td>HTTP POST/GET (<code>/mcp</code>)</td></tr>
+                <tr><td>启动方式</td><td>Client 自动拉起子进程，无需端口</td><td>独立部署服务，监听 HTTP 端口</td></tr>
+                <tr><td>环境变量</td><td>子进程不继承全部 env，需显式传入</td><td>独立进程读取自身 <code>.env</code> / KMS</td></tr>
+                <tr><td>适用场景</td><td>IDE、桌面助手、本地脚本、单机开发</td><td>企业统一 MCP 服务、远程多用户共享</td></tr>
+              </tbody>
+            </table>
+            <div style="margin-top:8px;padding:8px 10px;border-radius:8px;background:rgba(244,63,94,0.12);border:1px solid rgba(244,63,94,0.35);font-size:11.8px;color:#fda4af;">
+              <strong>⚠️ stdio 避坑：</strong>stdout 是 JSON-RPC 通信管道，<strong>严禁在 Server 里用 <code>print()</code> 输出调试日志</strong>，必须改用 <code>logging</code> 写到 stderr/文件！
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-title"><span>教学版 vs 官方 Python SDK v2</span><span class="badge b-emerald">Ch 54–55</span></div>
+            <div class="kv-list">
+              <div><strong>教学版（同进程模拟）：</strong>使用 <code>LocalEnterpriseMCPClient</code> + <code>EnterpriseMCPLocalRegistry</code>，零依赖直接跑通 RBAC、审批和 Trace 逻辑。</div>
+              <div><strong>官方 SDK v2（真实协议）：</strong>使用 <code>from mcp.server.mcpserver import MCPServer</code> 与 <code>from mcp import Client, StdioServerParameters</code>，走真实跨进程 JSON-RPC 2.0 通信。</div>
+              <div><strong>LangChain 集成：</strong>通过 <code>langchain-mcp-adapters</code> 的 <code>MultiServerMCPClient</code> 一键把多个 MCP Server 转为 LangChain Tools 交给 Agent。</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 4: 代码与面试 -->
+        <div class="tab-pane" id="tab-code">
+          <div class="code-wrap">
+            <div class="code-head">
+              <span>1. 官方 SDK：@mcp.tool / resource / prompt</span>
+              <button class="copy-btn" data-copy-el="codeSdk">复制</button>
+            </div>
+            <pre class="code-body" id="codeSdk">from typing import Annotated
+from pydantic import Field
+from mcp.server.mcpserver import MCPServer
+
+mcp = MCPServer("enterprise-mcp")
+
+@mcp.tool(title="查询订单状态")
+def query_order_status(
+    order_id: Annotated[str, Field(description="订单号，如 10001")]
+) -> dict:
+    """根据订单号查询订单状态、物流与是否可退款。"""
+    return order_system.query_order_status(order_id)
+
+@mcp.resource("policy://refund")
+def refund_policy() -> str:
+    """读取企业内部退款规则文档（只读上下文）。"""
+    return kb_system.read_policy("refund")
+
+@mcp.prompt(title="客服回复模板")
+def customer_service_reply(question: str, context: str) -> str:
+    return f"你是电商客服，基于资料回答：{question}\n资料：{context}"</pre>
+          </div>
+
+          <div class="code-wrap">
+            <div class="code-head">
+              <span>2. Client：Streamable HTTP vs stdio vs LangChain</span>
+              <button class="copy-btn" data-copy-el="codeClient">复制</button>
+            </div>
+            <pre class="code-body" id="codeClient"># A. Streamable HTTP Client（远程服务）
+from mcp import Client
+async with Client("http://127.0.0.1:8001/mcp") as client:
+    tools = await client.list_tools()
+    res = await client.call_tool("query_order_status", {"order_id": "10001"})
+
+# B. stdio Client（本地子进程，显式传 env）
+from mcp import Client, StdioServerParameters
+params = StdioServerParameters(
+    command="uv", args=["run", "python", "mcp_server.py"],
+    env={"ENTERPRISE_API_BASE_URL": "http://127.0.0.1:9000"},
+)
+async with Client(params) as client:
+    tools = await client.list_tools()
+
+# C. LangChain MultiServerMCPClient
+from langchain_mcp_adapters.client import MultiServerMCPClient
+mc = MultiServerMCPClient({
+    "order": {"transport": "streamable_http", "url": "http://localhost:8001/mcp"}
+})
+lc_tools = await mc.get_tools()</pre>
+          </div>
+
+          <div class="code-wrap">
+            <div class="code-head">
+              <span>3. PostgreSQL 5 张生产治理表（Ch 55）</span>
+              <button class="copy-btn" data-copy-el="codeSql">复制</button>
+            </div>
+            <pre class="code-body" id="codeSql">-- 1. enterprise_mcp_servers (server_id, tenant_id, transport, endpoint, status)
+-- 2. enterprise_mcp_tools   (tool_id, server_id, full_name, input_schema, risk_level, required_roles)
+-- 3. enterprise_mcp_resources (resource_id, server_id, uri, mime_type, required_roles)
+-- 4. enterprise_mcp_approvals (approval_id, tenant_id, user_id, tool_full_name, status, approved_by)
+-- 5. enterprise_mcp_tool_call_traces (trace_id, tenant_id, user_id, tool_full_name, arguments, confirmed, success, latency_ms)</pre>
+          </div>
+
+          <div class="card">
+            <div class="card-title"><span>面试高频 5 问速查</span><span class="badge b-indigo">Interview</span></div>
+            <div style="display:flex;flex-direction:column;gap:8px;">
+              <details class="qa"><summary>1. MCP 到底解决什么问题？</summary><p>解决 AI Agent 连接外部工具与数据源时的 N×M 私有适配问题。通过统一协议（JSON-RPC 2.0）标准化 Tools、Resources、Prompts 的发现与调用，让接入复杂度从 N×M 降为 N+M。</p></details>
+              <details class="qa"><summary>2. MCP 和 Tool Calling 的区别？</summary><p>Tool Calling 是模型内部决定「何时调、传什么参」的能力；MCP 是外部连接协议，解决「工具如何被标准化暴露、发现和跨 Host 复用」。两者是上下游互补关系。</p></details>
+              <details class="qa"><summary>3. 为什么企业级项目要加 MCP Gateway？</summary><p>Gateway 不是协议必需角色，而是企业治理层。它统一处理多 Server 注册、工具聚合与 full_name 防重名、RBAC 角色过滤、HITL 高风险审批、限流与 Audit Trace。</p></details>
+              <details class="qa"><summary>4. 高风险 MCP 工具如何保证安全？</summary><p>绝不靠 Prompt 约束。元数据标记 risk_level=high 与 required_roles，Gateway 层拦截并创建 approval 返回 waiting_approval，管理员确认后再带 confirmed_approval_id（或 LangGraph interrupt/Command）恢复执行并落审计日志。</p></details>
+              <details class="qa"><summary>5. stdio 和 Streamable HTTP 怎么选？</summary><p>本地工具、IDE 插件、单机脚本选 stdio（子进程管道、免端口）；远程企业服务、多用户共享、需鉴权网关的选 Streamable HTTP。注意 Transport 只变通信层，业务工具代码无需重写。</p></details>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-title"><span>5 大常见架构避坑清单</span><span class="badge b-rose">Pitfalls</span></div>
+            <div class="pitfall-item"><span>❌</span><span><strong>把 MCP 当成模型或 Agent 框架：</strong>MCP 是协议层，不负责推理、规划与记忆。</span></div>
+            <div class="pitfall-item"><span>❌</span><span><strong>单 Server 塞入 200 个工具：</strong>模型选择准确率暴跌，必须按业务域拆分为 order / crm / kb Server。</span></div>
+            <div class="pitfall-item"><span>❌</span><span><strong>工具发现不做 role 过滤：</strong>所有用户都看到 refund_order 会引发越权风险，必须在 list_tools 阶段按角色过滤。</span></div>
+            <div class="pitfall-item"><span>❌</span><span><strong>高风险操作只靠 Prompt 控制：</strong>必须由服务端 Gateway 做 RBAC + 人工确认 + 审计日志。</span></div>
+            <div class="pitfall-item"><span>❌</span><span><strong>工具结果直接裸返用户且不记 Trace：</strong>应分 raw result（审计）、context（模型）、final_answer（自然语言）三层处理。</span></div>
+          </div>
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <div class="toast" id="toast">已复制到剪贴板</div>
+
+  <script>
+    // =========================================================================
+    // 1. 节点知识库数据（Ch 52 - 55）
+    // =========================================================================
+    const NODE_DOCS = {
+      agent: {
+        title: "Enterprise Agent (FastAPI + LLM)",
+        chapter: "Ch 52 & 54",
+        badge: "b-indigo",
+        desc: [
+          "<strong>角色定位（Host 层）：</strong>用户直接交互的 AI 应用宿主，负责承载对话、管理大模型 Tool Calling 循环与展示结果。",
+          "<strong>解耦价值：</strong>不再硬编码 <code>query_order</code> 等业务函数，而是通过 MCP Client/Gateway 动态发现工具。"
+        ],
+        tags: ["Host", "FastAPI", "Tool Calling Loop", "max_rounds=8"],
+        codeTitle: "app/agent.py",
+        code: `tools = await gateway.discover_tools(role)
+llm = model.bind_tools([to_llm_tool(t) for t in tools])
+for _ in range(max_rounds):
+    resp = await llm.ainvoke(messages)
+    if not resp.tool_calls:
+        return resp.content`
+      },
+      router: {
+        title: "Intent Router（意图与工具路由）",
+        chapter: "Ch 54 & 55",
+        badge: "b-indigo",
+        desc: [
+          "<strong>核心职责：</strong>结合用户问题与当前角色<strong>可见的 MCP 工具列表</strong>，输出意图、<code>tool_full_name</code> 与参数。",
+          "<strong>安全边界：</strong>如果当前角色看不到 <code>refund_order</code>，Router 不会选择该工具。"
+        ],
+        tags: ["EnterpriseMCPIntent", "full_name", "server.tool"],
+        codeTitle: "app/enterprise_mcp_agent/intent_router.py",
+        code: `full_name = "order-mcp-server.query_order_status"
+return EnterpriseMCPToolSelection(
+    intent=EnterpriseMCPIntent.QUERY_ORDER,
+    tool_full_name=full_name if full_name in tool_names else None,
+    arguments={"order_id": self._extract_order_id(user_request)},
+)`
+      },
+      ctx: {
+        title: "Context Builder（三层结果治理）",
+        chapter: "Ch 54 & 55",
+        badge: "b-indigo",
+        desc: [
+          "<strong>核心原则：</strong>MCP Tool 原始 JSON 结果绝不直接裸返给用户。",
+          "<strong>三层拆分：</strong>① <code>raw result</code> 落审计日志；② <code>context</code> 喂给模型；③ <code>final_answer</code> 输出自然语言回复。"
+        ],
+        tags: ["raw_result", "context", "final_answer"],
+        codeTitle: "app/enterprise_mcp_agent/context_builder.py",
+        code: `# 将结构化订单 JSON 转为自然语言回复
+return (
+    f"订单 {data['order_id']} 当前状态：{data['status']}\\n"
+    f"物流信息：{data['logistics']}\\n金额：{data['amount']}"
+)`
+      },
+      desktop: {
+        title: "Claude Desktop / Cursor（多 Host 复用）",
+        chapter: "Ch 52",
+        badge: "b-indigo",
+        desc: [
+          "<strong>跨 Host 复用：</strong>企业只需开发一次 MCP Server，即可同时接入自研 Agent 平台、Cursor、Claude Desktop 等所有兼容 MCP 的 Host。"
+        ],
+        tags: ["Cross-Host", "USB-C 生态", "零重复适配"],
+        codeTitle: "mcp_client_config.json",
+        code: `{
+  "mcpServers": {
+    "enterprise-order": {
+      "url": "http://127.0.0.1:8001/mcp"
+    }
+  }
+}`
+      },
+      gateway: {
+        title: "MCP Gateway（企业级治理网关）",
+        chapter: "Ch 55 核心",
+        badge: "b-amber",
+        desc: [
+          "<strong>定位：</strong>非 MCP 协议强制角色，但却是企业落地的<strong>核心治理层</strong>。",
+          "<strong>四大核心能力：</strong>① 多 Domain Server 注册与 <code>server.tool</code> 命名空间聚合；② RBAC 角色过滤；③ 高风险操作 HITL 审批门禁；④ 全链路 Audit Trace。"
+        ],
+        tags: ["Server Registry", "RBAC Filter", "HITL Approval", "Audit Trace"],
+        codeTitle: "app/enterprise_mcp_agent/gateway.py",
+        code: `if role not in tool.required_roles:
+    return EnterpriseMCPToolResult(success=False, error_message="permission_denied")
+if tool.risk_level == MCPRiskLevel.HIGH and not confirmed:
+    return EnterpriseMCPToolResult(success=False, error_message="waiting_approval")`
+      },
+      client: {
+        title: "Official MCP Client（JSON-RPC 2.0）",
+        chapter: "Ch 54",
+        badge: "b-cyan",
+        desc: [
+          "<strong>协议连接器：</strong>负责初始化会话、执行 <code>tools/list</code>、<code>tools/call</code>、<code>resources/read</code>、<code>prompts/get</code>。",
+          "<strong>双传输模式：</strong>本地工具走 <code>stdio</code> 子进程管道，远程企业服务走 <code>Streamable HTTP (/mcp)</code>。"
+        ],
+        tags: ["JSON-RPC 2.0", "stdio", "Streamable HTTP", "mcp.Client"],
+        codeTitle: "mcp_client_example.py",
+        code: `from mcp import Client
+async with Client("http://127.0.0.1:8001/mcp") as client:
+    tools = await client.list_tools()
+    result = await client.call_tool("get_order_status", {"order_id": "10001"})`
+      },
+      order_srv: {
+        title: "order-mcp-server（订单域 Server）",
+        chapter: "Ch 53 & 55",
+        badge: "b-emerald",
+        desc: [
+          "<strong>按业务域拆分：</strong>避免单 Server 塞入 200 个工具导致模型选错。",
+          "<strong>暴露能力：</strong>Tools (<code>query_order_status</code> [LOW], <code>refund_order</code> [HIGH]) + Resource (<code>order://{order_id}</code>)。"
+        ],
+        tags: ["query_order_status", "refund_order (HIGH)", "order://{order_id}"],
+        codeTitle: "app/servers/order_server.py",
+        code: `@mcp.tool(title="发起订单退款")
+def refund_order(order_id: str, reason: str) -> dict:
+    """高风险写操作，必须经过角色校验与人工确认。"""
+    return order_system.refund_order(order_id, reason)`
+      },
+      crm_srv: {
+        title: "crm-mcp-server（客户域 Server）",
+        chapter: "Ch 53 & 55",
+        badge: "b-emerald",
+        desc: [
+          "<strong>暴露能力：</strong>Tool <code>query_customer_profile(mobile)</code>，风险等级 <code>MEDIUM</code>，包含客户 VIP 等级、标签与近期订单。",
+          "<strong>安全注意：</strong>客户手机号与画像属于敏感信息，需按租户与角色脱敏返回。"
+        ],
+        tags: ["query_customer_profile", "MEDIUM RISK", "脱敏与 ACL"],
+        codeTitle: "app/servers/crm_server.py",
+        code: `@mcp.tool(title="查询客户信息")
+def query_customer_profile(mobile: str) -> dict:
+    """根据手机号查询客户等级、标签和近期订单。"""
+    return crm_system.query_customer(mobile)`
+      },
+      kb_srv: {
+        title: "kb-mcp-server（知识库域 Server）",
+        chapter: "Ch 53 & 55",
+        badge: "b-emerald",
+        desc: [
+          "<strong>MCP + RAG 典范：</strong>同时暴露三大原语——Tool (<code>search_policy</code>)、Resources (<code>policy://refund</code>, <code>policy://logistics</code>) 与 Prompts (<code>customer_service_reply</code>, <code>refund_review</code>)。"
+        ],
+        tags: ["search_policy", "policy://refund", "customer_service_reply"],
+        codeTitle: "app/servers/kb_server.py",
+        code: `@mcp.resource("policy://refund")
+def refund_policy() -> str:
+    return kb_system.read_policy("refund")
+
+@mcp.prompt(title="客服回复模板")
+def customer_service_reply(question: str, context: str) -> str: ...`
+      },
+      order_api: {
+        title: "Order API（企业订单业务系统）",
+        chapter: "Ch 54 补充",
+        badge: "b-cyan",
+        desc: [
+          "<strong>MCP ≠ API：</strong>MCP Server 底层通过 <code>httpx.AsyncClient</code> 调用企业已有 REST API（如 Java Spring Boot / FastAPI），不重写业务系统。"
+        ],
+        tags: ["GET /api/orders/{id}", "httpx", "REST API"],
+        codeTitle: "enterprise_api.py",
+        code: `@app.get("/api/orders/{order_id}")
+def get_order(order_id: str):
+    return ORDERS[order_id]`
+      },
+      crm_api: {
+        title: "CRM API（企业客户系统）",
+        chapter: "Ch 54 补充",
+        badge: "b-cyan",
+        desc: ["提供员工档案、客户画像、部门预算等企业内部 REST 接口，由 MCP Server 统一适配与鉴权。"],
+        tags: ["CRM REST", "员工/客户数据"],
+        codeTitle: "enterprise_api.py",
+        code: `@app.get("/api/employees/{employee_id}")
+def get_employee(employee_id: str): ...`
+      },
+      kb_rag: {
+        title: "Knowledge Base（企业知识库 RAG）",
+        chapter: "Ch 52 & 55",
+        badge: "b-cyan",
+        desc: ["底层可为 pgvector / Qdrant / ES 混合检索。通过 MCP 包装后，上层 Agent 无需关心向量库实现细节。"],
+        tags: ["RAG", "pgvector", "政策文档"],
+        codeTitle: "mock_systems.py",
+        code: `def search_policy(self, query: str) -> list[dict]:
+    # 生产环境替换为混合检索 + Rerank
+    return matched_policies`
+      },
+      pg_audit: {
+        title: "PostgreSQL 治理与审计库",
+        chapter: "Ch 55",
+        badge: "b-amber",
+        desc: [
+          "<strong>5 张核心表：</strong><code>enterprise_mcp_servers</code>、<code>tools</code>、<code>resources</code>、<code>approvals</code>、<code>tool_call_traces</code>，实现全链路可观测与合规审计。"
+        ],
+        tags: ["approvals", "tool_call_traces", "PostgreSQL"],
+        codeTitle: "schema.sql",
+        code: `CREATE TABLE enterprise_mcp_tool_call_traces (
+  trace_id VARCHAR(128) PRIMARY KEY,
+  tenant_id VARCHAR(128), user_id VARCHAR(128),
+  tool_full_name VARCHAR(255), confirmed BOOLEAN, success BOOLEAN
+);`
+      }
+    };
+
+    // =========================================================================
+    // 2. 原生 HTML5 Canvas 3D 渲染引擎
+    // =========================================================================
+    const canvas = document.getElementById("canvas3d");
+    const ctx = canvas.getContext("2d");
+
+    let W = 800, H = 600, DPR = Math.min(window.devicePixelRatio || 1, 2);
+    function resizeCanvas() {
+      const rect = canvas.parentElement.getBoundingClientRect();
+      W = rect.width;
+      H = rect.height;
+      canvas.width = Math.round(W * DPR);
+      canvas.height = Math.round(H * DPR);
+      ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    }
+    window.addEventListener("resize", resizeCanvas);
+    resizeCanvas();
+
+    // 轨道相机状态
+    const cam = {
+      yaw: 0.42, pitch: 0.34, dist: 760,
+      tYaw: 0.42, tPitch: 0.34, tDist: 760,
+      autoRotate: true
+    };
+
+    // 全局场景状态
+    let activeScene = 1;
+    let transportMode = "http"; // "http" | "stdio"
+    let nmMode = "nm"; // "nm" | "mcp"
+    let currentRole = "customer_service"; // "sales" | "customer_service" | "admin"
+    let selectedNodeId = "gateway";
+    let hoveredNodeId = null;
+
+    // 动画粒子与高亮状态
+    let packets = [];
+    let nodeAlerts = {}; // { nodeId: { color, until } }
+    let projectedHits = [];
+
+    // 3D -> 2D 透视投影
+    function project(x, y, z) {
+      const cy = Math.cos(cam.yaw), sy = Math.sin(cam.yaw);
+      const cp = Math.cos(cam.pitch), sp = Math.sin(cam.pitch);
+      // Y 轴旋转
+      const rx = x * cy - z * sy;
+      const rz1 = x * sy + z * cy;
+      // X 轴旋转
+      const ry = y * cp - rz1 * sp;
+      const rz = y * sp + rz1 * cp;
+
+      const fov = 720;
+      const depth = cam.dist + rz;
+      if (depth < 60) return null;
+      const scale = fov / depth;
+      return {
+        x: W * 0.5 + rx * scale,
+        y: H * 0.52 - ry * scale,
+        z: depth,
+        scale
+      };
+    }
+
+    // 绘制 3D 立方体（Painter's Algorithm 6面着色）
+    function drawBox3D(node, time) {
+      const { x, y, z, w, h, d, color, label, sub, dim, warn } = node;
+      const hw = w / 2, hh = h / 2, hd = d / 2;
+      const verts = [
+        [x - hw, y - hh, z - hd], [x + hw, y - hh, z - hd],
+        [x + hw, y + hh, z - hd], [x - hw, y + hh, z - hd],
+        [x - hw, y - hh, z + hd], [x + hw, y - hh, z + hd],
+        [x + hw, y + hh, z + hd], [x - hw, y + hh, z + hd]
+      ];
+      const pts = verts.map(v => project(v[0], v[1], v[2]));
+      if (pts.some(p => !p)) return null;
+
+      const alertInfo = nodeAlerts[node.id];
+      const isAlert = alertInfo && time < alertInfo.until;
+      const isSel = selectedNodeId === node.id;
+      const isHov = hoveredNodeId === node.id;
+      const activeColor = isAlert ? alertInfo.color : color;
+      const alphaMul = dim ? 0.22 : 1.0;
+
+      const faces = [
+        { idx: [0, 1, 2, 3], shade: 0.72 }, // back
+        { idx: [4, 5, 6, 7], shade: 0.95 }, // front
+        { idx: [0, 4, 7, 3], shade: 0.62 }, // left
+        { idx: [1, 5, 6, 2], shade: 0.80 }, // right
+        { idx: [3, 2, 6, 7], shade: 1.15 }, // top
+        { idx: [0, 1, 5, 4], shade: 0.45 }  // bottom
+      ].map(f => ({
+        ...f,
+        avgZ: f.idx.reduce((s, i) => s + pts[i].z, 0) / 4
+      })).sort((a, b) => b.avgZ - a.avgZ);
+
+      ctx.save();
+      if (isSel || isHov || isAlert || warn) {
+        ctx.shadowColor = warn ? "#f59e0b" : activeColor;
+        ctx.shadowBlur = isAlert ? 26 : (isSel ? 20 : 12);
+      }
+
+      faces.forEach(f => {
+        ctx.beginPath();
+        f.idx.forEach((vi, k) => {
+          if (k === 0) ctx.moveTo(pts[vi].x, pts[vi].y);
+          else ctx.lineTo(pts[vi].x, pts[vi].y);
+        });
+        ctx.closePath();
+        ctx.fillStyle = hexToRgba(activeColor, (0.18 + 0.16 * f.shade) * alphaMul);
+        ctx.fill();
+        ctx.lineWidth = (isSel || isAlert || warn) ? 1.8 : 1.0;
+        ctx.strokeStyle = hexToRgba(warn ? "#fbbf24" : activeColor, (isSel || isHov ? 0.98 : 0.65) * alphaMul);
+        ctx.stroke();
+      });
+      ctx.restore();
+
+      // 计算 2D 包围盒用于点击检测 & 标签定位
+      let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+      pts.forEach(p => {
+        if (p.x < minX) minX = p.x;
+        if (p.x > maxX) maxX = p.x;
+        if (p.y < minY) minY = p.y;
+        if (p.y > maxY) maxY = p.y;
+      });
+      const center = project(x, y + hh + 12, z);
+      return { node, minX, maxX, minY, maxY, cx: (minX + maxX) / 2, cy: center ? center.y : minY - 8, z: pts[4].z, activeColor, alphaMul };
+    }
+
+    function drawLabel(hit) {
+      const { node, cx, cy, activeColor, alphaMul } = hit;
+      const text = node.label;
+      ctx.save();
+      ctx.globalAlpha = Math.max(0.35, alphaMul);
+      ctx.font = "600 11.5px -apple-system, BlinkMacSystemFont, PingFang SC, sans-serif";
+      const tw = ctx.measureText(text).width;
+      const pw = tw + 14, ph = 20;
+      const lx = cx - pw / 2, ly = cy - ph / 2;
+
+      ctx.fillStyle = "rgba(2, 6, 23, 0.84)";
+      ctx.strokeStyle = hexToRgba(node.warn ? "#f59e0b" : activeColor, selectedNodeId === node.id ? 0.95 : 0.45);
+      ctx.lineWidth = 1;
+      roundRect(ctx, lx, ly, pw, ph, 6);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = node.dim ? "#94a3b8" : "#f8fafc";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(text, cx, cy + 0.5);
+      ctx.restore();
+    }
+
+    function roundRect(c, x, y, w, h, r) {
+      c.beginPath();
+      c.moveTo(x + r, y);
+      c.arcTo(x + w, y, x + w, y + h, r);
+      c.arcTo(x + w, y + h, x, y + h, r);
+      c.arcTo(x, y + h, x, y, r);
+      c.arcTo(x, y, x + w, y, r);
+      c.closePath();
+    }
+
+    function hexToRgba(hex, a) {
+      const h = hex.replace("#", "");
+      const r = parseInt(h.substring(0, 2), 16);
+      const g = parseInt(h.substring(2, 4), 16);
+      const b = parseInt(h.substring(4, 6), 16);
+      return `rgba(${r},${g},${b},${a})`;
+    }
+
+    // 绘制 3D 底座网格
+    function drawGrid(yLevel) {
+      ctx.save();
+      ctx.lineWidth = 1;
+      ctx.strokeStyle = "rgba(56, 189, 248, 0.08)";
+      const size = 340, step = 68;
+      for (let i = -size; i <= size; i += step) {
+        const p1 = project(i, yLevel, -size), p2 = project(i, yLevel, size);
+        const p3 = project(-size, yLevel, i), p4 = project(size, yLevel, i);
+        if (p1 && p2) { ctx.beginPath(); ctx.moveTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y); ctx.stroke(); }
+        if (p3 && p4) { ctx.beginPath(); ctx.moveTo(p3.x, p3.y); ctx.lineTo(p4.x, p4.y); ctx.stroke(); }
+      }
+      ctx.restore();
+    }
+
+    // 绘制 3D 透明分层平面
+    function drawLayerPlane(y, w, d, color, title) {
+      const hw = w / 2, hd = d / 2;
+      const pts = [
+        project(-hw, y, -hd), project(hw, y, -hd),
+        project(hw, y, hd), project(-hw, y, hd)
+      ];
+      if (pts.some(p => !p)) return;
+      ctx.save();
+      ctx.beginPath();
+      pts.forEach((p, i) => i === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y));
+      ctx.closePath();
+      ctx.fillStyle = hexToRgba(color, 0.045);
+      ctx.fill();
+      ctx.strokeStyle = hexToRgba(color, 0.22);
+      ctx.lineWidth = 1;
+      ctx.setLineDash([4, 4]);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // 层级左侧角标
+      ctx.font = "700 10.5px -apple-system, sans-serif";
+      ctx.fillStyle = hexToRgba(color, 0.78);
+      ctx.fillText(title, pts[3].x + 8, pts[3].y - 6);
+      ctx.restore();
+    }
+
+    // 绘制 3D 连线
+    function drawEdge3D(a, b, color, dashed = false, alpha = 0.45) {
+      const p1 = project(a.x, a.y, a.z), p2 = project(b.x, b.y, b.z);
+      if (!p1 || !p2) return;
+      ctx.save();
+      ctx.beginPath();
+      ctx.moveTo(p1.x, p1.y);
+      ctx.lineTo(p2.x, p2.y);
+      ctx.strokeStyle = hexToRgba(color, alpha);
+      ctx.lineWidth = dashed ? 1.8 : 1.35;
+      if (dashed) ctx.setLineDash([6, 4]);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // =========================================================================
+    // 3. 三大 3D 场景拓扑定义
+    // =========================================================================
+    function getScene1Data() {
+      const nodes = [
+        // L1 Host & Agent
+        { id: "agent", label: "Enterprise Agent", x: -130, y: 175, z: 0, w: 96, h: 32, d: 52, color: "#6366f1" },
+        { id: "router", label: "Intent Router", x: -10, y: 175, z: -55, w: 78, h: 28, d: 46, color: "#818cf8" },
+        { id: "ctx", label: "Context Builder", x: 100, y: 175, z: -45, w: 84, h: 28, d: 46, color: "#818cf8" },
+        { id: "desktop", label: "Cursor / Claude", x: 155, y: 175, z: 50, w: 86, h: 28, d: 46, color: "#a855f7" },
+        // L2 Gateway
+        { id: "gateway", label: "MCP Gateway (RBAC · HITL · Trace)", x: 0, y: 82, z: 0, w: 180, h: 36, d: 72, color: "#f59e0b" },
+        // L3 Client
+        { id: "client", label: transportMode === "http" ? "MCP Client (Streamable HTTP)" : "MCP Client (stdio 管道)", x: 0, y: -6, z: 0, w: 146, h: 30, d: 56, color: "#22d3ee" },
+        // L4 Domain MCP Servers
+        { id: "order_srv", label: "order-mcp-server [Tools/Res]", x: -165, y: -96, z: 20, w: 104, h: 34, d: 58, color: "#10b981" },
+        { id: "crm_srv", label: "crm-mcp-server [Tools]", x: 0, y: -96, z: -35, w: 100, h: 34, d: 58, color: "#10b981" },
+        { id: "kb_srv", label: "kb-mcp-server [T / R / P]", x: 165, y: -96, z: 20, w: 104, h: 34, d: 58, color: "#10b981" },
+        // L5 Enterprise Systems
+        { id: "order_api", label: "Order API", x: -185, y: -186, z: 25, w: 78, h: 28, d: 48, color: "#38bdf8" },
+        { id: "crm_api", label: "CRM API", x: -55, y: -186, z: -35, w: 74, h: 28, d: 48, color: "#38bdf8" },
+        { id: "kb_rag", label: "Knowledge RAG", x: 80, y: -186, z: 25, w: 86, h: 28, d: 48, color: "#38bdf8" },
+        { id: "pg_audit", label: "PostgreSQL 审计库", x: 195, y: -186, z: -35, w: 94, h: 28, d: 48, color: "#f59e0b" }
+      ];
+      const map = Object.fromEntries(nodes.map(n => [n.id, n]));
+      const isStdio = transportMode === "stdio";
+      const edges = [
+        ["agent", "router", "#818cf8", false], ["agent", "ctx", "#818cf8", false],
+        ["agent", "gateway", "#6366f1", false], ["desktop", "gateway", "#a855f7", true],
+        ["gateway", "client", "#f59e0b", false], ["gateway", "pg_audit", "#f59e0b", true],
+        ["client", "order_srv", isStdio ? "#34d399" : "#22d3ee", isStdio],
+        ["client", "crm_srv", isStdio ? "#34d399" : "#22d3ee", isStdio],
+        ["client", "kb_srv", isStdio ? "#34d399" : "#22d3ee", isStdio],
+        ["order_srv", "order_api", "#38bdf8", false],
+        ["crm_srv", "crm_api", "#38bdf8", false],
+        ["kb_srv", "kb_rag", "#38bdf8", false]
+      ];
+      const planes = [
+        { y: 158, w: 450, d: 190, color: "#6366f1", title: "L1 · Host & Agent 层" },
+        { y: 62, w: 360, d: 160, color: "#f59e0b", title: "L2 · MCP Gateway 治理层" },
+        { y: -24, w: 320, d: 140, color: "#22d3ee", title: "L3 · MCP Client 协议层" },
+        { y: -115, w: 460, d: 190, color: "#10b981", title: "L4 · Domain MCP Servers" },
+        { y: -202, w: 490, d: 200, color: "#38bdf8", title: "L5 · 企业业务系统与审计库" }
+      ];
+      return { nodes, map, edges, planes };
+    }
+
+    function getScene2Data() {
+      const apps = ["ChatGPT", "Claude", "Cursor", "LangGraph", "DeepAgents"];
+      const syss = ["订单系统", "CRM 系统", "企业知识库", "GitLab", "数据库"];
+      const nodes = [];
+      apps.forEach((name, i) => {
+        nodes.push({ id: `app_${i}`, docId: "desktop", label: name, x: -210, y: 120 - i * 60, z: (i % 2 ? 35 : -35), w: 86, h: 28, d: 44, color: "#6366f1" });
+      });
+      syss.forEach((name, i) => {
+        nodes.push({ id: `sys_${i}`, docId: "order_api", label: name, x: 210, y: 120 - i * 60, z: (i % 2 ? -35 : 35), w: 86, h: 28, d: 44, color: "#10b981" });
+      });
+      const edges = [];
+      if (nmMode === "mcp") {
+        nodes.push({ id: "mcp_bus", docId: "client", label: "MCP Protocol Bus (JSON-RPC 2.0)", x: 0, y: 0, z: 0, w: 72, h: 260, d: 64, color: "#22d3ee" });
+        for (let i = 0; i < 5; i++) {
+          edges.push([`app_${i}`, "mcp_bus", "#22d3ee", false]);
+          edges.push(["mcp_bus", `sys_${i}`, "#22d3ee", false]);
+        }
+      } else {
+        for (let i = 0; i < 5; i++) {
+          for (let j = 0; j < 5; j++) {
+            edges.push([`app_${i}`, `sys_${j}`, (i + j) % 2 ? "#f43f5e" : "#f59e0b", false]);
+          }
+        }
+      }
+      const map = Object.fromEntries(nodes.map(n => [n.id, n]));
+      return { nodes, map, edges, planes: [] };
+    }
+
+    function getScene3Data() {
+      const canRefund = currentRole === "admin";
+      const canPolicyRes = currentRole !== "sales";
+      const nodes = [
+        // 中心角色枢纽
+        { id: "role_hub", docId: "gateway", label: `Role: ${currentRole}`, x: 0, y: 135, z: 0, w: 140, h: 34, d: 60, color: "#f59e0b" },
+        // 三大原语控制主体环
+        { id: "p_tools", docId: "order_srv", label: "Tools (Model-controlled)", x: -175, y: 20, z: 75, w: 126, h: 30, d: 52, color: "#10b981" },
+        { id: "p_res", docId: "kb_srv", label: "Resources (App-controlled)", x: 175, y: 20, z: 75, w: 132, h: 30, d: 52, color: "#22d3ee" },
+        { id: "p_prm", docId: "kb_srv", label: "Prompts (User-controlled)", x: 0, y: 20, z: -150, w: 132, h: 30, d: 52, color: "#a855f7" },
+        // Tools 子节点
+        { id: "t_order", docId: "order_srv", label: "query_order_status", x: -235, y: -90, z: 120, w: 102, h: 26, d: 42, color: "#10b981", dim: false },
+        { id: "t_policy", docId: "kb_srv", label: "search_policy", x: -115, y: -90, z: 145, w: 88, h: 26, d: 42, color: "#10b981", dim: false },
+        { id: "t_crm", docId: "crm_srv", label: "query_customer_profile", x: -215, y: -145, z: 25, w: 112, h: 26, d: 42, color: "#10b981", dim: false },
+        { id: "t_refund", docId: "order_srv", label: "refund_order [HIGH]", x: -95, y: -145, z: 45, w: 108, h: 28, d: 46, color: "#f43f5e", dim: !canRefund, warn: canRefund },
+        // Resources 子节点
+        { id: "r_refund", docId: "kb_srv", label: "policy://refund", x: 125, y: -95, z: 130, w: 94, h: 26, d: 42, color: "#22d3ee", dim: !canPolicyRes },
+        { id: "r_logi", docId: "kb_srv", label: "policy://logistics", x: 230, y: -95, z: 85, w: 98, h: 26, d: 42, color: "#22d3ee", dim: !canPolicyRes },
+        { id: "r_order", docId: "order_srv", label: "order://{order_id}", x: 170, y: -145, z: 20, w: 98, h: 26, d: 42, color: "#22d3ee", dim: false },
+        // Prompts 子节点
+        { id: "pr_cs", docId: "kb_srv", label: "customer_service_reply", x: -75, y: -95, z: -165, w: 112, h: 26, d: 42, color: "#a855f7", dim: false },
+        { id: "pr_ref", docId: "kb_srv", label: "refund_review", x: 75, y: -95, z: -165, w: 92, h: 26, d: 42, color: "#a855f7", dim: !canRefund }
+      ];
+      const map = Object.fromEntries(nodes.map(n => [n.id, n]));
+      const edges = [
+        ["role_hub", "p_tools", "#10b981", false], ["role_hub", "p_res", "#22d3ee", false], ["role_hub", "p_prm", "#a855f7", false],
+        ["p_tools", "t_order", "#10b981", false], ["p_tools", "t_policy", "#10b981", false],
+        ["p_tools", "t_crm", "#10b981", false], ["p_tools", "t_refund", canRefund ? "#f59e0b" : "#475569", !canRefund],
+        ["p_res", "r_refund", "#22d3ee", !canPolicyRes], ["p_res", "r_logi", "#22d3ee", !canPolicyRes], ["p_res", "r_order", "#22d3ee", false],
+        ["p_prm", "pr_cs", "#a855f7", false], ["p_prm", "pr_ref", "#a855f7", !canRefund]
+      ];
+      return { nodes, map, edges, planes: [] };
+    }
+
+    // 主渲染循环
+    function render(time) {
+      if (cam.autoRotate && !isDragging) {
+        cam.tYaw += 0.0022;
+      }
+      cam.yaw += (cam.tYaw - cam.yaw) * 0.1;
+      cam.pitch += (cam.tPitch - cam.pitch) * 0.1;
+      cam.dist += (cam.tDist - cam.dist) * 0.1;
+
+      ctx.clearRect(0, 0, W, H);
+      drawGrid(activeScene === 1 ? -225 : -190);
+
+      const scene = activeScene === 1 ? getScene1Data() : (activeScene === 2 ? getScene2Data() : getScene3Data());
+
+      // 绘制透明层级平面
+      scene.planes.forEach(pl => drawLayerPlane(pl.y, pl.w, pl.d, pl.color, pl.title));
+
+      // 绘制连线
+      scene.edges.forEach(([aId, bId, col, dashed]) => {
+        if (scene.map[aId] && scene.map[bId]) {
+          drawEdge3D(scene.map[aId], scene.map[bId], col, dashed, activeScene === 2 && nmMode === "nm" ? 0.34 : 0.52);
+        }
+      });
+
+      // 按深度排序绘制 3D 节点
+      const sortedNodes = scene.nodes.map(n => {
+        const p = project(n.x, n.y, n.z);
+        return { n, depth: p ? p.z : 9999 };
+      }).sort((a, b) => b.depth - a.depth);
+
+      projectedHits = [];
+      sortedNodes.forEach(({ n }) => {
+        const hit = drawBox3D(n, time);
+        if (hit) projectedHits.push(hit);
+      });
+
+      // 绘制飞行中的发光数据包
+      packets = packets.filter(pk => {
+        const elapsed = time - pk.start;
+        if (elapsed < 0) return true;
+        const t = elapsed / pk.dur;
+        if (t >= 1) {
+          if (pk.onArrive) pk.onArrive();
+          return false;
+        }
+        const a = scene.map[pk.from], b = scene.map[pk.to];
+        if (!a || !b) return false;
+        const px = a.x + (b.x - a.x) * t;
+        const py = a.y + (b.y - a.y) * t;
+        const pz = a.z + (b.z - a.z) * t;
+        const pt = project(px, py, pz);
+        if (pt) {
+          ctx.save();
+          ctx.shadowColor = pk.color;
+          ctx.shadowBlur = 18;
+          ctx.fillStyle = "#ffffff";
+          ctx.beginPath();
+          ctx.arc(pt.x, pt.y, 5.5, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = pk.color;
+          ctx.lineWidth = 3;
+          ctx.stroke();
+          ctx.restore();
+        }
+        return true;
+      });
+
+      // 最后绘制清晰文字标签（避免被盒子遮挡）
+      projectedHits.forEach(drawLabel);
+
+      requestAnimationFrame(render);
+    }
+
+    // =========================================================================
+    // 4. 鼠标/触摸轨道交互与节点命中检测
+    // =========================================================================
+    let isDragging = false, dragMoved = false, lastX = 0, lastY = 0;
+
+    function hitTest(mx, my) {
+      for (let i = projectedHits.length - 1; i >= 0; i--) {
+        const h = projectedHits[i];
+        if (mx >= h.minX - 6 && mx <= h.maxX + 6 && my >= h.minY - 14 && my <= h.maxY + 6) {
+          return h.node;
+        }
+      }
+      return null;
+    }
+
+    canvas.addEventListener("mousedown", e => {
+      isDragging = true; dragMoved = false;
+      lastX = e.clientX; lastY = e.clientY;
+    });
+    window.addEventListener("mousemove", e => {
+      const rect = canvas.getBoundingClientRect();
+      const mx = e.clientX - rect.left, my = e.clientY - rect.top;
+      if (isDragging) {
+        const dx = e.clientX - lastX, dy = e.clientY - lastY;
+        if (Math.abs(dx) + Math.abs(dy) > 3) dragMoved = true;
+        cam.tYaw -= dx * 0.0065;
+        cam.tPitch = Math.max(-1.1, Math.min(1.25, cam.tPitch + dy * 0.0055));
+        lastX = e.clientX; lastY = e.clientY;
+      } else if (mx >= 0 && mx <= W && my >= 0 && my <= H) {
+        const hit = hitTest(mx, my);
+        hoveredNodeId = hit ? hit.id : null;
+        canvas.style.cursor = hit ? "pointer" : "grab";
+      }
+    });
+    window.addEventListener("mouseup", e => {
+      if (isDragging && !dragMoved) {
+        const rect = canvas.getBoundingClientRect();
+        const hit = hitTest(e.clientX - rect.left, e.clientY - rect.top);
+        if (hit) {
+          selectedNodeId = hit.id;
+          showNodeDoc(hit.docId || hit.id);
+          switchTab("inspect");
+        }
+      }
+      isDragging = false;
+    });
+    canvas.addEventListener("wheel", e => {
+      e.preventDefault();
+      cam.tDist = Math.max(420, Math.min(1200, cam.tDist + e.deltaY * 0.55));
+    }, { passive: false });
+
+    // =========================================================================
+    // 5. UI 控制器：场景切换、相机预设、检查器渲染、链路仿真
+    // =========================================================================
+    function showNodeDoc(docKey) {
+      const d = NODE_DOCS[docKey] || NODE_DOCS.gateway;
+      document.getElementById("ndTitle").textContent = d.title;
+      const ch = document.getElementById("ndChapter");
+      ch.textContent = d.chapter;
+      ch.className = `badge ${d.badge}`;
+      document.getElementById("ndBody").innerHTML = d.desc.map(p => `<div>${p}</div>`).join("");
+      document.getElementById("ndTags").innerHTML = d.tags.map(t => `<span class="chip">${t}</span>`).join("");
+      document.getElementById("ndCodeTitle").textContent = d.codeTitle;
+      document.getElementById("ndCodeBody").textContent = d.code;
+    }
+
+    function switchTab(tabId) {
+      document.querySelectorAll(".tab-btn").forEach(b => b.classList.toggle("active", b.dataset.tab === tabId));
+      document.querySelectorAll(".tab-pane").forEach(p => p.classList.toggle("active", p.id === `tab-${tabId}`));
+    }
+    document.querySelectorAll(".tab-btn").forEach(b => b.addEventListener("click", () => switchTab(b.dataset.tab)));
+
+    const SCENE_SUMMARIES = {
+      1: "<strong>五层企业架构（Ch 52–55）：</strong>Host 负责交互与模型决策，MCP Gateway 统一做 RBAC 权限与 HITL 审批，Client 通过 JSON-RPC 连接拆分后的业务域 MCP Server。",
+      2: "<strong>N×M vs N+M（Ch 52）：</strong>没有 MCP 时每个 AI 应用都要为每个业务系统写一遍适配；接入 MCP 标准协议总线后，接入成本从 N×M 降至 N+M。",
+      3: "<strong>三大原语与 RBAC 矩阵（Ch 53 & 55）：</strong>Tools 由模型触发、Resources 由应用读取、Prompts 由用户选择；Gateway 在 list_tools 阶段按角色动态过滤可见能力。"
+    };
+
+    function switchScene(num) {
+      activeScene = num;
+      packets = [];
+      document.querySelectorAll(".scene-btn").forEach(b => b.classList.toggle("active", Number(b.dataset.scene) === num));
+      document.getElementById("hudScene1").style.display = num === 1 ? "flex" : "none";
+      document.getElementById("hudScene2").style.display = num === 2 ? "flex" : "none";
+      document.getElementById("hudScene3").style.display = num === 3 ? "flex" : "none";
+      document.getElementById("hudSummary").innerHTML = SCENE_SUMMARIES[num];
+    }
+    document.querySelectorAll(".scene-btn").forEach(b => b.addEventListener("click", () => switchScene(Number(b.dataset.scene))));
+
+    // 相机预设
+    document.getElementById("btnViewOrbit").onclick = () => { cam.tYaw = 0.42; cam.tPitch = 0.34; cam.tDist = 760; };
+    document.getElementById("btnViewTop").onclick = () => { cam.tPitch = 1.18; cam.tDist = 820; };
+    document.getElementById("btnViewReset").onclick = () => { cam.tYaw = 0.42; cam.tPitch = 0.34; cam.tDist = 760; };
+    const btnAuto = document.getElementById("btnAutoRotate");
+    btnAuto.onclick = () => {
+      cam.autoRotate = !cam.autoRotate;
+      btnAuto.textContent = `自动旋转: ${cam.autoRotate ? "开" : "关"}`;
+      btnAuto.classList.toggle("active", cam.autoRotate);
+    };
+
+    // 场景 1 Transport 切换
+    document.getElementById("btnTransHttp").onclick = function () {
+      transportMode = "http";
+      this.classList.add("active");
+      document.getElementById("btnTransStdio").classList.remove("active");
+      document.getElementById("s1StatusBadge").textContent = "JSON-RPC 2.0 · 远程多用户服务模式 (/mcp)";
+    };
+    document.getElementById("btnTransStdio").onclick = function () {
+      transportMode = "stdio";
+      this.classList.add("active");
+      document.getElementById("btnTransHttp").classList.remove("active");
+      document.getElementById("s1StatusBadge").textContent = "JSON-RPC 2.0 · 本地子进程 stdin/stdout 管道";
+    };
+
+    // 场景 2 N×M vs N+M 切换
+    document.getElementById("btnModeNM").onclick = function () {
+      nmMode = "nm";
+      this.classList.add("active");
+      document.getElementById("btnModeMCP").classList.remove("active");
+      const b = document.getElementById("s2FormulaBadge");
+      b.className = "formula-badge danger";
+      b.textContent = "维护成本：5 × 5 = 25 套私有适配代码";
+    };
+    document.getElementById("btnModeMCP").onclick = function () {
+      nmMode = "mcp";
+      this.classList.add("active");
+      document.getElementById("btnModeNM").classList.remove("active");
+      const b = document.getElementById("s2FormulaBadge");
+      b.className = "formula-badge";
+      b.textContent = "标准插头：5 + 5 = 10 次标准协议接入";
+    };
+
+    // 场景 3 角色切换
+    const ROLE_BADGES = {
+      sales: "sales 可见：3 个只读工具（refund_order / policy 资源已隐藏）",
+      customer_service: "customer_service 可见：3 工具 + 3 资源（高风险退款已隐藏）",
+      admin: "admin 可见：全部 4 工具（⚠️ refund_order 需 confirmed=True）"
+    };
+    document.querySelectorAll("[data-role]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        currentRole = btn.dataset.role;
+        document.querySelectorAll("[data-role]").forEach(x => x.classList.toggle("active", x === btn));
+        document.getElementById("s3RoleBadge").textContent = ROLE_BADGES[currentRole];
+      });
+    });
+
+    // =========================================================================
+    // 6. 链路模拟引擎（4 大实战场景 + HITL 人工审批）
+    // =========================================================================
+    const traceBox = document.getElementById("traceBox");
+    const approvalBox = document.getElementById("approvalBox");
+
+    function addTrace(msg, cls = "") {
+      const div = document.createElement("div");
+      div.className = `trace-line ${cls}`;
+      const ts = new Date().toTimeString().slice(0, 8);
+      div.innerHTML = `<span style="color:#64748b">[${ts}]</span> ${msg}`;
+      traceBox.appendChild(div);
+      traceBox.scrollTop = traceBox.scrollHeight;
+    }
+
+    function launchHopChain(hops) {
+      let delay = 0;
+      const now = performance.now();
+      hops.forEach(h => {
+        const dur = h.dur || 620;
+        packets.push({
+          from: h.from, to: h.to, color: h.color || "#22d3ee",
+          start: now + delay, dur,
+          onArrive: () => {
+            if (h.alert) nodeAlerts[h.to] = { color: h.alert, until: performance.now() + 2600 };
+            if (h.log) addTrace(h.log, h.cls || "");
+            if (h.done) h.done();
+          }
+        });
+        delay += dur + 80;
+      });
+    }
+
+    function runSimulation(type) {
+      if (activeScene !== 1) switchScene(1);
+      approvalBox.classList.remove("show");
+      packets = [];
+      nodeAlerts = {};
+
+      if (type === "order") {
+        addTrace("▶ 场景 1 启动：用户(customer_service) 提问「查询订单 10001」");
+        launchHopChain([
+          { from: "agent", to: "router", color: "#818cf8", log: "IntentRouter 识别意图：query_order → order-mcp-server.query_order_status" },
+          { from: "agent", to: "gateway", color: "#f59e0b", log: "Gateway RBAC 校验通过 (role=customer_service, risk=LOW)" },
+          { from: "gateway", to: "client", color: "#22d3ee", log: "MCP Client 发送 JSON-RPC tools/call (order_id=10001)" },
+          { from: "client", to: "order_srv", color: "#10b981", log: "order-mcp-server 收到请求，转发至企业订单系统" },
+          { from: "order_srv", to: "order_api", color: "#38bdf8", log: "Order API 返回：{status: shipped, logistics: 顺丰运输中}" },
+          { from: "order_api", to: "gateway", color: "#10b981", log: "结果回传并写入 PostgreSQL Audit Trace" },
+          { from: "gateway", to: "ctx", color: "#10b981", cls: "ok", log: "✅ ContextBuilder 生成自然语言回复并返还前端！" }
+        ]);
+      } else if (type === "policy") {
+        addTrace("▶ 场景 2 启动：用户(customer_service) 提问「订单未发货可以退款吗？」");
+        launchHopChain([
+          { from: "agent", to: "gateway", color: "#6366f1", log: "Gateway 路由至 kb-mcp-server（Tools + Resources + Prompts）" },
+          { from: "gateway", to: "client", color: "#22d3ee", log: "MCP Client 发起 search_policy + resources/read(policy://refund)" },
+          { from: "client", to: "kb_srv", color: "#10b981", log: "kb-mcp-server 命中规则并渲染 customer_service_reply Prompt" },
+          { from: "kb_srv", to: "kb_rag", color: "#38bdf8", log: "Knowledge RAG 返回《退款规则》：未发货可申请取消并退款" },
+          { from: "kb_srv", to: "ctx", color: "#22d3ee", cls: "ok", log: "✅ 结合标准客服话术模板生成最终回复！" }
+        ]);
+      } else if (type === "denied") {
+        addTrace("▶ 场景 3 启动：用户(sales) 尝试调用 refund_order", "warn");
+        launchHopChain([
+          { from: "agent", to: "gateway", color: "#f43f5e", alert: "#f43f5e", cls: "err", log: "⛔ Gateway 拦截！role=sales 无权调用 order-mcp-server.refund_order → permission_denied" },
+          { from: "gateway", to: "pg_audit", color: "#f43f5e", cls: "err", log: "📝 越权事件已记录至 PostgreSQL enterprise_mcp_tool_call_traces" }
+        ]);
+      } else if (type === "refund") {
+        addTrace("▶ 场景 4 启动：管理员(admin) 请求「帮订单 10003 发起退款」", "warn");
+        launchHopChain([
+          { from: "agent", to: "router", color: "#818cf8", log: "IntentRouter 选择高风险工具：order-mcp-server.refund_order" },
+          { from: "agent", to: "gateway", color: "#f59e0b", alert: "#f59e0b", cls: "warn",
+            log: "⏸️ Gateway 检测到 risk_level=HIGH 且 confirmed=False → 挂起 WAITING_APPROVAL！",
+            done: () => approvalBox.classList.add("show")
+          }
+        ]);
+      }
+    }
+
+    document.querySelectorAll(".sim-btn").forEach(b => b.addEventListener("click", () => runSimulation(b.dataset.sim)));
+
+    document.getElementById("btnApproveYes").onclick = () => {
+      approvalBox.classList.remove("show");
+      addTrace("✅ 管理员已确认审批 (approval_id=approval_a9f3c1, confirmed=True)，恢复执行！", "ok");
+      launchHopChain([
+        { from: "gateway", to: "client", color: "#10b981", log: "Gateway 放行，MCP Client 发起 tools/call(refund_order, confirmed=True)" },
+        { from: "client", to: "order_srv", color: "#10b981", log: "order-mcp-server 执行退款申请逻辑" },
+        { from: "order_srv", to: "order_api", color: "#38bdf8", log: "Order API 返回：{order_id: 10003, status: refund_requested}" },
+        { from: "gateway", to: "pg_audit", color: "#f59e0b", cls: "ok", log: "📝 审批记录与执行结果已持久化写入 PostgreSQL 审计库！" }
+      ]);
+    };
+
+    document.getElementById("btnApproveNo").onclick = () => {
+      approvalBox.classList.remove("show");
+      nodeAlerts["gateway"] = { color: "#f43f5e", until: performance.now() + 2000 };
+      addTrace("❌ 管理员已拒绝该高风险退款请求，流程安全终止。", "err");
+    };
+
+    document.getElementById("btnClearTrace").onclick = () => {
+      traceBox.innerHTML = '<div class="trace-line">日志已清空。</div>';
+    };
+
+    // 复制功能（兼容 iframe 的 execCommand）
+    function showToast(msg) {
+      const t = document.getElementById("toast");
+      t.textContent = msg;
+      t.classList.add("show");
+      clearTimeout(t._tid);
+      t._tid = setTimeout(() => t.classList.remove("show"), 1800);
+    }
+    document.querySelectorAll("[data-copy-el]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const el = document.getElementById(btn.dataset.copyEl);
+        if (!el) return;
+        const ta = document.createElement("textarea");
+        ta.value = el.textContent;
+        ta.style.position = "fixed";
+        ta.style.opacity = "0";
+        document.body.appendChild(ta);
+        ta.select();
+        try {
+          document.execCommand("copy");
+          showToast("代码已复制到剪贴板");
+        } catch (err) {
+          showToast("复制失败，请手动选中复制");
+        }
+        document.body.removeChild(ta);
+      });
+    });
+
+    // 初始化
+    showNodeDoc("gateway");
+    window.onload = () => {
+      resizeCanvas();
+      requestAnimationFrame(render);
+    };
+  </script>
+</body>
+</html>
