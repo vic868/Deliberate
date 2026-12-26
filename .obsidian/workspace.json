@@ -11,10 +11,17 @@
             "id": "e7a7b303c61786dc",
             "type": "leaf",
             "state": {
-              "type": "empty",
-              "state": {},
+              "type": "markdown",
+              "state": {
+                "file": "7-分布式/9-分布式面试高频题.md",
+                "mode": "source",
+                "source": true,
+                "backlinks": null,
+                "propertiesDisplay": null,
+                "inlineTitle": null
+              },
               "icon": "lucide-file",
-              "title": "新标签页"
+              "title": "9-分布式面试高频题"
             }
           }
         ]
@@ -79,7 +86,7 @@
       }
     ],
     "direction": "horizontal",
-    "width": 713.80078125
+    "width": 678.7265625
   },
   "right": {
     "id": "a9504c882bd2a911",
@@ -267,8 +274,9 @@
       "templater-obsidian:Templater": false
     }
   },
-  "active": "e7a7b303c61786dc",
+  "active": "69b72e3490e469f5",
   "lastOpenFiles": [
+    "7-分布式/10-SCA分布式实战项目规划.md",
     "file:/Volumes/新加卷/学习/34、AGI大模型2632期课程资料/L1阶段/AI Coding：从VibeCoding到规范驱动开发SDD/从 VibeCoding 到 SDD-课程资料整理.md",
     "file:/Volumes/新加卷/学习/34、AGI大模型2632期课程资料/L1阶段/AI Coding：从VibeCoding到规范驱动开发SDD/从 VibeCoding 到 SDD-资料/spec-kit相关/spec-kit实现过程提示词.md",
     "6-ai/LLM大模型Agent应用开发实战课程/03-第20-28章 LangChain/别再死磕原生API了！LangChain+LangGraph 核心全解析，20分钟手搓智能Agent（详细整理版）.md",
@@ -310,7 +318,6 @@
     "18-LangChain/04.1-Retriever 检索器.md",
     "11-高并发高可用/0-高并发.excalidraw.md",
     "Pasted image 20261218104644.png",
-    "18-LangChain/7分钟搞懂 LangChain4j 多 Agent 编排：Sequence_Loop_Parallel_Supervisor 一次讲透.md",
     "Pasted image 20261218102314.png",
     "Pasted image 20261217225700.png",
     "Pasted image 20261217202937.png",
