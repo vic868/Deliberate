@@ -13,7 +13,7 @@
             "state": {
               "type": "markdown",
               "state": {
-                "file": "6-ai/LLM大模型Agent应用开发实战课程/06-第46-51章 DeepAgents与Deep Research/第 46 章｜为什么需要 DeepAgents-obisidian.md",
+                "file": "20-agent/08-范式概念辨析.md",
                 "mode": "preview",
                 "source": true,
                 "backlinks": null,
@@ -21,7 +21,7 @@
                 "inlineTitle": null
               },
               "icon": "lucide-file",
-              "title": "第 46 章｜为什么需要 DeepAgents-obisidian"
+              "title": "08-范式概念辨析"
             }
           }
         ]
@@ -275,7 +275,13 @@
   },
   "active": "e7a7b303c61786dc",
   "lastOpenFiles": [
+    "20-agent/14-命理机器人项目实战.md",
     "20-agent/09-Agent Loop 底层机制与实例化.md",
+    "20-agent/10-ReAct 论文与核心原理.md",
+    "6-ai/LLM大模型Agent应用开发实战课程/06-第46-51章 DeepAgents与Deep Research/第 46 章｜为什么需要 DeepAgents-obisidian.md",
+    "20-agent/13-Thinking and Self-Reflection 与三模式对比.md",
+    "20-agent/12-Plan-and-Execute 与混合策略.md",
+    "20-agent/11-ReAct 工程实战 LangChain.md",
     "6-ai/LLM大模型Agent应用开发实战课程/02-第13-19章 LLM API与工程化/第 16 章｜Streaming 流式输出-obisidian.md",
     "6-ai/LLM大模型Agent应用开发实战课程/02-第13-19章 LLM API与工程化/第 14 章｜统一 LLM Provider 架构未命名-obisidian.md",
     "6-ai/LLM大模型Agent应用开发实战课程/02-第13-19章 LLM API与工程化/第 15 章｜Prompt Engineering 工程化实战.md",
@@ -285,7 +291,6 @@
     "6-ai/LLM大模型Agent应用开发实战课程/01-第01-12章 Python与FastAPI基础/第 03 章｜Python AI 开发快速入门-obisidian.md",
     "6-ai/LLM大模型Agent应用开发实战课程/01-第01-12章 Python与FastAPI基础/orginal/第 06 章｜FastAPI 快速入门 -FastAPI 和 Express ｜ NestJS ｜Spring Boot 对比.md",
     "6-ai/LLM大模型Agent应用开发实战课程/06-第46-51章 DeepAgents与Deep Research/第 47 章｜DeepAgents 核心架构-obisidian.md",
-    "6-ai/LLM大模型Agent应用开发实战课程/06-第46-51章 DeepAgents与Deep Research/第 46 章｜为什么需要 DeepAgents-obisidian.md",
     "6-ai/LLM大模型Agent应用开发实战课程/06-第46-51章 DeepAgents与Deep Research/第 47 章｜DeepAgents 核心架构  Callable作用-obisidian.md",
     "6-ai/LLM大模型Agent应用开发实战课程/06-第46-51章 DeepAgents与Deep Research/第 47 章｜设计理念｜核心架构与 middleware.md",
     "6-ai/LLM大模型Agent应用开发实战课程/06-第46-51章 DeepAgents与Deep Research/第 46 章｜设计理念｜为什么需要 DeepAgents.md",
@@ -296,12 +301,7 @@
     "6-ai/LLM大模型Agent应用开发实战课程/02-第13-19章 LLM API与工程化/第 17 章｜Structured Output 结构化输出-obisidian.md",
     "6-ai/LLM大模型Agent应用开发实战课程/02-第13-19章 LLM API与工程化/第 16 章｜Streaming 流式输出.md",
     "20-agent/04-LangChain 构建 Agent 实战.md",
-    "20-agent/05-Agent 范式演进 L1-L5.md",
-    "20-agent/03-企业级 AI 架构方法论.md",
     "20-agent/ agent.xmind",
-    "20-agent/06-Function Calling 深度解析.md",
-    "20-agent/08-范式概念辨析.md",
-    "20-agent/00-AI Agent 知识点总览.md",
     "20-agent",
     "deliberate-vue/html/jvm_3d_mission_control_pro (1).html",
     "deliberate-vue/html/Antigravity.dmg",
