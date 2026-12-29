@@ -1,0 +1,242 @@
+#zremote-ats-root {
+  position: fixed;
+  right: 22px;
+  bottom: 24px;
+  z-index: 2147483647;
+  font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Segoe UI", sans-serif;
+}
+
+#zremote-ats-root .zr-fab {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 16px 10px 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(147, 197, 253, 0.4);
+  background: linear-gradient(135deg, #081730 0%, #163a75 58%, #2563eb 100%);
+  color: #ffffff;
+  font-size: 13.5px;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 12px 28px rgba(15, 37, 71, 0.34);
+  transition: transform 0.16s ease, box-shadow 0.16s ease;
+}
+
+#zremote-ats-root .zr-fab:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 16px 34px rgba(37, 99, 235, 0.42);
+}
+
+#zremote-ats-root .zr-fab-logo {
+  width: 24px;
+  height: 24px;
+  border-radius: 7px;
+  background: rgba(255, 255, 255, 0.18);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 900;
+  font-size: 14px;
+}
+
+#zremote-ats-root .zr-panel {
+  width: 292px;
+  margin-bottom: 12px;
+  border-radius: 16px;
+  overflow: hidden;
+  background: #ffffff;
+  border: 1px solid #cbd5e1;
+  box-shadow: 0 20px 44px rgba(15, 23, 42, 0.22);
+}
+
+#zremote-ats-root .zr-head {
+  padding: 14px 14px 12px;
+  background: linear-gradient(135deg, #081730 0%, #102a5c 60%, #1d4ed8 100%);
+  color: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+#zremote-ats-root .zr-brand {
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  gap: 10px !important;
+  position: static !important;
+}
+
+#zremote-ats-root .zr-brand-text {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: flex-start !important;
+  justify-content: center !important;
+  gap: 3px !important;
+  position: static !important;
+  height: auto !important;
+  min-width: 0 !important;
+}
+
+#zremote-ats-root .zr-logo {
+  width: 30px !important;
+  height: 30px !important;
+  border-radius: 8px !important;
+  background: rgba(255, 255, 255, 0.18) !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  font-weight: 900 !important;
+  font-size: 16px !important;
+  flex-shrink: 0 !important;
+}
+
+#zremote-ats-root .zr-title {
+  position: static !important;
+  display: block !important;
+  height: auto !important;
+  font-size: 14px !important;
+  font-weight: 800 !important;
+  line-height: 1.3 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  color: #ffffff !important;
+  white-space: nowrap !important;
+}
+
+#zremote-ats-root .zr-sub {
+  position: static !important;
+  display: block !important;
+  height: auto !important;
+  font-size: 11.5px !important;
+  font-weight: 500 !important;
+  color: #bfdbfe !important;
+  line-height: 1.3 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  white-space: nowrap !important;
+}
+
+#zremote-ats-root .zr-close {
+  border: none;
+  background: transparent;
+  color: #cbd5e1;
+  font-size: 15px;
+  cursor: pointer;
+  padding: 4px 6px;
+}
+
+#zremote-ats-root .zr-body {
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+#zremote-ats-root .zr-btn {
+  width: 100%;
+  border-radius: 10px;
+  padding: 10px 12px;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: opacity 0.15s ease;
+}
+
+#zremote-ats-root .zr-btn:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+#zremote-ats-root .zr-btn-primary {
+  border: none;
+  background: linear-gradient(135deg, #0f2547 0%, #2563eb 100%);
+  color: #ffffff;
+}
+
+#zremote-ats-root .zr-btn-ai {
+  border: 1px solid #c4b5fd;
+  background: linear-gradient(135deg, #f5f3ff 0%, #ede9fe 100%);
+  color: #5b21b6;
+}
+
+#zremote-ats-root .zr-btn-ghost {
+  border: 1px solid #cbd5e1;
+  background: #f8fafc;
+  color: #0f2547;
+}
+
+#zremote-ats-root .zr-queue-bar {
+  padding: 10px 14px;
+  background: #ecfdf5;
+  border-bottom: 1px solid #a7f3d0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+#zremote-ats-root .zr-queue-meta {
+  font-size: 12px;
+  font-weight: 800;
+  color: #065f46;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+#zremote-ats-root .zr-queue-actions {
+  display: flex;
+  gap: 6px;
+}
+
+#zremote-ats-root .zr-qbtn {
+  border-radius: 8px;
+  padding: 6px 8px;
+  font-size: 11.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+#zremote-ats-root .zr-qbtn-next {
+  flex: 1;
+  border: none;
+  background: #059669;
+  color: #ffffff;
+}
+
+#zremote-ats-root .zr-qbtn-skip {
+  border: 1px solid #a7f3d0;
+  background: #ffffff;
+  color: #047857;
+}
+
+#zremote-ats-root .zr-qbtn-stop {
+  border: 1px solid #fecaca;
+  background: #fff1f2;
+  color: #be123c;
+}
+
+#zremote-ats-root .zr-login-tip {
+  padding: 9px 12px;
+  background: #fffbeb;
+  border-bottom: 1px solid #fde68a;
+  color: #92400e;
+  font-size: 11.5px;
+  font-weight: 600;
+  line-height: 1.45;
+}
+
+#zremote-ats-root .zr-status {
+  margin-top: 2px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: #f1f5f9;
+  color: #334155;
+  font-size: 11.5px;
+  line-height: 1.45;
+}
+
+.zremote-filled-flash {
+  outline: 2px solid #10b981 !important;
+  outline-offset: 1px !important;
+  transition: outline-color 0.3s ease !important;
+}

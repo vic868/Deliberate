@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <title>真远程 ZRemote 一键填表助手</title>
+  <link rel="stylesheet" href="popup.css" />
+</head>
+<body>
+  <div class="popup">
+    <div class="hero">
+      <div class="brand">
+        <div class="logo">Z</div>
+        <div>
+          <div class="title">真远程 ZRemote</div>
+          <div class="sub">ATS 一键填表 · 全网岗位剪藏</div>
+        </div>
+      </div>
+      <span id="conn-badge" class="badge">检测中...</span>
+    </div>
+
+    <div class="content">
+      <div id="logged-out-box" class="card" style="display:none;">
+        <div class="card-title">尚未同步真远程登录态</div>
+        <div class="card-desc">请先在浏览器打开并登录真远程官网（zremote.cn），插件将自动完成账号同步，无需重复输密码。</div>
+        <button id="open-site-btn" class="btn btn-primary">打开 zremote.cn 登录</button>
+      </div>
+
+      <div id="logged-in-box" style="display:none;">
+        <div class="card">
+          <div class="row-between">
+            <span class="card-title">网申档案完善度</span>
+            <span id="pct-text" class="pct-val">0%</span>
+          </div>
+          <div class="bar-track"><div id="pct-bar" class="bar-fill" style="width:0%;"></div></div>
+          <div id="profile-summary" class="meta-line"></div>
+          <div id="resume-summary" class="meta-line"></div>
+        </div>
+
+        <button id="clip-current-btn" class="btn btn-clip">📌 剪藏当前招聘页到真远程并算分</button>
+        <div id="clip-result-card" class="clip-card" style="display:none;">
+          <div class="clip-head">
+            <span id="clip-score-badge" class="clip-score">0 分</span>
+            <span id="clip-status-tag" class="clip-tag">已收藏进看板</span>
+          </div>
+          <div id="clip-job-title" class="clip-title"></div>
+          <div id="clip-job-meta" class="clip-meta"></div>
+          <div id="clip-reason" class="clip-reason"></div>
+          <button id="open-clip-match-btn" class="btn btn-link-action">✨ 在真远程查看 AI 投递锦囊 ↗</button>
+        </div>
+
+        <button id="fill-current-btn" class="btn btn-primary">⚡ 在当前招聘页一键填表</button>
+        <button id="edit-vault-btn" class="btn btn-outline">✏️ 去网页端维护网申档案与简历</button>
+        <div id="popup-msg" class="msg-line">填表支持 6 大海外 ATS · 剪藏支持 LinkedIn 及任意公司官网</div>
+      </div>
+    </div>
+  </div>
+  <script src="popup.js"></script>
+</body>
+</html>

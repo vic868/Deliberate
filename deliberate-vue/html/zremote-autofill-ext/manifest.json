@@ -1,0 +1,66 @@
+{
+  "manifest_version": 3,
+  "name": "真远程 ZRemote 填表与剪藏助手",
+  "version": "1.2.0",
+  "description": "配合真远程（zremote.cn）网申档案，在海外 ATS 招聘页 1 秒回填表单、挂载 PDF 简历与 AI 代答开放题，支持多岗高效连投队列与任意招聘页一键剪藏。",
+  "permissions": [
+    "storage",
+    "activeTab",
+    "scripting",
+    "tabs"
+  ],
+  "host_permissions": [
+    "https://zremote.cn/*",
+    "http://localhost:*/*",
+    "http://127.0.0.1:*/*"
+  ],
+  "background": {
+    "service_worker": "src/background.js"
+  },
+  "action": {
+    "default_title": "真远程 ZRemote 一键填表助手",
+    "default_popup": "src/popup.html",
+    "default_icon": {
+      "16": "assets/icon16.png",
+      "48": "assets/icon48.png",
+      "128": "assets/icon128.png"
+    }
+  },
+  "icons": {
+    "16": "assets/icon16.png",
+    "48": "assets/icon48.png",
+    "128": "assets/icon128.png"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://zremote.cn/*",
+        "http://localhost:*/*",
+        "http://127.0.0.1:*/*"
+      ],
+      "js": [
+        "src/content-zremote.js"
+      ],
+      "run_at": "document_idle"
+    },
+    {
+      "matches": [
+        "https://*.greenhouse.io/*",
+        "https://jobs.lever.co/*",
+        "https://*.recruitee.com/*",
+        "https://jobs.ashbyhq.com/*",
+        "https://apply.workable.com/*",
+        "https://*.myworkdayjobs.com/*",
+        "https://www.linkedin.com/*",
+        "https://wellfound.com/*"
+      ],
+      "js": [
+        "src/content-ats.js"
+      ],
+      "css": [
+        "src/content-ats.css"
+      ],
+      "run_at": "document_idle"
+    }
+  ]
+}
