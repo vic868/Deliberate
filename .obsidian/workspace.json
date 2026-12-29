@@ -13,15 +13,15 @@
             "state": {
               "type": "markdown",
               "state": {
-                "file": "服务器巡检-192.168.0.103/服务凭证清单.md",
-                "mode": "preview",
+                "file": "file:/Users/vic/Desktop/ai.md",
+                "mode": "source",
                 "source": true,
                 "backlinks": null,
                 "propertiesDisplay": null,
                 "inlineTitle": null
               },
               "icon": "lucide-file",
-              "title": "服务凭证清单"
+              "title": "ai"
             }
           }
         ]
@@ -276,6 +276,7 @@
   "active": "e7a7b303c61786dc",
   "lastOpenFiles": [
     "服务器巡检-192.168.0.103/服务信息总览.md",
+    "服务器巡检-192.168.0.103/服务凭证清单.md",
     "20-agent/09-Agent Loop 底层机制与实例化.md",
     "20-agent/10-ReAct 论文与核心原理.md",
     "20-agent/11-ReAct 工程实战 LangChain.md",
@@ -300,7 +301,6 @@
     "6-ai/LLM大模型Agent应用开发实战课程/01-第01-12章 Python与FastAPI基础/第 03 章｜Python AI 开发快速入门-obisidian.md",
     "6-ai/LLM大模型Agent应用开发实战课程/01-第01-12章 Python与FastAPI基础/orginal/第 06 章｜FastAPI 快速入门 -FastAPI 和 Express ｜ NestJS ｜Spring Boot 对比.md",
     "6-ai/LLM大模型Agent应用开发实战课程/06-第46-51章 DeepAgents与Deep Research/第 47 章｜DeepAgents 核心架构-obisidian.md",
-    "6-ai/LLM大模型Agent应用开发实战课程/06-第46-51章 DeepAgents与Deep Research/第 47 章｜DeepAgents 核心架构  Callable作用-obisidian.md",
     "20-agent/ agent.xmind",
     "20-agent",
     "deliberate-vue/html/jvm_3d_mission_control_pro (1).html",
