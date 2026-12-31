@@ -11,17 +11,10 @@
             "id": "e7a7b303c61786dc",
             "type": "leaf",
             "state": {
-              "type": "markdown",
-              "state": {
-                "file": "20-agent/00-AI Agent 知识点总览.md",
-                "mode": "preview",
-                "source": true,
-                "backlinks": null,
-                "propertiesDisplay": null,
-                "inlineTitle": null
-              },
+              "type": "empty",
+              "state": {},
               "icon": "lucide-file",
-              "title": "00-AI Agent 知识点总览"
+              "title": "新标签页"
             }
           }
         ]
@@ -276,6 +269,8 @@
   },
   "active": "e7a7b303c61786dc",
   "lastOpenFiles": [
+    "20-agent/15-MCP 定位、架构与核心组件.md",
+    "20-agent/00-AI Agent 知识点总览.md",
     "file:/Users/vic/Desktop/ai.md",
     "服务器巡检-192.168.0.103/服务信息总览.md",
     "服务器巡检-192.168.0.103/服务凭证清单.md",
@@ -288,7 +283,6 @@
     "20-agent/18-MCP 实战：通信方式与股票分析助手.md",
     "20-agent/99-知识库 agent 整理.md",
     "20-agent/08-范式概念辨析.md",
-    "20-agent/15-MCP 定位、架构与核心组件.md",
     "6-ai/LLM大模型Agent应用开发实战课程/01-第01-12章 Python与FastAPI基础/orginal/第 01 章：为什么 Python 是 AI Agent 开发的核心语言.md",
     "20-agent/19-A2A 协议与 MCP 协同架构.md",
     "20-agent/17-MCP 生态与企业落地前置检查清单.md",
@@ -301,7 +295,6 @@
     "18-LangChain/00-LangChain-V1.0.excalidraw.md",
     "6-ai/LLM大模型Agent应用开发实战课程/01-第01-12章 Python与FastAPI基础/第 01 章：为什么 Python 是 AI Agent 开发的核心语言-obisidian.md",
     "6-ai/LLM大模型Agent应用开发实战课程/01-第01-12章 Python与FastAPI基础/第 03 章｜Python AI 开发快速入门-obisidian.md",
-    "6-ai/LLM大模型Agent应用开发实战课程/01-第01-12章 Python与FastAPI基础/orginal/第 06 章｜FastAPI 快速入门 -FastAPI 和 Express ｜ NestJS ｜Spring Boot 对比.md",
     "20-agent/ agent.xmind",
     "20-agent",
     "deliberate-vue/html/jvm_3d_mission_control_pro (1).html",
