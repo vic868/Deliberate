@@ -11,17 +11,10 @@
             "id": "e7a7b303c61786dc",
             "type": "leaf",
             "state": {
-              "type": "markdown",
-              "state": {
-                "file": "20-agent/05-Agent 范式演进 L1-L5.md",
-                "mode": "preview",
-                "source": true,
-                "backlinks": null,
-                "propertiesDisplay": null,
-                "inlineTitle": null
-              },
+              "type": "empty",
+              "state": {},
               "icon": "lucide-file",
-              "title": "05-Agent 范式演进 L1-L5"
+              "title": "新标签页"
             }
           }
         ]
@@ -276,6 +269,8 @@
   },
   "active": "e7a7b303c61786dc",
   "lastOpenFiles": [
+    "20-agent/06-Function Calling 深度解析.md",
+    "20-agent/05-Agent 范式演进 L1-L5.md",
     "20-agent/09-Agent Loop 底层机制与实例化.md",
     "20-agent/08-范式概念辨析.md",
     "20-agent/99-知识库 agent 整理.md",
@@ -300,8 +295,6 @@
     "6-ai/LLM大模型Agent应用开发实战课程/02-第13-19章 LLM API与工程化/第 15 章｜Prompt Engineering 工程化实战.md",
     "6-ai/LLM大模型Agent应用开发实战课程/01-第01-12章 Python与FastAPI基础/orginal/第 02 章｜Python AI 开发环境搭建.md",
     "18-LangChain/00-LangChain-V1.0.excalidraw.md",
-    "6-ai/LLM大模型Agent应用开发实战课程/01-第01-12章 Python与FastAPI基础/第 01 章：为什么 Python 是 AI Agent 开发的核心语言-obisidian.md",
-    "6-ai/LLM大模型Agent应用开发实战课程/01-第01-12章 Python与FastAPI基础/第 03 章｜Python AI 开发快速入门-obisidian.md",
     "20-agent/ agent.xmind",
     "20-agent",
     "deliberate-vue/html/jvm_3d_mission_control_pro (1).html",
